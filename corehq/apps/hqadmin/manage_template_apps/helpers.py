@@ -1,8 +1,15 @@
 from corehq.apps.app_manager.const import TEMPLATE_APP_SOURCE_DOMAIN
+from corehq.apps.domain.models import Domain
 from corehq.apps.es import AppES
 
 
+class TemplateAppSourceDomainMissing(Exception):
+    """The template app source domain does not exist in this environment."""
+
+
 def get_released_source_applications():
+    if Domain.get_by_name(TEMPLATE_APP_SOURCE_DOMAIN, strict=True) is None:
+        raise TemplateAppSourceDomainMissing
     apps = (
         AppES()
         .domain(TEMPLATE_APP_SOURCE_DOMAIN)

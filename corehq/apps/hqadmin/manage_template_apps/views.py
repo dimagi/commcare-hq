@@ -10,10 +10,19 @@ from django.views import View
 from corehq.apps.app_manager.models import TemplateAppSector
 from corehq.apps.domain.decorators import require_superuser
 from corehq.apps.hqadmin.manage_template_apps.forms import TemplateAppForm, TemplateAppSectorForm
-from corehq.apps.hqadmin.manage_template_apps.helpers import get_released_source_applications
+from corehq.apps.hqadmin.manage_template_apps.helpers import (
+    TemplateAppSourceDomainMissing,
+    get_released_source_applications,
+)
 from corehq.apps.hqadmin.views.utils import BaseAdminSectionView
 from corehq.apps.hqwebapp.decorators import use_bootstrap5
 from corehq.util.htmx_action import HqHtmxActionMixin, hq_hx_action
+
+
+SOURCE_MISSING_MESSAGE = gettext_lazy(
+    'The source domain dimagi-template-apps does not exist in this environment. '
+    'Create it to manage template apps.'
+)
 
 
 @method_decorator([require_superuser, use_bootstrap5], name='dispatch')
@@ -21,6 +30,14 @@ class ManageTemplateAppsView(BaseAdminSectionView):
     urlname = 'manage_template_apps'
     page_title = gettext_lazy('Manage Template Apps')
     template_name = 'hqadmin/manage_template_apps/manage_template_apps.html'
+
+    @property
+    def page_context(self):
+        try:
+            get_released_source_applications()
+        except TemplateAppSourceDomainMissing:
+            return {'source_missing': True, 'source_missing_message': SOURCE_MISSING_MESSAGE}
+        return {'source_missing': False}
 
 
 @method_decorator([require_superuser, use_bootstrap5], name='dispatch')
