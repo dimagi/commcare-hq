@@ -137,6 +137,9 @@ NON_BUILD_APP_KEYS = (
 )
 
 
+TEMPLATE_APP_SOURCE_DOMAIN = "dimagi-template-apps"
+
+
 def get_template_app_plan_choices():
     from corehq.apps.accounting.models import SoftwarePlanEdition
     excluded = {
