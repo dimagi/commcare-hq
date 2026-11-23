@@ -37,7 +37,12 @@ from corehq.apps.es.apps import app_adapter
 from corehq.apps.es.tests.utils import es_test
 from corehq.apps.linked_domain.applications import create_linked_app
 from corehq.apps.users.models import HQApiKey, WebUser
-from corehq.util.test_utils import flag_enabled, has_permissions, timelimit
+from corehq.util.test_utils import (
+    flag_disabled,
+    flag_enabled,
+    has_permissions,
+    timelimit,
+)
 
 from .app_factory import AppFactory
 from .test_form_versioning import INVALID_TEMPLATE
@@ -120,6 +125,26 @@ class TestViews(ViewsBase):
                                                                             app_id=self.app.get_id,
                                                                             path='modules-0/forms-0.xml')))
         self.assertEqual(response.status_code, 404)
+
+    def _post_custom_base_url(self, custom_base_url):
+        self.app.save()
+        response = self.client.post(
+            reverse('edit_app_attr', args=[self.domain, self.app._id, 'all']),
+            json.dumps({'hq': {'custom_base_url': custom_base_url}}),
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 200)
+        return Application.get(self.app._id)
+
+    @flag_disabled('CUSTOM_APP_BASE_URL')
+    def test_edit_app_attr_ignores_custom_base_url_without_toggle(self, mock):
+        app = self._post_custom_base_url('https://custom.example.org')
+        self.assertIsNone(app.custom_base_url)
+
+    @flag_enabled('CUSTOM_APP_BASE_URL')
+    def test_edit_app_attr_sets_custom_base_url_with_toggle(self, mock):
+        app = self._post_custom_base_url('https://custom.example.org')
+        self.assertEqual(app.custom_base_url, 'https://custom.example.org')
 
     def test_edit_commcare_profile(self, mock):
         app2 = Application.new_app(self.domain, "TestApp2")
