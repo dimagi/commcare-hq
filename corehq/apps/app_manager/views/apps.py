@@ -781,7 +781,7 @@ def edit_app_attr(request, domain, app_id, attr):
         ('grid_form_menus', None, _always_allowed),
         ('target_commcare_flavor', None, _always_allowed),
         ('comment', None, _always_allowed),
-        ('custom_base_url', None, _always_allowed),
+        ('custom_base_url', None, lambda x: toggles.CUSTOM_APP_BASE_URL.enabled(domain)),
         ('mobile_ucr_restore_version', None, _always_allowed),
         ('location_fixture_restore', None, _always_allowed),
         ('persistent_menu', None, _always_allowed),

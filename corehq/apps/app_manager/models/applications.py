@@ -543,7 +543,9 @@ class ApplicationBase(LazyBlobDoc, SnapshotMixin,
     @property
     def url_base(self):
         custom_base_url = getattr(self, 'custom_base_url', None)
-        return custom_base_url or get_url_base()
+        if custom_base_url and toggles.CUSTOM_APP_BASE_URL.enabled(self.domain):
+            return custom_base_url
+        return get_url_base()
 
     @absolute_url_property
     def post_url(self):
