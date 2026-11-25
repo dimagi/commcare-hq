@@ -125,6 +125,7 @@
             </button>
             {# Fetched, not submitted, so a render error shows here instead of in a new tab #}
             {% trans "The preview could not be generated." as preview_failed %}
+            {% trans "Your session has expired. Please refresh the page and log in again." as session_expired %}
             <button
               type="button"
               class="btn btn-primary"
@@ -138,7 +139,9 @@
                     method: 'POST',
                     body: new FormData($el.form),
                   });
-                  if (response.ok) {
+                  if (response.redirected) {
+                    previewError = '{{ session_expired|escapejs }}';
+                  } else if (response.ok && response.headers.get('Content-Type') === 'application/pdf') {
                     previewUrl = URL.createObjectURL(await response.blob());
                   } else {
                     previewError = response.status === 400
