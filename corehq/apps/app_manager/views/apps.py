@@ -92,6 +92,7 @@ from corehq.apps.hqwebapp.templatetags.hq_shared_tags import toggle_enabled
 from corehq.apps.hqwebapp.utils import get_bulk_upload_form
 from corehq.apps.linked_domain.applications import create_linked_app
 from corehq.apps.linked_domain.exceptions import RemoteRequestError
+from corehq.apps.linked_domain.util import has_linked_domains_permission_in_all_domains
 from corehq.apps.translations.models import Translation
 from corehq.apps.users.dbaccessors import get_practice_mode_mobile_workers
 from corehq.elastic import ESError
@@ -445,8 +446,11 @@ def copy_app(request, domain):
 def _create_linked_app(request, app_id, build_id, from_domain, to_domain, link_app_name):
     # Linked apps can only be created from released versions
     error = None
+    couch_user = request.couch_user
     if from_domain == to_domain:
         error = _("You cannot create a linked app in the same project space as the upstream app.")
+    elif not has_linked_domains_permission_in_all_domains(couch_user, [from_domain, to_domain]):
+        error = _("You do not have adequate permissions in both project spaces to create a link.")
     elif build_id:
         from_app = get_app(from_domain, build_id)
         if not from_app.is_released:
@@ -463,7 +467,7 @@ def _create_linked_app(request, app_id, build_id, from_domain, to_domain, link_a
 
     linked_app = create_linked_app(from_domain, from_app.origin_id, to_domain, link_app_name)
     try:
-        update_linked_app(linked_app, from_app, request.couch_user.get_id)
+        update_linked_app(linked_app, from_app, couch_user.get_id)
     except AppLinkError as e:
         linked_app.delete()
         messages.error(request, str(e))
