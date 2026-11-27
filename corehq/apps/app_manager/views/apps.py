@@ -451,7 +451,7 @@ def _create_linked_app(request, app_id, build_id, from_domain, to_domain, link_a
     if from_domain == to_domain:
         error = _("You cannot create a linked app in the same project space as the upstream app.")
     elif build_id:
-        from_app = Application.get(build_id)
+        from_app = get_app(from_domain, build_id)
         if not from_app.is_released:
             error = _("Make sure the version you are copying from is released.")
     else:
