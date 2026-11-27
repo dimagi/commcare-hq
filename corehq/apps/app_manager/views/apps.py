@@ -82,7 +82,6 @@ from corehq.apps.cloudcare.views import FormplayerMain
 from corehq.apps.dashboard.views import DomainDashboardView
 from corehq.apps.domain.decorators import (
     api_auth,
-    login_and_domain_required,
     track_domain_request,
 )
 from corehq.apps.domain.models import all_app_manager_add_ons_enabled
@@ -440,9 +439,7 @@ def copy_app(request, domain):
         else:
             return _copy_app_helper(request, data['build_id'] or app_id, to_domain, data['name'])
 
-    # having login_and_domain_required validates that the user
-    # has access to the domain we're copying the app to
-    return login_and_domain_required(_inner)(request, form.cleaned_data['domain'], form.cleaned_data)
+    return require_can_edit_apps(_inner)(request, form.cleaned_data['domain'], form.cleaned_data)
 
 
 def _create_linked_app(request, app_id, build_id, from_domain, to_domain, link_app_name):
