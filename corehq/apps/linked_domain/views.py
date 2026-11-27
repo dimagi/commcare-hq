@@ -82,8 +82,8 @@ from corehq.apps.linked_domain.util import (
     convert_app_for_remote_linking,
     pull_missing_multimedia_for_app,
     server_to_user_time,
-    user_has_access,
-    user_has_access_in_all_domains,
+    has_linked_domains_permission,
+    has_linked_domains_permission_in_all_domains,
 )
 from corehq.apps.linked_domain.view_helpers import (
     build_domain_link_view_model,
@@ -484,7 +484,7 @@ def link_domains(couch_user, upstream_domain, downstream_domain):
         ).format(downstream_domain, upstream_domain)
         raise DomainLinkAlreadyExists(error)
 
-    if not user_has_access_in_all_domains(couch_user, [upstream_domain, downstream_domain]):
+    if not has_linked_domains_permission_in_all_domains(couch_user, [upstream_domain, downstream_domain]):
         error = gettext("You do not have adequate permissions in both project spaces to create a link.")
         raise DomainLinkNotAllowed(error)
 
@@ -508,7 +508,7 @@ def validate_push(user, domain, downstream_domains):
                     "deleted.").format(domain, dd)
             )
 
-    if not user_has_access_in_all_domains(user, downstream_domains):
+    if not has_linked_domains_permission_in_all_domains(user, downstream_domains):
         raise InvalidPushException(
             message=gettext("You do not have permission to push to all specified downstream project spaces.")
         )
@@ -542,7 +542,7 @@ def check_if_push_violates_constraints(user, domain_links):
 
 def validate_pull(user, domain_link):
     # ensure user has access in the downstream domain
-    if not user_has_access(user, domain_link.linked_domain):
+    if not has_linked_domains_permission(user, domain_link.linked_domain):
         raise UserDoesNotHavePermission
 
 
