@@ -172,7 +172,6 @@ _lib = func.lib_projectdb  # Functions defined in lib_projectdb.sql
 PROJECT_DB_TYPES = [
     _Type(CaseProperty.DataType.DATE,   sqlalchemy.Date,        _lib.coerce_to_date,   None),
     _Type(CaseProperty.DataType.NUMBER, sqlalchemy.Numeric,     _lib.coerce_to_number, None),
-    _Type(CaseProperty.DataType.SELECT, sqlalchemy.ARRAY(Text), _lib.coerce_to_array,  '{}'),
     _Type(CaseProperty.DataType.GPS,    Earth,                  _lib.coerce_to_gps,    None),
 ]
 

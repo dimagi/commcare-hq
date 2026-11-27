@@ -513,12 +513,12 @@ class TestCaseSearchEndpointTestView(EndpointViewTestCase):
                  'closed': False, 'external_id': '',
                  'opened_on': datetime(2026, 1, 5),
                  property_column('nickname'): 'Annie',
-                 property_column('tags', 'select'): ['red', 'blue']},
+                 property_column('tags'): 'red blue'},
                 {'case_id': 'c2', 'owner_id': 'o1', 'case_name': 'Bob',
                  'closed': False, 'external_id': '',
                  'opened_on': datetime(2026, 8, 18),
                  property_column('nickname'): 'Bobby',
-                 property_column('tags', 'select'): ['green']},
+                 property_column('tags'): 'green'},
             ]))
 
     def test_sql_shows_every_selected_column(self):
@@ -560,7 +560,7 @@ class TestCaseSearchEndpointTestView(EndpointViewTestCase):
 
     def test_sql_binds_a_select_parameter_as_a_list(self):
         sql = ('SELECT case_name FROM my_case_type '
-               'WHERE (:tags IS NULL OR select_prop__tags && :tags)')
+               "WHERE (:tags IS NULL OR string_to_array(prop__tags, ' ') && :tags)")
         params = [{'name': 'tags', 'type': 'select'}]
         cases = [
             ('blue', ['Ann']),

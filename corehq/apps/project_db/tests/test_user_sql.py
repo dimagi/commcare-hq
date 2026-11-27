@@ -743,10 +743,10 @@ def test_within_distance_db_test():
 
 
 @use('db', project_db_table('test-string-to-array', 'survey', {'symptoms': 'select'}, (
-    ['case_id', 'owner_id', 'select_prop__symptoms'], [
-        ['both', 'o', ['fever', 'cough']],
-        ['fever', 'o', ['fever']],
-        ['none', 'o', []],
+    ['case_id', 'owner_id', 'prop__symptoms'], [
+        ['both', 'o', 'fever cough'],
+        ['fever', 'o', 'fever'],
+        ['none', 'o', ''],
     ]
 )))
 def test_string_to_array_db_test():
@@ -754,7 +754,7 @@ def test_string_to_array_db_test():
     def matching(operator, symptoms):
         user_sql = UserSQL('test-string-to-array', (
             'SELECT case_id FROM survey '
-            f"WHERE select_prop__symptoms {operator} string_to_array(:symptoms, ' ') "
+            f"WHERE string_to_array(prop__symptoms, ' ') {operator} string_to_array(:symptoms, ' ') "
             'ORDER BY case_id'))
         result = user_sql.run({'symptoms': symptoms})
         return [row['case_id'] for row in result.rows]

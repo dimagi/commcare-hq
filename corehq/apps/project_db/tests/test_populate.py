@@ -210,14 +210,13 @@ def test_populate_case_type():
 
 
 @use('db', project_db_table('test-typed', 'patient', {
-    'dob': 'date', 'weight': 'number', 'interests': 'select', 'location': 'gps',
+    'dob': 'date', 'weight': 'number', 'location': 'gps',
 }))
 def test_send_typed_properties_round_trip():
     populate_case_type('test-typed', 'patient', [
         _make_case({
             'dob': '1990-05-20',
             'weight': '70.5',
-            'interests': 'sports music',
             'location': '42.365 -71.102',
         }, type='patient'),
     ])
@@ -227,13 +226,11 @@ def test_send_typed_properties_round_trip():
         row = conn.execute(sqlalchemy.select([
             table.c.date_prop__dob,
             table.c.number_prop__weight,
-            table.c.select_prop__interests,
             func.latitude(table.c.gps_prop__location),
         ])).fetchone()
     assert tuple(row) == (
         datetime.date(1990, 5, 20),
         Decimal('70.5'),
-        ['sports', 'music'],
         pytest.approx(42.365),
     )
 
