@@ -82,5 +82,5 @@ class TestCreditStripePaymentHandler(TestCase):
         CreditStripePaymentHandler(
             self.payment_method, self.domain.name, self.account, post_data={}
         ).process_request(
-            RequestFactory().post('', {'amount': 1})
+            RequestFactory().post('', {'general_credit': 1})
         )

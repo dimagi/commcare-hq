@@ -344,7 +344,7 @@ class CreditStripePaymentHandler(BaseStripePaymentHandler):
         return str(self.subscription)
 
     def get_charge_amount(self, request):
-        return Decimal(request.POST['amount'])
+        return Decimal(request.POST['general_credit'])
 
     def create_charge(self, amount, card=None, customer=None):
         return charge_through_stripe(
