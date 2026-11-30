@@ -47,7 +47,7 @@
  
      var hideWarningModal = function (showLogin) {
 -        $warningModal.modal('hide');
-+        $warningModal.hide();
++        warningModal.hide();
          if (showLogin) {
 -            $modal.modal({backdrop: 'static', keyboard: false});
 +            loginModal.show();
@@ -166,7 +166,7 @@
                          return null;
                      }
 -                    $modal.modal('hide');
-+                    $loginModal.hide();
++                    loginModal.hide();
                      $button.text(gettext("Done"));
                      _.delay(pollToShowModal, getDelayAndWarnIfNeeded(data.session_expiry));
                  }
