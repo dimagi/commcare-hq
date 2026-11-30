@@ -1,7 +1,7 @@
 import datetime
 import json
 from collections import namedtuple
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 import dateutil
 from couchdbkit import ResourceNotFound
@@ -804,6 +804,8 @@ class BaseStripePaymentView(DomainAccountingSettings):
         try:
             payment_handler = self.get_payment_handler()
             response = payment_handler.process_request(request)
+        except ValidationError as e:
+            response = {'error': {'message': e.message}}
         except PaymentRequestError as e:
             log_accounting_error(
                 "Failed to process Stripe Payment due to bad "
@@ -842,13 +844,29 @@ class CreditsStripePaymentView(BaseStripePaymentView):
         )[0]
 
     def get_payment_handler(self):
+        amount = parse_credit_amount(self.request.POST.get('general_credit'))
         return CreditStripePaymentHandler(
             self.get_or_create_payment_method(),
             self.domain,
             self.account,
+            amount,
             subscription=Subscription.get_active_subscription_by_domain(self.domain),
-            post_data=self.request.POST.copy(),
         )
+
+def parse_credit_amount(value):
+    try:
+        amount = Decimal(value)
+    except (TypeError, InvalidOperation):
+        amount = None
+    if amount is None or not amount.is_finite():
+        raise ValidationError(_("Please enter a valid amount."))
+    # Stripe requires a minimum charge of $0.50.
+    if amount < Decimal('0.50'):
+        raise ValidationError(_("Please enter an amount of at least $0.50."))
+    # Stripe requires the charge to be in whole cents.
+    if amount != amount.quantize(Decimal('0.01')):
+        raise ValidationError(_("Please enter an amount in whole cents."))
+    return amount
 
 
 class CreditsWireInvoiceView(DomainAccountingSettings):

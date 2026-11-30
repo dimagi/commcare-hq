@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.test import TestCase
 from django.test.client import RequestFactory
 
@@ -80,7 +82,7 @@ class TestCreditStripePaymentHandler(TestCase):
 
     def _call_process_request(self):
         CreditStripePaymentHandler(
-            self.payment_method, self.domain.name, self.account, post_data={}
+            self.payment_method, self.domain.name, self.account, Decimal('1')
         ).process_request(
             RequestFactory().post('', {'general_credit': 1})
         )
