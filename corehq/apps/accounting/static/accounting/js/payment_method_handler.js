@@ -458,11 +458,6 @@ var prepaymentItems = function (data) {
     self.general_credit = data.general_credit;
     self.invoice_credit = data.invoice_credit;
 
-    self.amount = ko.computed(function () {
-        var amount = parseFloat(self.general_credit().addAmount());
-        return isNaN(amount) ? 0.0 : amount;
-    });
-
     self.invoice_amount = ko.computed(function () {
         var amount = parseFloat(self.invoice_credit().addAmount());
         var quantity = Math.round(Math.max(self.invoice_credit().quantity(), 1));
@@ -473,7 +468,7 @@ var prepaymentItems = function (data) {
     self.reset = function () {};
 
     self.isValid = function () {
-        return self.amount() >= 0.5;
+        return parseFloat(self.general_credit().addAmount()) >= 0.5;
     };
     return self;
 };

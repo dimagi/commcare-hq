@@ -46,10 +46,12 @@
         {% trans 'Total Credits' %}
       </label>
       <div class="col-md-10">
-        <p class="form-control-text" data-bind="text: ('$ ' + amount())"></p>
+        <p
+          class="form-control-text"
+          data-bind="text: ('$ ' + general_credit().addAmount())"
+        ></p>
       </div>
     </div>
-    <input type="hidden" name="amount" data-bind="value: amount" />
     <!-- /ko -->
 
     <!-- ko if: $root.paymentMethod() === $root.WIRE -->
