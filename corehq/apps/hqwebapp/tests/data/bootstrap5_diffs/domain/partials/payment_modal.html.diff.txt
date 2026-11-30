@@ -30,10 +30,10 @@
        </label>
 -      <div class="col-sm-10">
 +      <div class="col-md-10">
-         <p class="form-control-text" data-bind="text: ('$ ' + amount())"></p>
-       </div>
-     </div>
-@@ -54,11 +54,11 @@
+         <p
+           class="form-control-text"
+           data-bind="text: ('$ ' + general_credit().addAmount())"
+@@ -56,11 +56,11 @@
  
      <!-- ko if: $root.paymentMethod() === $root.WIRE -->
      <div data-bind="with: invoice_credit">
@@ -48,7 +48,7 @@
            <input
              type="text"
              id="prepay-date-start"
-@@ -70,11 +70,11 @@
+@@ -72,11 +72,11 @@
          </div>
        </div>
  
@@ -63,7 +63,7 @@
            <input
              type="text"
              id="prepay-date-end"
-@@ -86,11 +86,11 @@
+@@ -88,11 +88,11 @@
          </div>
        </div>
  
@@ -78,7 +78,7 @@
            <input
              type="text"
              class="form-control"
-@@ -100,9 +100,9 @@
+@@ -102,9 +102,9 @@
          </div>
        </div>
  
@@ -91,7 +91,7 @@
            <div class="input-group">
              <span class="input-group-addon">$</span>
              <input
-@@ -126,9 +126,9 @@
+@@ -128,9 +128,9 @@
          </div>
        </div>
  
@@ -104,7 +104,7 @@
            <input
              type="number"
              class="form-control"
-@@ -141,8 +141,8 @@
+@@ -143,8 +143,8 @@
      </div>
  
      {% if can_schedule_prepayment_invoice %}
@@ -115,7 +115,7 @@
          <div class="col-md-10">
            <input
              type="text"
-@@ -164,11 +164,11 @@
+@@ -166,11 +166,11 @@
        </div>
      {% endif %}
  
@@ -130,7 +130,7 @@
          <p
            class="form-control-text"
            data-bind="text: ('$ ' + invoice_amount())"
-@@ -219,8 +219,8 @@
+@@ -221,8 +221,8 @@
        <div class="modal-header">
          <button
            type="button"
@@ -141,7 +141,7 @@
            aria-label="Close"
          >
            <span aria-hidden="true">&times;</span>
-@@ -274,11 +274,11 @@
+@@ -276,11 +276,11 @@
                  >
                {% endblocktrans %}
              </p>
@@ -156,7 +156,7 @@
                  <input
                    type="text"
                    data-bind="value: wireEmail"
-@@ -290,11 +290,11 @@
+@@ -292,11 +292,11 @@
                </div>
              </div>
  
@@ -171,7 +171,7 @@
                  <input
                    type="text"
                    data-bind="value: wireAdditionalEmails"
-@@ -340,8 +340,8 @@
+@@ -342,8 +342,8 @@
            <button
              type="button"
              data-bind="visible: paymentIsNotComplete"
@@ -182,7 +182,7 @@
            >
              {% trans "Cancel" %}
            </button>
-@@ -362,15 +362,15 @@
+@@ -364,15 +364,15 @@
              data-bind="text: submitBtnText"
              disabled="disabled"
            ></button>
