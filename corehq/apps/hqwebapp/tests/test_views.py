@@ -14,6 +14,7 @@ from corehq.apps.domain.tests.test_views import BaseAutocompleteTest
 from corehq.apps.hqwebapp.models import Alert
 from corehq.apps.hqwebapp.views import (
     SolutionsFeatureRequestView,
+    _is_new_app_version_available,
     _login,
     retrieve_download,
     set_language,
@@ -411,3 +412,22 @@ def test_retrieve_download_next_url(next_url, expected):
     if expected is None:
         expected = reverse('my_project_settings', args=['test-domain'])
     assert extra_context['next_url'] == expected
+
+
+@pytest.mark.parametrize('selected_app_id, copy_of, latest_build_id, flag_enabled_for, expected', [
+    ('old-build', 'app-id', 'new-build', [], True),
+    ('new-build', 'app-id', 'new-build', [], False),
+    ('app-id', None, 'new-build', [], False),
+    ('old-build', 'app-id', None, [], False),
+    ('old-build', 'app-id', 'new-build', ['test-domain'], False),
+    ('old-build', 'app-id', 'new-build', ['user@example.com'], False),
+])
+def test_is_new_app_version_available(selected_app_id, copy_of, latest_build_id, flag_enabled_for, expected):
+    with (
+        patch('corehq.apps.hqwebapp.views.CLOUDCARE_LATEST_BUILD') as flag,
+        patch('corehq.apps.hqwebapp.views.get_app_cached', return_value={'copy_of': copy_of}),
+        patch('corehq.apps.hqwebapp.views.get_latest_released_build_id', return_value=latest_build_id),
+    ):
+        flag.enabled.side_effect = lambda item: item in flag_enabled_for
+        result = _is_new_app_version_available('test-domain', selected_app_id, 'user@example.com')
+    assert result is expected
