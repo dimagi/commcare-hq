@@ -632,6 +632,18 @@ def logout(req, default_domain_redirect='domain_login'):
         return HttpResponseRedirect(reverse('login'))
 
 
+def _is_new_app_version_available(domain, selected_app_id, username):
+    # Do not show popup to users who have use_latest_build_cloudcare ff enabled
+    if CLOUDCARE_LATEST_BUILD.enabled(domain) or CLOUDCARE_LATEST_BUILD.enabled(username):
+        return False
+    app = get_app_cached(domain, selected_app_id)
+    # An app id (not a build id) always resolves to the latest build in Web Apps
+    if not app['copy_of']:
+        return False
+    latest_build_id = get_latest_released_build_id(domain, app['copy_of'])
+    return bool(latest_build_id) and selected_app_id != latest_build_id
+
+
 # ping_response powers the ping_login and ping_session views, both tiny views used in user inactivity and
 # session expiration handling.ping_session extends the user's current session, while ping_login does not.
 # This difference is controlled in SelectiveSessionMiddleware, which makes ping_login bypass sessions.
@@ -640,17 +652,9 @@ def logout(req, default_domain_redirect='domain_login'):
 def ping_response(request):
     current_build_id = request.GET.get('selected_app_id', '')
     domain = request.GET.get('domain', '')
-    new_app_version_available = False
-    # Do not show popup to users who have use_latest_build_cloudcare ff enabled
-    latest_build_ff_enabled = (CLOUDCARE_LATEST_BUILD.enabled(domain)
-                or CLOUDCARE_LATEST_BUILD.enabled(request.user.username))
-    if current_build_id and domain and not latest_build_ff_enabled:
-        app = get_app_cached(domain, current_build_id)
-        app_id = app['copy_of'] if app['copy_of'] else app['_id']
-        latest_build_id = get_latest_released_build_id(domain, app_id)
-
-        if latest_build_id:
-            new_app_version_available = current_build_id != latest_build_id
+    new_app_version_available = bool(current_build_id and domain) and _is_new_app_version_available(
+        domain, current_build_id, request.user.username
+    )
 
     return JsonResponse({
         'success': request.user.is_authenticated,
