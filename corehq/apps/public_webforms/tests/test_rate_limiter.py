@@ -32,7 +32,7 @@ from corehq.util.global_request.api import set_request
 @fixture
 def limiter_on():
     """The limiter is off under test, so a test that wants it says so."""
-    set_request(RequestFactory().post('/', REMOTE_ADDR='203.0.113.7'))
+    set_request(RequestFactory().post('/'))
     try:
         with mock.patch(
             'corehq.apps.public_webforms.rate_limiter'
@@ -112,6 +112,7 @@ def test_exhausted_domain_limit_blocks_requests_based_on_domain():
 
 @use('db', limiter_on)
 def test_exhausted_ip_limit_blocks_requests_based_on_ip():
+    set_request(RequestFactory().post('/', REMOTE_ADDR='203.0.113.7'))
     with _exhausted(access_requests_per_ip) as exceeded:
         assert rate_limit_access_request(_a_domain(), _a_contact()) is True
 
@@ -129,6 +130,7 @@ def test_exhausted_global_limit_blocks_everything():
 def test_accepted_request_counts_toward_all_limits():
     contact = _a_contact()
     domain = _a_domain()
+    set_request(RequestFactory().post('/', REMOTE_ADDR='203.0.113.7'))
 
     with (
         mock.patch.object(access_requests_global, 'report_usage') as globally,
@@ -198,6 +200,7 @@ def test_soft_status_names_the_soft_limit_reached(limiter, status, scope):
 
 @use('db', limiter_on)
 def test_soft_limit_check_is_true_once_a_soft_limit_is_reached():
+    set_request(RequestFactory().post('/', REMOTE_ADDR='203.0.113.7'))
     with _exhausted(soft_access_requests_per_ip) as exceeded:
         assert is_soft_rate_limited(_a_domain()) is True
 
