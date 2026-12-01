@@ -235,7 +235,7 @@ class TestDirectAccessWebform:
         assert response.url == _url(PublicWebformRequestView.urlname, webform.public_id)
         assert not PublicFormSession.objects.filter(public_webform=webform).exists()
 
-    def test_asking_for_a_link_sends_one(self):
+    def test_asking_for_a_link_after_the_soft_limit_lifts_still_sends_one(self):
         webform = create_webform(direct_access=True, is_disabled=False)
 
         with (
