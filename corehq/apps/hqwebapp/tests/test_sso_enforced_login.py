@@ -121,6 +121,24 @@ class TestHQLoginViewWithSso(TestCase):
         )
 
     @override_settings(ENFORCE_SSO_LOGIN=True)
+    def test_login_is_redirected_regardless_of_username_case_or_padding(self):
+        username = self.user_sso_required.username
+        for submitted_username in [username.upper(), f'  {username}  ']:
+            with self.subTest(username=submitted_username):
+                response = self._get_login_response(submitted_username)
+                self.assertIsInstance(response, HttpResponseRedirect)
+                self.assertEqual(response.url, self.idp.get_login_url(username))
+
+    @override_settings(ENFORCE_SSO_LOGIN=True)
+    def test_login_works_for_upper_case_sso_exempt_user_when_sso_is_enforced(self):
+        response = self._get_login_response(self.user_sso_exempt.username.upper())
+        self.assertIsInstance(response, HttpResponseRedirect)
+        self.assertEqual(
+            response.url,
+            '/{}/'.format(settings.LOGIN_REDIRECT_URL)
+        )
+
+    @override_settings(ENFORCE_SSO_LOGIN=True)
     def test_login_works_for_non_sso_users_when_sso_is_enforced(self):
         """
         Ensure that a user without an SSO requirement can login
