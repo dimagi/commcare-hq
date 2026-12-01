@@ -58,6 +58,14 @@ class TestHQLoginViewWithSso(TestCase):
         cls.idp.is_active = True
         cls.idp.save()
 
+    @classmethod
+    def tearDownClass(cls):
+        for user in [cls.user_sso_exempt, cls.user_sso_required, cls.user_no_sso]:
+            user.delete(None, deleted_by=None)
+        cls.domain.delete()
+        cls.non_sso_domain.delete()
+        super().tearDownClass()
+
     def _get_login_response(self, username):
         return self.client.post(
             reverse('login'),
