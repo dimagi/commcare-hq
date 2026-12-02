@@ -1,4 +1,6 @@
+from dataclasses import dataclass
 from datetime import datetime
+
 from django.http import (
     HttpResponse,
     HttpResponseBadRequest,
@@ -51,6 +53,8 @@ from corehq.apps.app_manager.app_schemas.case_properties import (
 from corehq.apps.app_manager.dbaccessors import (
     get_all_built_app_results,
     get_apps_in_domain,
+    get_brief_app_docs_in_domain,
+    get_latest_released_build_ids_by_app_id,
 )
 from corehq.apps.app_manager.models import Application, RemoteApp, LinkedApplication
 from corehq.apps.groups.models import Group
@@ -336,7 +340,40 @@ class BaseApplicationResource(CouchResourceMixin, HqBaseResource, DomainSpecific
         paginator_class = DoesNothingPaginatorCompat
 
 
+@dataclass(frozen=True)
+class LightApp:
+    """The few app fields returned by the application list API in light mode."""
+    _id: str
+    name: str
+    has_released_build: bool
+
+
+def get_light_apps(domain):
+    """
+    Returns a ``LightApp`` for each non-remote app in ``domain``, sorted by
+    name (case-insensitive). Uses two Couch view queries in total, so it
+    does not load full app docs.
+    """
+    released_app_ids = get_latest_released_build_ids_by_app_id(domain)
+    apps = [
+        LightApp(
+            _id=doc['_id'],
+            name=doc['name'],
+            has_released_build=doc['_id'] in released_app_ids,
+        )
+        for doc in get_brief_app_docs_in_domain(domain, include_remote=False)
+    ]
+    return sorted(apps, key=lambda app: ((app.name or '').lower(), app._id))
+
+
 class ApplicationResource(BaseApplicationResource):
+    """
+    Pass ``light_mode=true`` to the list endpoint to get only ``id``,
+    ``name``, ``has_released_build`` and ``resource_uri`` for each app,
+    sorted by name. ``resource_uri`` is kept because every object in the
+    full response has it too. This skips loading full app docs, listing
+    builds and parsing forms.
+    """
 
     id = fields.CharField(attribute='_id')
     name = fields.CharField(attribute='name')
@@ -347,6 +384,22 @@ class ApplicationResource(BaseApplicationResource):
     built_from_app_id = fields.CharField(null=True)
     modules = fields.ListField()
     versions = fields.ListField()
+
+    def obj_get_list(self, bundle, domain, **kwargs):
+        if _safe_bool(bundle, 'light_mode'):
+            return get_light_apps(domain)
+        return super().obj_get_list(bundle, domain, **kwargs)
+
+    def full_dehydrate(self, bundle, for_list=False):
+        if isinstance(bundle.obj, LightApp):
+            bundle.data = {
+                'id': bundle.obj._id,
+                'name': bundle.obj.name,
+                'has_released_build': bundle.obj.has_released_build,
+                'resource_uri': self.get_resource_uri(bundle),
+            }
+            return bundle
+        return super().full_dehydrate(bundle, for_list=for_list)
 
     @staticmethod
     def dehydrate_built_from_app_id(bundle):
