@@ -1,4 +1,5 @@
 import json
+from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
@@ -14,6 +15,7 @@ from corehq.apps.export.models import (
     TableConfiguration,
 )
 from corehq.apps.es.cases import case_adapter
+from corehq.apps.es.exceptions import ESSearchRejected
 from corehq.apps.es.forms import form_adapter
 from corehq.apps.es.tests.utils import es_test
 from corehq.apps.es.users import user_adapter
@@ -168,6 +170,25 @@ class TestODataFormFeed(TestCase, FormOdataTestMixin):
                 'value': []
             }
         )
+
+    def test_search_rejected_returns_retryable_503(self):
+        export_config = FormExportInstance(
+            _id='config_id',
+            tables=[TableConfiguration(columns=[])],
+            domain=self.domain.name,
+            xmlns='my_xmlns',
+        )
+        export_config.save()
+        self.addCleanup(export_config.delete)
+
+        rejected = ESSearchRejected('_shards: {}')
+        with patch.object(form_adapter, 'search', side_effect=rejected):
+            with patch('corehq.apps.api.resources.v0_5.notify_exception') as notify_exception:
+                response = self._execute_query(self._get_correct_credentials())
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response['Retry-After'], '30')
+        notify_exception.assert_called_once()
 
     @property
     def view_url(self):
