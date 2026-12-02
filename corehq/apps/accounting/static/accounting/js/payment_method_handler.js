@@ -455,22 +455,8 @@ var prepaymentItems = function (data) {
     var self = {};
     self = baseCostItem.call(self, data);
 
-    self.products = data.products;
-    self.features = data.features;
     self.general_credit = data.general_credit;
     self.invoice_credit = data.invoice_credit;
-
-    self.amount = ko.computed(function () {
-        var productSum = _.reduce(self.products(), function (memo, product) {
-            return memo + parseFloat(product.addAmount());
-        }, 0);
-
-        var featureSum = _.reduce(self.features(), function (memo, feature) {
-            return memo + parseFloat(feature.addAmount());
-        }, 0);
-        var sum = productSum + featureSum + parseFloat(self.general_credit().addAmount());
-        return isNaN(sum) ? 0.0 : sum;
-    });
 
     self.invoice_amount = ko.computed(function () {
         var amount = parseFloat(self.invoice_credit().addAmount());
@@ -479,20 +465,10 @@ var prepaymentItems = function (data) {
         return Math.round(rawTotal * 100) / 100;
     });
 
-    self.reset = function (response) {
-        var items = self.products().concat(self.features());
-        _.each(response.balances, function (balance) {
-            var updateBalance = _.find(items, function (item) {
-                return item.creditType() === balance.type;
-            });
-            if (updateBalance) {
-                updateBalance.amount(balance.balance);
-            }
-        });
-    };
+    self.reset = function () {};
 
     self.isValid = function () {
-        return self.amount() >= 0.5;
+        return parseFloat(self.general_credit().addAmount()) >= 0.5;
     };
     return self;
 };
