@@ -58,6 +58,14 @@ class TestHQLoginViewWithSso(TestCase):
         cls.idp.is_active = True
         cls.idp.save()
 
+    @classmethod
+    def tearDownClass(cls):
+        for user in [cls.user_sso_exempt, cls.user_sso_required, cls.user_no_sso]:
+            user.delete(None, deleted_by=None)
+        cls.domain.delete()
+        cls.non_sso_domain.delete()
+        super().tearDownClass()
+
     def _get_login_response(self, username):
         return self.client.post(
             reverse('login'),
@@ -118,6 +126,24 @@ class TestHQLoginViewWithSso(TestCase):
         self.assertEqual(
             response.url,
             self.idp.get_login_url(self.user_sso_required.username)
+        )
+
+    @override_settings(ENFORCE_SSO_LOGIN=True)
+    def test_login_is_redirected_regardless_of_username_case_or_padding(self):
+        username = self.user_sso_required.username
+        for submitted_username in [username.upper(), f'  {username}  ']:
+            with self.subTest(username=submitted_username):
+                response = self._get_login_response(submitted_username)
+                self.assertIsInstance(response, HttpResponseRedirect)
+                self.assertEqual(response.url, self.idp.get_login_url(username))
+
+    @override_settings(ENFORCE_SSO_LOGIN=True)
+    def test_login_works_for_upper_case_sso_exempt_user_when_sso_is_enforced(self):
+        response = self._get_login_response(self.user_sso_exempt.username.upper())
+        self.assertIsInstance(response, HttpResponseRedirect)
+        self.assertEqual(
+            response.url,
+            '/{}/'.format(settings.LOGIN_REDIRECT_URL)
         )
 
     @override_settings(ENFORCE_SSO_LOGIN=True)

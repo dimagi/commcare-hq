@@ -563,7 +563,7 @@ class HQLoginView(LoginView):
     def post(self, *args, **kwargs):
         if settings.ENFORCE_SSO_LOGIN and self.steps.current == self.AUTH_STEP:
             # catch anyone who by-passes the javascript and tries to log in directly
-            username = self.request.POST.get('auth-username')
+            username = self.request.POST.get('auth-username', '').strip().lower()
             idp = IdentityProvider.get_required_identity_provider(username) if username else None
             if idp:
                 return HttpResponseRedirect(idp.get_login_url(username=username))
