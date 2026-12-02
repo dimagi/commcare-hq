@@ -6,6 +6,9 @@ is rendered with its own properties as the template context.
 
 Every case that cannot be rendered is reported as a :class:`Failure`, and
 any failure fails the request.
+
+A single document can also be rendered from a context given directly, which
+picks its template with its ``document_template_slug`` value.
 """
 from casexml.apps.phone.data_providers.case.livequery import (
     get_live_case_ids_and_indices,
@@ -95,6 +98,26 @@ def render_case_documents(domain, case_ids, couch_user):
             failures,
         )
     return render_pdf(documents)
+
+
+def render_context_document(domain, context):
+    """Render one document with ``context`` as the template context
+
+    :param context: a dict; its ``document_template_slug`` picks the template
+    :returns: a PDF (bytes)
+    :raises CaseDocumentError: if the template is unknown or the document
+        cannot be rendered. Its ``failures`` list is empty.
+    """
+    slug = context.get(SLUG_PROPERTY)
+    template = Template.objects.filter(domain=domain, slug=slug, deleted=False).first()
+    if template is None:
+        raise CaseDocumentError(_('No known "{property}"').format(property=SLUG_PROPERTY))
+    try:
+        return render_pdf([template.generate_document(context)])
+    except ImageError as error:
+        raise CaseDocumentError(_('Template {slug}: {error}').format(slug=slug, error=error.message))
+    except DocumentRenderError as error:
+        raise CaseDocumentError(error.message)
 
 
 def _get_cases(domain, case_ids, couch_user):
