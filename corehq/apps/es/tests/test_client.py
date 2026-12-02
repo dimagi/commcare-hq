@@ -33,7 +33,13 @@ from ..client import (
     manager,
 )
 from ..const import INDEX_CONF_REINDEX, INDEX_CONF_STANDARD, SCROLL_KEEPALIVE
-from ..exceptions import ESError, ESShardFailure, TaskError, TaskMissing
+from ..exceptions import (
+    ESError,
+    ESSearchRejected,
+    ESShardFailure,
+    TaskError,
+    TaskMissing,
+)
 from .utils import (
     TestDoc,
     TestDocumentAdapter,
@@ -1088,8 +1094,10 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
     def test_search_raises_on_shards_failure(self):
         doc = self._index_new_doc()
         self.assertEqual(docs_to_dict([doc]), self._search_hits_dict({}))  # does not raise
-        exc_args, wrapper = self._make_shards_fail({"failed": 1, "test": "val"},
-                                                   self.adapter._search)
+        exc_args, wrapper = self._make_shards_fail(
+            {"failed": 1, "failures": [{"reason": {"type": "query_shard_exception"}}], "test": "val"},
+            self.adapter._search,
+        )
         with patch.object(self.adapter, "_search", wrapper):
             with self.assertRaises(ESShardFailure) as test:
                 self.adapter.search({})
@@ -1130,8 +1138,10 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
     def test_scroll_raises_on_shards_failure(self):
         docs = self._index_many_new_docs(3)
         self.assertEqual(docs_to_dict(docs), self._scroll_hits_dict({}, size=1))  # should not raise
-        exc_args, wrapper = self._make_shards_fail({"failed": 1, "test": "val"},
-                                                   self.adapter._es.scroll)
+        exc_args, wrapper = self._make_shards_fail(
+            {"failed": 1, "failures": [{"reason": {"type": "query_shard_exception"}}], "test": "val"},
+            self.adapter._es.scroll,
+        )
         with patch.object(self.adapter._es, "scroll", side_effect=wrapper) as patched:
             with self.assertRaises(ESShardFailure) as test:
                 list(self.adapter.scroll({}, size=1))
@@ -1516,7 +1526,7 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
             result, {"index": self.adapter.canonical_name})  # does not raise
 
     def test__report_and_fail_on_shard_failures_raises_on_shard_failure(self):
-        shard_result = {"failed": 5, "test": True}
+        shard_result = {"failed": 5, "failures": [{"reason": {"type": "query_shard_exception"}}], "test": True}
         shard_exc_args = (f"_shards: {json.dumps(shard_result)}",)
         result = self.adapter._search({})
         result["_shards"] = shard_result
@@ -1675,6 +1685,51 @@ class TestElasticDocumentAdapterWithoutRequests(SimpleTestCase):
         expected["hits"]["hits"][1]["_source"]["_id"] = ids[1]
         self.adapter._fix_hits_in_result(result)
         self.assertEqual(expected, result)
+
+    def test__report_and_fail_on_shard_failures_raises_rejected_when_all_rejected(self):
+        result = {"_shards": {"failed": 2, "failures": [
+            {"reason": {"type": "es_rejected_execution_exception"}},
+            {"reason": {"type": "es_rejected_execution_exception"}},
+        ]}}
+        with self.assertRaises(ESSearchRejected):
+            self.adapter._report_and_fail_on_shard_failures(result, {"index": self.adapter.canonical_name})
+
+    def test__report_and_fail_on_shard_failures_with_other_failure_not_rejected(self):
+        result = {"_shards": {"failed": 2, "failures": [
+            {"reason": {"type": "es_rejected_execution_exception"}},
+            {"reason": {"type": "query_shard_exception"}},
+        ]}}
+        with self.assertRaises(ESShardFailure) as test:
+            self.adapter._report_and_fail_on_shard_failures(result, {"index": self.adapter.canonical_name})
+        self.assertNotIsInstance(test.exception, ESSearchRejected)
+
+    def test_search_raises_rejected_when_all_rejected(self):
+        error = TransportError(429, "search_phase_execution_exception", {"error": {"failed_shards": [
+            {"reason": {"type": "es_rejected_execution_exception"}},
+            {"reason": {"type": "es_rejected_execution_exception"}},
+        ]}})
+        with patch.object(self.adapter, "_search", side_effect=error):
+            with self.assertRaises(ESSearchRejected):
+                self.adapter.search({})
+
+    def test_search_with_other_failure_not_rejected(self):
+        error = TransportError(429, "search_phase_execution_exception", {"error": {"failed_shards": [
+            {"reason": {"type": "es_rejected_execution_exception"}},
+            {"reason": {"type": "query_shard_exception"}},
+        ]}})
+        with patch.object(self.adapter, "_search", side_effect=error):
+            with self.assertRaises(ESError) as test:
+                self.adapter.search({})
+        self.assertNotIsInstance(test.exception, ESSearchRejected)
+
+    def test_count_raises_rejected_when_all_rejected(self):
+        error = TransportError(429, "search_phase_execution_exception", {"error": {"failed_shards": [
+            {"reason": {"type": "es_rejected_execution_exception"}},
+            {"reason": {"type": "es_rejected_execution_exception"}},
+        ]}})
+        with patch.object(self.adapter._es, "count", side_effect=error):
+            with self.assertRaises(ESSearchRejected):
+                self.adapter.count({})
 
 
 @es_test
