@@ -1,16 +1,21 @@
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase
 from django.urls import reverse
 
+from corehq.apps.document_templates.images import save_image
 from corehq.apps.document_templates.models import Template
 from corehq.apps.domain.shortcuts import create_domain
 from corehq.apps.users.models import HqPermissions, WebUser
 from corehq.apps.users.models_role import UserRole
 from corehq.util.test_utils import flag_enabled
 
+from .utils import delete_image, make_image
+
 DOMAIN = 'document-templates-permissions-test'
 PASSWORD = 'Passw0rd!'
 ROLES = {
     'editor': HqPermissions(edit_document_templates=True),
+    'linked_editor': HqPermissions(edit_document_templates=True, edit_linked_configurations=True),
     'nobody': HqPermissions(),
 }
 
@@ -33,6 +38,8 @@ class TestDocumentTemplatePermissions(TestCase):
 
     def setUp(self):
         self.template = Template.objects.create(domain=DOMAIN, name='Welcome', slug='welcome', areas={})
+        self.image_key = save_image(DOMAIN, SimpleUploadedFile('logo.png', make_image()))
+        self.addCleanup(delete_image, self.image_key)
 
     def _status(self, role, method, urlname, *args):
         client = Client()
@@ -47,6 +54,8 @@ class TestDocumentTemplatePermissions(TestCase):
             ('new_document_template', 'get', []),
             ('new_document_template', 'post', []),
             ('edit_document_template', 'get', [self.template.pk]),
+            ('upload_document_template_image', 'post', ['header']),
+            ('download_document_template_image', 'get', [self.image_key]),
         ]:
             for role, expected in [('editor', 200), ('nobody', 403)]:
                 with self.subTest(urlname=urlname, method=method, role=role):
@@ -60,3 +69,16 @@ class TestDocumentTemplatePermissions(TestCase):
         assert self._status('editor', 'post', 'delete_document_template', self.template.pk) == 302
         self.template.refresh_from_db()
         assert self.template.deleted
+
+    def test_linked_template_needs_edit_linked_configurations(self):
+        linked = Template.objects.create(domain=DOMAIN, name='Linked', slug='linked', areas={}, is_linked=True)
+        edit_url = reverse('edit_document_template', args=[DOMAIN, linked.pk])
+        for role, expected in [('editor', 403), ('linked_editor', 200)]:
+            client = Client()
+            client.login(username=f'{role}@example.com', password=PASSWORD)
+            with self.subTest(role=role):
+                for method in ['get', 'post']:
+                    assert getattr(client, method)(edit_url).status_code == expected
+                content = client.get(reverse('document_templates', args=[DOMAIN])).content.decode()
+                assert (f'href="{edit_url}"' in content) == (expected == 200)
+                assert f'delete-template-{linked.pk}' in content
