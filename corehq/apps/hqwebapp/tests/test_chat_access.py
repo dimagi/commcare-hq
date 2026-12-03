@@ -20,23 +20,9 @@ def test_ga_respects_domain_opt_out(opted_out, expected):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize(('preview_on', 'expected'), [
-    (True, True),
-    (False, False),
-])
 @flag_disabled('GA_OCS_CHATBOT')
-def test_preview_controls_access_when_not_ga(preview_on, expected):
-    preview = flag_enabled if preview_on else flag_disabled
-    with preview('OCS_CHATBOT', is_preview=True):
-        _assert_enabled(_request(), expected)
-
-
-@pytest.mark.django_db
-@flag_disabled('GA_OCS_CHATBOT')
-@flag_enabled('OCS_CHATBOT', is_preview=True)
-def test_opt_out_is_ignored_with_ga_disabled():
-    ChatbotDomainSettings.objects.create(domain='project', disabled=True)
-    _assert_enabled(_request(), True)
+def test_disabled_without_ga():
+    _assert_enabled(_request(), False)
 
 
 def _request(domain='project'):

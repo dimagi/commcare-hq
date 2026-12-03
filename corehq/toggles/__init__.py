@@ -929,7 +929,7 @@ GA_OCS_CHATBOT = StaticToggle(
     TAG_GA_PATH,
     namespaces=[NAMESPACE_DOMAIN],
     description="""
-        Enable to GA the chatbot and hide the OCS_CHATBOT feature preview.
+        Enable to GA the chatbot.
         Domains can opt out in Project Settings > Basic.
     """,
 )
