@@ -441,6 +441,15 @@ class ReadableFormTest(TestCase):
             {'kind_of_drink': 'chai', 'size': 'large'},
         ]
 
+        # Nested repeat groups
+        meals = builder.new_group('meals', 'Meals', data_type='repeatGroup')
+        dishes = meals.new_group('dishes', 'Dishes', data_type='repeatGroup')
+        dishes.new_question('dish', 'Dish')
+        responses['meals'] = [
+            {'dishes': [{'dish': 'dal'}, {'dish': 'rice'}]},
+            {'dishes': {'dish': 'chai'}},
+        ]
+
         xform = XForm(builder.tostring())
         questions_patch.return_value = get_questions_from_xform_node(xform, ['en'])
         xml = FormSubmissionBuilder(form_id='123', form_properties=responses).as_xml_string()
@@ -466,6 +475,9 @@ class ReadableFormTest(TestCase):
             '/data/drinks[1]/size',
             '/data/drinks[2]/kind_of_drink',
             '/data/drinks[2]/size',
+            '/data/meals[1]/dishes[1]/dish',
+            '/data/meals[1]/dishes[2]/dish',
+            '/data/meals[2]/dishes/dish',
         ]
         self.assertListEqual(ordered_question_values, expected_question_values)
 
@@ -487,5 +499,8 @@ class ReadableFormTest(TestCase):
             '/data/drinks[1]/size': 'small',
             '/data/drinks[2]/kind_of_drink': 'chai',
             '/data/drinks[2]/size': 'large',
+            '/data/meals[1]/dishes[1]/dish': 'dal',
+            '/data/meals[1]/dishes[2]/dish': 'rice',
+            '/data/meals[2]/dishes/dish': 'chai',
         }
         self.assertDictEqual({k: v['value'] for k, v in question_response_map.items()}, expected_response_map)

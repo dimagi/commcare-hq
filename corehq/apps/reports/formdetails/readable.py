@@ -343,11 +343,12 @@ def get_data_cleaning_data(form_data, instance):
         for question in data:
             if question.type == 'Repeat':
                 entries = question.children
+                repeat_value = _indexed_question_value(question, repeat_path, entry_path)
                 for index, entry in enumerate(entries, start=1):
                     _add_to_question_response_map(
                         entry.children,
                         repeat_path=question.value,
-                        entry_path=f'{question.value}[{index}]' if len(entries) > 1 else question.value,
+                        entry_path=f'{repeat_value}[{index}]' if len(entries) > 1 else repeat_value,
                     )
             elif question.children:
                 _add_to_question_response_map(question.children, repeat_path, entry_path)
