@@ -399,10 +399,10 @@ class ElasticManageAdapter(BaseAdapter):
         - does not contain commas (``,``)
         - does not contain wildcards (i.e. asterisks, ``*``).
 
-        See: https://www.elastic.co/guide/en/elasticsearch/reference/current/indices-get-index.html#get-index-api-path-params  # noqa: E501
+        See: https://www.elastic.co/guide/en/elasticsearch/reference/current/indices-get-index.html#get-index-api-path-params
 
         :param index: index name or alias
-        """
+        """  # noqa: E501
         if not index:
             raise ValueError(f"invalid index: {index}")
         elif index == "_all":
