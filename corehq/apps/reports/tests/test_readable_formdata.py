@@ -425,6 +425,22 @@ class ReadableFormTest(TestCase):
             {'details_of_cup': {'kind_of_cup': 'more green', 'secret': 'mg'}},
         ]
 
+        # Repeat group whose first response is empty
+        sweets = builder.new_group('sweets', 'Sweets', data_type='repeatGroup')
+        sweets.new_question('kind_of_sweet', 'Kind of sweet')
+        responses['sweets'] = [
+            {},
+            {'kind_of_sweet': 'jalebi'},
+        ]
+
+        # Repeat group with responses that aren't in the form definition
+        drinks = builder.new_group('drinks', 'Drinks', data_type='repeatGroup')
+        drinks.new_question('kind_of_drink', 'Kind of drink')
+        responses['drinks'] = [
+            {'kind_of_drink': 'lassi', 'size': 'small'},
+            {'kind_of_drink': 'chai', 'size': 'large'},
+        ]
+
         xform = XForm(builder.tostring())
         questions_patch.return_value = get_questions_from_xform_node(xform, ['en'])
         xml = FormSubmissionBuilder(form_id='123', form_properties=responses).as_xml_string()
@@ -445,6 +461,11 @@ class ReadableFormTest(TestCase):
             '/data/cups_of_tea[2]/details_of_cup/secret',
             '/data/cups_of_tea[3]/details_of_cup/kind_of_cup',
             '/data/cups_of_tea[3]/details_of_cup/secret',
+            '/data/sweets[2]/kind_of_sweet',
+            '/data/drinks[1]/kind_of_drink',
+            '/data/drinks[1]/size',
+            '/data/drinks[2]/kind_of_drink',
+            '/data/drinks[2]/size',
         ]
         self.assertListEqual(ordered_question_values, expected_question_values)
 
@@ -461,5 +482,10 @@ class ReadableFormTest(TestCase):
             '/data/cups_of_tea[2]/details_of_cup/secret': 'b',
             '/data/cups_of_tea[3]/details_of_cup/kind_of_cup': 'more green',
             '/data/cups_of_tea[3]/details_of_cup/secret': 'mg',
+            '/data/sweets[2]/kind_of_sweet': 'jalebi',
+            '/data/drinks[1]/kind_of_drink': 'lassi',
+            '/data/drinks[1]/size': 'small',
+            '/data/drinks[2]/kind_of_drink': 'chai',
+            '/data/drinks[2]/size': 'large',
         }
         self.assertDictEqual({k: v['value'] for k, v in question_response_map.items()}, expected_response_map)
