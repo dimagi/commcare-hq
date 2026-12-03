@@ -929,7 +929,6 @@ class TestDocumentAdapterWithExtras(TestDocumentAdapter):
 adapter_with_extras = TestDocumentAdapterWithExtras(test_adapter.index_name, test_adapter.type)
 
 
-@nottest
 class ESTestHelpers:
     def _index_many_new_docs(self, count, refresh=True):
         docs = []
