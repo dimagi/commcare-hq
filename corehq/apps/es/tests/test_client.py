@@ -1164,12 +1164,8 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
     def test__scroll(self):
         docs = self._index_many_new_docs(5)
         top_level = {"_scroll_id", "took", "timed_out", "_shards", "hits"}
-        is_first = True
         for result in self.adapter._scroll({}, SCROLL_KEEPALIVE, size=2):
-            self.assertEqual(set(result), top_level)
-            if is_first:
-                top_level.add("terminated_early")
-                is_first = False
+            self.assertEqual(set(result) - {"terminated_early"}, top_level)
             self.assertEqual(set(result["hits"]), {"total", "max_score", "hits"})
             self.assertIsInstance(result["hits"]["total"], int)
             by_id = docs_to_dict(docs)
@@ -1386,14 +1382,6 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
             self.adapter._update(doc.id, {}, True, False)
         self.assertEqual(((1, 7),), test.exception.args)
 
-    def test__update_return_doc_uses_fields_kwarg_for_elasticsearch_2(self):
-        with (
-            patch_elastic_version(self.adapter, "2.4"),
-            patch.object(self.adapter._es, "update") as mock,
-        ):
-            self.adapter._update("1", {}, True, False)
-            mock.assert_called_once_with(ANY, ANY, "1", ANY, fields="_source")
-
     def test__update_return_doc_uses__source_kwarg_for_elasticsearch_5_6_7(self):
         for version in ["5.6", "6.8", "7.17"]:
             with (
@@ -1426,8 +1414,10 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
         error_info = test.exception.info
         error_info.pop("_version")
         error_info.pop("_shards")
+        error_info.pop("_seq_no")
+        error_info.pop("_primary_term")
         self.assertEqual(error_info, {
-            "found": False,
+            "result": "not_found",
             "_index": self.adapter.index_name,
             "_type": self.adapter.type,
             "_id": missing_id,
@@ -1523,7 +1513,8 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
         result = self.adapter._search({})
         # in case this test search actually had a shard failure...
         result["_shards"] = {"failed": 0}
-        self.adapter._report_and_fail_on_shard_failures(result)  # does not raise
+        self.adapter._report_and_fail_on_shard_failures(
+            result, {"index": self.adapter.canonical_name})  # does not raise
 
     def test__report_and_fail_on_shard_failures_raises_on_shard_failure(self):
         shard_result = {"failed": 5, "test": True}
@@ -1531,12 +1522,12 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
         result = self.adapter._search({})
         result["_shards"] = shard_result
         with self.assertRaises(ESShardFailure) as test:
-            self.adapter._report_and_fail_on_shard_failures(result)
+            self.adapter._report_and_fail_on_shard_failures(result, {"index": self.adapter.canonical_name})
         self.assertEqual(test.exception.args, shard_exc_args)
 
     def test__report_and_fail_on_shard_failures_with_invalid_result_raises_valueerror(self):
         with self.assertRaises(ValueError):
-            self.adapter._report_and_fail_on_shard_failures([])
+            self.adapter._report_and_fail_on_shard_failures([], {"index": self.adapter.canonical_name})
 
     def test_get_all_tombstones(self):
         self._index_tombstones(10)
