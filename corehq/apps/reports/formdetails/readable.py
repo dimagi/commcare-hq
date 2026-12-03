@@ -340,10 +340,12 @@ def get_data_cleaning_data(form_data, instance):
                                  re.sub(r'^' + question.repeat, '', question.value))
 
     def _add_to_question_response_map(data, repeat_index=None):
-        for index, question in enumerate(data):
-            if question.children:
-                next_index = repeat_index if question.repeat else index
-                _add_to_question_response_map(question.children, repeat_index=next_index)
+        for question in data:
+            if question.type == 'Repeat':
+                for index, entry in enumerate(question.children):
+                    _add_to_question_response_map(entry.children, repeat_index=index)
+            elif question.children:
+                _add_to_question_response_map(question.children, repeat_index=repeat_index)
             elif question.editable and question.response is not None:  # ignore complex and skipped questions
                 value = question.value
                 if question.repeat:
