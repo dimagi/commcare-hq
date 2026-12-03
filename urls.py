@@ -74,7 +74,6 @@ domain_specific = [
     url(r'^data/', include('corehq.apps.data_interfaces.urls')),
     url(r'^data_dictionary/', include('corehq.apps.data_dictionary.urls')),
     url(r'^', include(hqwebapp_domain_specific)),
-    url(r'^case/', include('corehq.apps.hqcase.urls')),
     url(r'^case/', include('corehq.apps.case_search.urls')),
     url(r'^clean/', include('corehq.apps.data_cleaning.urls')),
     url(r'^project_db/', include('corehq.apps.project_db.urls')),
