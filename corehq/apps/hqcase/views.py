@@ -1,25 +1,15 @@
 import json
 
-from django.contrib import messages
 from django.http import JsonResponse
-from django.shortcuts import redirect
-from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
-from django.views.generic import TemplateView
 from django.core.exceptions import PermissionDenied
-
-from soil import DownloadBase
 
 from corehq import privileges
 from corehq.apps.accounting.decorators import requires_privilege_with_fallback
 from corehq.apps.api.decorators import allow_cors, api_throttle
-from corehq.apps.domain.decorators import (
-    api_auth,
-    require_superuser_or_contractor,
-)
-from corehq.apps.domain.views.settings import BaseProjectSettingsView
+from corehq.apps.domain.decorators import api_auth
 from corehq.apps.es.case_search import case_search_adapter
-from corehq.apps.hqwebapp.decorators import waf_allow, use_bootstrap5
+from corehq.apps.hqwebapp.decorators import waf_allow
 from corehq.apps.users.decorators import require_permission
 from corehq.apps.users.models import HqPermissions
 from corehq.util.es.elasticsearch import NotFoundError
@@ -33,55 +23,6 @@ from .api.field_filters import get_fields_filter_fn
 from .api.get_list import get_list
 from .api.get_bulk import get_bulk
 from .api.updates import handle_case_update
-from .tasks import delete_exploded_case_task, explode_case_task
-
-
-class ExplodeCasesView(BaseProjectSettingsView, TemplateView):
-    url_name = "explode_cases"
-    template_name = "hqcase/explode_cases.html"
-    page_title = "Explode Cases"
-
-    @method_decorator(use_bootstrap5)
-    @method_decorator(require_superuser_or_contractor)
-    def dispatch(self, *args, **kwargs):
-        return super(ExplodeCasesView, self).dispatch(*args, **kwargs)
-
-    def get(self, request, domain):
-        return super(ExplodeCasesView, self).get(request, domain)
-
-    def get_context_data(self, **kwargs):
-        context = super(ExplodeCasesView, self).get_context_data(**kwargs)
-        context.update({
-            'domain': self.domain,
-        })
-        return context
-
-    def post(self, request, domain):
-        if 'explosion_id' in request.POST:
-            return self.delete_cases(request, domain)
-        else:
-            return self.explode_cases(request, domain)
-
-    def explode_cases(self, request, domain):
-        user_id = request.POST.get('user_id')
-        factor = request.POST.get('factor', '2')
-        try:
-            factor = int(factor)
-        except ValueError:
-            messages.error(request, 'factor must be an int; was: %s' % factor)
-        else:
-            download = DownloadBase()
-            res = explode_case_task.delay(self.domain, user_id, factor)
-            download.set_task(res)
-
-            return redirect('hq_soil_download', self.domain, download.download_id)
-
-    def delete_cases(self, request, domain):
-        explosion_id = request.POST.get('explosion_id')
-        download = DownloadBase()
-        res = delete_exploded_case_task.delay(self.domain, explosion_id)
-        download.set_task(res)
-        return redirect('hq_soil_download', self.domain, download.download_id)
 
 
 @waf_allow('XSS_BODY')
