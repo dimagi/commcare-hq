@@ -1,10 +1,14 @@
 import string
 
-from django.test import SimpleTestCase
+from django.http import QueryDict
+from django.test import SimpleTestCase, TestCase
 
 from corehq.apps.domain.forms import clean_password
+from corehq.apps.domain.shortcuts import create_domain
+from corehq.apps.enterprise.tests.utils import create_enterprise_permissions
+from corehq.pillows.utils import MOBILE_USER_TYPE
 
-from ..forms import STRONG_PASSWORD_LEN, generate_strong_password
+from ..forms import STRONG_PASSWORD_LEN, UserFilterForm, generate_strong_password
 
 
 class TestGenerateStrongPassword(SimpleTestCase):
@@ -31,3 +35,60 @@ class TestGenerateStrongPassword(SimpleTestCase):
 
     def test_passes_password_validation(self):
         assert clean_password(self.password) == self.password
+
+
+class TestUserFilterFormDomains(TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        for name in ['filter-source', 'filter-linked', 'filter-unlinked', 'filter-other']:
+            domain_obj = create_domain(name)
+            cls.addClassCleanup(domain_obj.delete)
+        create_enterprise_permissions(
+            'filter@example.com',
+            'filter-source',
+            domains=['filter-linked'],
+            other_domains=['filter-unlinked'],
+        )
+
+    def _clean_domains(self, query_string, domain='filter-source'):
+        form = UserFilterForm(
+            QueryDict(query_string),
+            domain=domain,
+            couch_user=None,
+            user_type=MOBILE_USER_TYPE,
+        )
+        if not form.is_valid():
+            return None
+        return form.cleaned_data['domains']
+
+    def test_defaults_to_current_domain(self):
+        assert self._clean_domains('') == ['filter-source']
+
+    def test_accepts_current_domain(self):
+        assert self._clean_domains('domains=filter-source') == ['filter-source']
+
+    def test_accepts_linked_domain(self):
+        assert self._clean_domains('domains=filter-source&domains=filter-linked') == [
+            'filter-linked',
+            'filter-source',
+        ]
+
+    def test_all_project_spaces_expands_to_linked_domains(self):
+        assert self._clean_domains('domains=all_project_spaces') == [
+            'filter-linked',
+            'filter-source',
+        ]
+
+    def test_rejects_unrelated_domain(self):
+        assert self._clean_domains('domains=filter-other') is None
+
+    def test_rejects_unlinked_domain_in_same_account(self):
+        assert self._clean_domains('domains=filter-unlinked') is None
+
+    def test_rejects_linked_domain_from_non_source_domain(self):
+        assert self._clean_domains('domains=filter-source', domain='filter-linked') is None
+
+    def test_ignores_bracketed_domains_param(self):
+        assert self._clean_domains('domains[]=filter-other') == ['filter-source']

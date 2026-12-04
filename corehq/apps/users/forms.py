@@ -1663,11 +1663,7 @@ class UserFilterForm(forms.Form):
         return search_string
 
     def clean_domains(self):
-        if 'domains' in self.data:
-            domains = self.data.getlist('domains')
-        else:
-            domains = self.data.getlist('domains[]', [self.domain])
-
+        domains = self.cleaned_data['domains'] or [self.domain]
         if 'all_project_spaces' in domains:
             domains = EnterprisePermissions.get_domains(self.domain)
             domains += [self.domain]
