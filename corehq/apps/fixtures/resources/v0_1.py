@@ -1,3 +1,5 @@
+import uuid
+
 from django.db.models import Max
 
 from tastypie import fields as tp_f
@@ -355,7 +357,17 @@ class LookupTableItemResource(HqBaseResource):
         return get_sql_object_or_not_exist(LookupTableRow, kwargs['pk'], kwargs['domain'])
 
     def obj_get_list(self, bundle, domain, **kwargs):
-        return LookupTableRow.objects.filter(domain=domain).order_by('table_id', 'sort_key', 'id')
+        rows = LookupTableRow.objects.filter(domain=domain)
+        data_type_id = bundle.request.GET.get('data_type_id')
+        if data_type_id:
+            try:
+                table_id = uuid.UUID(data_type_id)
+            except ValueError:
+                raise BadRequest("data_type_id must be a valid UUID")
+            if not LookupTable.objects.filter(domain=domain, id=table_id).exists():
+                raise not_found('Lookup table not found')
+            rows = rows.filter(table_id=table_id)
+        return rows.order_by('table_id', 'sort_key', 'id')
 
     def obj_delete(self, bundle, **kwargs):
         try:
