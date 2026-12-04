@@ -342,7 +342,7 @@ def test_sql_endpoint_invalid_numeric_parameter_errors():
 
 SPECIES_SQL = (
     "SELECT case_id, case_name FROM pet "
-    "WHERE (:species IS NULL OR select_prop__species && :species)"
+    "WHERE (:species IS NULL OR string_to_array(prop__species, ' ') && :species)"
 )
 
 

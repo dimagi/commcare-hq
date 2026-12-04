@@ -274,8 +274,7 @@ def test_case_table_basics():
 
     assert isinstance(table.c['prop__nickname'].type, sqlalchemy.Text)
     assert isinstance(table.c['prop__favorite_color'].type, sqlalchemy.Text)
-    assert isinstance(table.c['select_prop__favorite_color'].type, sqlalchemy.ARRAY)
-    assert isinstance(table.c['select_prop__favorite_color'].type.item_type, sqlalchemy.Text)
+    assert 'select_prop__favorite_color' not in table.c  # select has no typed column
     assert isinstance(table.c['prop__dob'].type, sqlalchemy.Text)
     assert isinstance(table.c['date_prop__dob'].type, sqlalchemy.Date)
     assert table.c['opened_on'].type.timezone is True
@@ -284,14 +283,12 @@ def test_case_table_basics():
     assert isinstance(table.c['prop__location'].type, sqlalchemy.Text)
     assert isinstance(table.c['gps_prop__location'].type, Earth)
 
-    # Text property columns are NOT NULL; date/number/gps columns stay nullable,
-    # but select columns are NOT NULL and default to an empty array
+    # Text property columns are NOT NULL; date/number/gps columns stay nullable
     assert table.c['prop__nickname'].nullable is False
     assert table.c['prop__dob'].nullable is False
     assert table.c['date_prop__dob'].nullable is True
     assert table.c['number_prop__children_count'].nullable is True
     assert table.c['gps_prop__location'].nullable is True
-    assert table.c['select_prop__favorite_color'].nullable is False
 
     # Both plain and typed columns carry the raw property name as a comment
     assert table.c['prop__dob'].comment == 'dob'
@@ -299,7 +296,6 @@ def test_case_table_basics():
     assert table.c['prop__children_count'].comment == 'children_count'
     assert table.c['number_prop__children_count'].comment == 'children_count'
     assert table.c['gps_prop__location'].comment == 'location'
-    assert table.c['select_prop__favorite_color'].comment == 'favorite_color'
 
 
 def test_long_property_names_are_truncated():
@@ -440,10 +436,9 @@ def _assert_db_created_as_expected(schema):
         assert isinstance(col_types['prop__nickname'], sqlalchemy.Text)
         assert isinstance(col_types['prop__dob'], sqlalchemy.Text)
         assert 'date_prop__dob' not in cols
-        # A select property gets a text[] column that is NOT NULL, defaulting to {}
-        assert isinstance(col_types['select_prop__interests'], sqlalchemy.ARRAY)
-        assert cols['select_prop__interests']['nullable'] is False
-        assert cols['select_prop__interests']['default'] == "'{}'::text[]"
+        # A select property gets only its raw text column
+        assert isinstance(col_types['prop__interests'], sqlalchemy.Text)
+        assert 'select_prop__interests' not in cols
 
         # Property columns store the raw case property name as a comment
         assert cols['prop__nickname']['comment'] == 'nickname'
