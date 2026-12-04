@@ -1334,6 +1334,9 @@ class BaseODataResource(HqBaseResource, DomainSpecificResourceMixin):
         data['table_id'] = int(request.resolver_match.kwargs.get('table_id', 0))
         response = super(BaseODataResource, self).create_response(
             request, data, response_class, **response_kwargs)
+        rows = data.get('value', [])
+        request.odata_row_count = len(rows)
+        request.odata_column_count = len(rows[0]) if rows else 0
         return add_odata_headers(response)
 
     def detail_uri_kwargs(self, bundle_or_obj):
