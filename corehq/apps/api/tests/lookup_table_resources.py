@@ -347,6 +347,31 @@ class TestLookupTableItemResourceV06(APIResourceTest):
         ]
         assert row_selects and all('LIMIT 1' in sql for sql in row_selects), row_selects
 
+    def test_get_list_filters_by_data_type_id(self):
+        other_table = LookupTable(
+            domain=self.domain.name,
+            tag="other_table",
+            fields=[TypeField("fixture_property")],
+            item_attributes=[],
+        )
+        other_table.save()
+        row = self._create_data_item()
+        self._create_data_item(data_type=other_table)
+        url = f"{self.list_endpoint}?{urlencode({'data_type_id': self.data_type.id.hex})}"
+
+        response = self._assert_auth_get_resource(url)
+
+        assert response.status_code == 200, response.content
+        ids = [obj['id'] for obj in json.loads(response.content)['objects']]
+        assert ids == [row.id.hex]
+
+    def test_get_list_with_invalid_data_type_id(self):
+        url = f"{self.list_endpoint}?{urlencode({'data_type_id': 'not-a-uuid'})}"
+
+        response = self._assert_auth_get_resource(url)
+
+        assert response.status_code == 400, response.content
+
     def _create_data_item(self, data_type=None):
         data_item = LookupTableRow(
             domain=self.domain.name,
