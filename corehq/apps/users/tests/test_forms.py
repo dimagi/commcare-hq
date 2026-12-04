@@ -6,6 +6,7 @@ from django.test import SimpleTestCase, TestCase
 from corehq.apps.domain.forms import clean_password
 from corehq.apps.domain.shortcuts import create_domain
 from corehq.apps.enterprise.tests.utils import create_enterprise_permissions
+from corehq.apps.users.models import WebUser
 from corehq.pillows.utils import MOBILE_USER_TYPE
 
 from ..forms import STRONG_PASSWORD_LEN, UserFilterForm, generate_strong_password
@@ -51,12 +52,21 @@ class TestUserFilterFormDomains(TestCase):
             domains=['filter-linked'],
             other_domains=['filter-unlinked'],
         )
+        cls.user = WebUser.create(
+            'filter-source',
+            'filter-admin@example.com',
+            'secret',
+            None,
+            None,
+            is_admin=True,
+        )
+        cls.addClassCleanup(cls.user.delete, None, deleted_by=None)
 
     def _clean_domains(self, query_string, domain='filter-source'):
         form = UserFilterForm(
             QueryDict(query_string),
             domain=domain,
-            couch_user=None,
+            couch_user=self.user,
             user_type=MOBILE_USER_TYPE,
         )
         if not form.is_valid():
