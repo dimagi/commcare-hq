@@ -75,7 +75,7 @@ NOTE: Developers on Mac OS have additional prerequisites. See the [Supplementary
 
     ```sh
     sudo apt-get update; sudo apt install libncurses-dev libxml2-dev libxmlsec1-dev \
-    libxmlsec1-openssl libxslt1-dev libpq-dev pkg-config gettext make build-essential \
+    libxmlsec1-openssl1 libxslt1-dev libpq-dev pkg-config gettext make build-essential \
     libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev wget curl llvm \
     libncursesw5-dev xz-utils tk-dev libffi-dev liblzma-dev
     ```
@@ -270,7 +270,7 @@ needs of most developers.
   - **Mac**: comes with Docker Desktop
   - **Linux**:
     ```sh
-    sudo apt install docker-compose-plugin
+    sudo apt install docker-compose-v2
     ```
 
 3. Ensure the elasticsearch config files are world-readable (their containers
