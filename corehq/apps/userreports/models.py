@@ -863,8 +863,22 @@ class ReportConfiguration(QuickCachedDocumentMixin, Document):
         return '{} - {}'.format(self.domain, self.title)
 
     def save(self, *args, **kwargs):
+        self.validate_db_safe()
         self.report_meta.last_modified = datetime.utcnow()
         super(ReportConfiguration, self).save(*args, **kwargs)
+
+    def validate_db_safe(self):
+        """Raise ``BadSpecError`` if a filter or column would build unsafe SQL.
+
+        Called on save, not from ``validate()``: jsonobject calls ``validate()``
+        whenever the document is serialized, including when it is cached, and
+        existing reports that fail these checks must stay loadable, fixable and
+        deletable. The checks are also enforced when the query is built.
+        """
+        for filter_spec in self.filters:
+            check_sql_param_names(filter_spec)
+        for column in self.report_columns:
+            column.validate_db_safe()
 
     @property
     @memoized
@@ -1031,14 +1045,8 @@ class ReportConfiguration(QuickCachedDocumentMixin, Document):
             'Columns cannot contain duplicate column_ids: {}',
         )
 
-        # Reject SQL-unsafe filter slugs / ancestor fields and column fields at
-        # save time. These are also enforced when the query is built; they are
-        # not enforced at wrap time so existing non-conforming reports stay
-        # loadable and fixable in the editor.
-        for filter_spec in self.filters:
-            check_sql_param_names(filter_spec)
-        for column in self.report_columns:
-            column.validate_db_safe()
+        # SQL-unsafe filter slugs and column fields are rejected on save by
+        # validate_db_safe(), not here.
 
         # these calls all implicitly do validation
         ConfigurableReportDataSource.from_spec(self)
