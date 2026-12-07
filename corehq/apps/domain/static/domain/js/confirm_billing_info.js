@@ -19,13 +19,7 @@ $('a.breadcrumb-2').click(function (e) {
 Alpine.data('newStripeCardManager', stripeCardManager);
 
 Alpine.data('requiredBillingDetails', () => ({
-    firstName: '',
-    lastName: '',
-    firstLine: '',
-    city: '',
-    postalCode: '',
-    country: '',
-    emailList: [],
+    ...initialPageData.get('billing_details'),
     hasAutopay: false,
     isSubmitting: false,
     basicInfoComplete() {

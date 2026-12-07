@@ -1959,6 +1959,16 @@ class ConfirmNewSubscriptionForm(EditBillingAccountInfoForm):
         if not email_list:
             email_list = [creating_user]
 
+        self.billing_details = {
+            'firstName': self.initial.get('first_name') or '',
+            'lastName': self.initial.get('last_name') or '',
+            'firstLine': self.initial.get('first_line') or '',
+            'city': self.initial.get('city') or '',
+            'postalCode': self.initial.get('postal_code') or '',
+            'country': self.initial.get('country') or '',
+            'emailList': email_list,
+        }
+
         self.fields['plan_edition'].initial = self.plan_version.plan.edition
         self.fields['is_annual_plan'].initial = self.plan_version.plan.is_annual_plan
 
@@ -1975,17 +1985,14 @@ class ConfirmNewSubscriptionForm(EditBillingAccountInfoForm):
                 crispy.Field(
                     'first_name',
                     x_model='firstName',
-                    x_init=f"firstName = '{self.initial.get('first_name') or ''}'",
                 ),
                 crispy.Field(
                     'last_name',
                     x_model='lastName',
-                    x_init=f"lastName = '{self.initial.get('last_name') or ''}'",
                 ),
                 crispy.Field(
                     'email_list',
                     x_model='emailList',
-                    x_init=f"emailList = {json.dumps(email_list)}",
                     css_class='form-control form-control-lg accounting-email-select2',
                     data_initial=json.dumps(email_list),
                     **{
@@ -1999,25 +2006,21 @@ class ConfirmNewSubscriptionForm(EditBillingAccountInfoForm):
                 crispy.Field(
                     'first_line',
                     x_model='firstLine',
-                    x_init=f"firstLine = '{self.initial.get('first_line') or ''}'",
                 ),
                 'second_line',
                 crispy.Field(
                     'city',
                     x_model='city',
-                    x_init=f"city = '{self.initial.get('city') or ''}'",
                 ),
                 'state_province_region',
                 crispy.Field(
                     'postal_code',
                     x_model='postalCode',
-                    x_init=f"postalCode = '{self.initial.get('postal_code') or ''}'",
                 ),
                 crispy.Field(
                     'country',
                     css_class='form-control form-control-lg accounting-country-select2',
                     x_model='country',
-                    x_init=f"country = '{self.initial.get('country') or ''}'",
                     data_country_code=self.current_country or '',
                     data_country_name=COUNTRIES.get(self.current_country, ''),
                     **{
