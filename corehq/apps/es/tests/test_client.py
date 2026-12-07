@@ -1722,6 +1722,15 @@ class TestElasticDocumentAdapterWithoutRequests(SimpleTestCase):
                 self.adapter.search({})
         self.assertNotIsInstance(test.exception, ESSearchRejected)
 
+    def test_search_without_failed_shards_not_rejected(self):
+        error = TransportError(
+            429, "circuit_breaking_exception", {"error": {"type": "circuit_breaking_exception"}}
+        )
+        with patch.object(self.adapter, "_search", side_effect=error):
+            with self.assertRaises(ESError) as test:
+                self.adapter.search({})
+        self.assertNotIsInstance(test.exception, ESSearchRejected)
+
     def test_count_raises_rejected_when_all_rejected(self):
         error = TransportError(429, "search_phase_execution_exception", {"error": {"failed_shards": [
             {"reason": {"type": "es_rejected_execution_exception"}},

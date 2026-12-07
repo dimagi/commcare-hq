@@ -1055,12 +1055,12 @@ class ElasticDocumentAdapter(BaseAdapter):
         return (
             isinstance(exc, TransportError)
             and exc.status_code == 429
-            and self._all_rejected(exc.info["error"]["failed_shards"])
+            and self._all_rejected(exc.info["error"].get("failed_shards", []))
         )
 
     @staticmethod
     def _all_rejected(shard_failures):
-        return all(
+        return bool(shard_failures) and all(
             failure["reason"]["type"] == "es_rejected_execution_exception"
             for failure in shard_failures
         )
