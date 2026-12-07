@@ -2999,7 +2999,7 @@ class ImportAppForm(forms.Form):
         download_url = self.construct_download_url(source_server, source_domain, app_id)
 
         self.helper.layout = crispy.Layout(
-            crispy.HTML(render_to_string('domain/partials/how_to_download_app_json.html', {
+            hqcrispy.SafeHTML(render_to_string('domain/partials/how_to_download_app_json.html', {
                 'download_url': download_url,
             })),
             crispy.Field('app_name'),

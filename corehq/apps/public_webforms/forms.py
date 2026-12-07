@@ -322,7 +322,7 @@ class CreatePublicWebformForm(BasePublicWebformForm):
             'formId': self['form_unique_id'].value() or '',
         }
         return [
-            crispy.HTML(render_to_string(
+            hqcrispy.SafeHTML(render_to_string(
                 'public_webforms/partials/create_form_choices.html',
                 context={'form_choices': json.dumps(form_choices)},
             )),
