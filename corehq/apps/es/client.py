@@ -731,6 +731,8 @@ class ElasticDocumentAdapter(BaseAdapter):
                 for hit in result["hits"]["hits"]:
                     yield hit
         except ElasticsearchException as e:
+            if self._is_search_rejection(e):
+                raise ESSearchRejected(e)
             raise ESError(e)
 
     def _scroll(self, query, scroll, size):

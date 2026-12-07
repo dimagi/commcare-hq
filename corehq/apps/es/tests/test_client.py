@@ -1740,6 +1740,15 @@ class TestElasticDocumentAdapterWithoutRequests(SimpleTestCase):
             with self.assertRaises(ESSearchRejected):
                 self.adapter.count({})
 
+    def test_scroll_raises_rejected_when_all_rejected(self):
+        error = TransportError(429, "search_phase_execution_exception", {"error": {"failed_shards": [
+            {"reason": {"type": "es_rejected_execution_exception"}},
+            {"reason": {"type": "es_rejected_execution_exception"}},
+        ]}})
+        with patch.object(self.adapter, "_scroll", side_effect=error):
+            with self.assertRaises(ESSearchRejected):
+                list(self.adapter.scroll({}))
+
 
 @es_test
 class TestBulkActionItem(SimpleTestCase):
