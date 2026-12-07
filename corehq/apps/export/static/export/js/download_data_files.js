@@ -11,34 +11,25 @@ var alertUser = alertUserModule.alert_user;
  * The function will first attempt to copy the URL to the clipboard without
  * any further user interaction. If that fails, the user will be given a
  * dialog box with the URL selected, and prompted to press Ctrl-C and Enter.
- *
- * @param url: The URL to be copied to the clipboard
- * @param textareaElem: A hidden <textarea> element containing the URL
  */
 var copyDataFileUrl = function () {
     assertProperties.assertRequired($(this).data(), ['id', 'name']);
 
-    var url =  window.location.origin + initialPageData.reverse('download_data_file',$(this).data("id"), $(this).data("name"));
-    var textareaElem = $('#url_'.concat($(this).data("id")));
+    var url =  window.location.origin + initialPageData.reverse(
+        'download_data_file',
+        $(this).data("id"),
+        $(this).data("name"),
+    );
 
     var showCopyDialog = function () {
         window.prompt(gettext("Copy to clipboard: Ctrl-C, Enter (Mac: Cmd-C, Enter)"), url);
     };
-    try {
-        // Most browsers since Sept 2015
-        textareaElem.show();
-        textareaElem.select();
-        var copied = document.execCommand("copy");
-        textareaElem.hide();
-        if (copied) {
-            alertUser(gettext("Data file URL copied to clipboard."), "success", true);
-        } else {
-            showCopyDialog();
-        }
-    } catch (err) {
-        // Older browsers
+
+    navigator.clipboard.writeText(url).then(function () {
+        alertUser(gettext("Data file URL copied to clipboard."), "success", true);
+    }).catch(function () {
         showCopyDialog();
-    }
+    });
 };
 
 /**
