@@ -1851,7 +1851,7 @@ class EditBillingAccountInfoForm(forms.ModelForm):
                 4,
                 crispy.Div(
                     crispy.Div(
-                        crispy.HTML(', '.join(self.initial.get('email_list'))),
+                        hqcrispy.PlainText(', '.join(self.initial.get('email_list'))),
                         css_class='field-control-offset',
                     ),
                     css_id='emails-text',

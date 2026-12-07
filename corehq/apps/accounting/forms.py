@@ -292,7 +292,7 @@ class BillingAccountBasicForm(forms.Form):
                         css_class='col-sm-3 col-md-2'
                     ),
                     crispy.Div(
-                        crispy.HTML(", ".join(self.initial.get('email_list'))),
+                        hqcrispy.PlainText(", ".join(self.initial.get('email_list'))),
                         css_class='col-sm-9 col-md-8 col-lg-6'
                     ),
                     css_id='emails-text',
@@ -2888,9 +2888,8 @@ class ResendEmailForm(forms.Form):
         self.helper.form_class = 'form-horizontal'
         self.helper.layout = crispy.Layout(
             crispy.Div(
-                crispy.HTML(
-                    'This will send an email to: %s.' %
-                    ', '.join(invoice.email_recipients)
+                hqcrispy.SafeHTML(
+                    format_html('This will send an email to: {}.', ', '.join(invoice.email_recipients))
                 ),
                 crispy.Field('additional_recipients'),
                 'resend',
