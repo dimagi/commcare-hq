@@ -7,13 +7,13 @@ function customIconManager() {
     const $customIconTextBodyInput = $("#custom-icon-text-body");
 
     var showXpathInput = function () {
-        $customIconXpathInput.removeClass('hide');
-        $customIconTextBodyInput.addClass('hide');
+        $customIconXpathInput.removeClass('hide d-none');
+        $customIconTextBodyInput.addClass('hide d-none');
     };
 
     var showTextBodyInput = function () {
-        $customIconTextBodyInput.removeClass('hide');
-        $customIconXpathInput.addClass('hide');
+        $customIconTextBodyInput.removeClass('hide d-none');
+        $customIconXpathInput.addClass('hide d-none');
     };
 
     self.init = function () {
