@@ -259,6 +259,9 @@ class ExpandedColumn(ReportColumn):
     field = StringProperty(required=True)
     max_expansion = IntegerProperty(default=DEFAULT_MAXIMUM_EXPANSION)
 
+    def validate_db_safe(self):
+        validate_column_name(self.field)
+
     @classmethod
     def wrap(cls, obj):
         # lazy migrations for legacy data.

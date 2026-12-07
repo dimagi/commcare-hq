@@ -23,8 +23,9 @@ def expand_column(report_column, distinct_values, lang):
     for index, val in enumerate(distinct_values):
         alias = "{}-{}".format(report_column.column_id, index)
         if val is None:
+            field = postgresql.dialect().identifier_preparer.quote_identifier(report_column.field)
             sql_agg_col = SumWhen(
-                whens=[['"{}" is NULL'.format(report_column.field), 1]], else_=0, alias=alias
+                whens=[['{} is NULL'.format(field), 1]], else_=0, alias=alias
             )
         else:
             sql_agg_col = SumWhen(report_column.field, whens=[[val, 1]], else_=0, alias=alias)
