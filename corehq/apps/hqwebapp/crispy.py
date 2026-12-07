@@ -2,7 +2,8 @@ from contextlib import contextmanager
 
 from django.forms.widgets import DateTimeInput
 from django.template.loader import render_to_string
-from django.utils.safestring import mark_safe
+from django.utils.html import escape
+from django.utils.safestring import SafeData, mark_safe
 from django.utils.translation import gettext
 
 from crispy_forms.bootstrap import AccordionGroup
@@ -94,6 +95,35 @@ class FormActions(OriginalFormActions):
             'field_class': context.get('field_class', '')
         })
         return render_to_string(self.template, context.flatten())
+
+
+class PlainText(LayoutObject):
+    """
+    Text shown as-is: always escaped, and never compiled as a template, so
+    it is safe for user data.
+    """
+
+    def __init__(self, text):
+        self.text = text
+
+    def render(self, form, context, template_pack=None, **kwargs):
+        return escape(self.text)
+
+
+class SafeHTML(LayoutObject):
+    """
+    HTML already made safe, e.g. by ``format_html`` or ``render_to_string``.
+    Unlike crispy's ``HTML``, it is never compiled as a template, so it may
+    contain user data.
+    """
+
+    def __init__(self, html):
+        if not isinstance(html, SafeData):
+            raise TypeError('SafeHTML needs a SafeString, e.g. from format_html or render_to_string')
+        self.html = html
+
+    def render(self, form, context, template_pack=None, **kwargs):
+        return self.html
 
 
 class StaticField(LayoutObject):
