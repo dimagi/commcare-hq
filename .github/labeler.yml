@@ -1,0 +1,48 @@
+# Labels added to pull requests based on the files they change.
+# Used by .github/workflows/labeler.yml. See https://github.com/actions/labeler
+
+'reindex/migration':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'migrations.lock'
+          - '**/migrations/**'
+          - 'corehq/pillows/mappings/**'
+          - '**/_design/**'
+          - 'corehq/couchapps/**'
+
+'Core Compatibility':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'corehq/apps/app_manager/suite_xml/xml_models.py'
+
+'dependencies':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'requirements/**'
+          - 'package.json'
+          - 'uv.lock'
+          - 'yarn.lock'
+
+'Risk: High':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'corehq/apps/registration/*.py'
+          - 'corehq/apps/registration/*.js'
+          - 'corehq/apps/api/**'
+          - 'corehq/apps/case_importer/views.py' # bulk case importer API
+          - 'corehq/form_processor/**'
+          - 'corehq/pillows/mappings/**'
+          - 'corehq/apps/hqwebapp/templates/hqwebapp/includes/core_libraries.html'
+          - 'corehq/apps/hqwebapp/static/hqwebapp/js/bootstrap3/requirejs_config.js'
+          - 'corehq/apps/domain/decorators.py'
+          - 'corehq/util/context_processors.py'
+
+'Risk: Medium':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'corehq/apps/cloudcare/**'
+          - 'corehq/apps/user_importer/**'
+          - 'corehq/apps/fixtures/**'
+          - 'corehq/apps/custom_data_fields/**'
+          - 'corehq/apps/hqwebapp/templates/hqwebapp/base.html'
+          - 'corehq/apps/hqwebapp/static/hqwebapp/js/components/*.js'
