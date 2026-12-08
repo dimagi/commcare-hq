@@ -93,7 +93,7 @@ class ProcessRegistrationView(JSONResponseMixin, View):
     def get(self, request, *args, **kwargs):
         raise Http404()
 
-    def _create_new_account(self, reg_form, additional_hubspot_data=None):
+    def _create_new_account(self, reg_form):
         activate_new_user_via_reg_form(
             reg_form,
             created_by=None,
@@ -121,12 +121,10 @@ class ProcessRegistrationView(JSONResponseMixin, View):
             persona = reg_form.cleaned_data['persona']
             persona_other = reg_form.cleaned_data['persona_other']
 
-            if not additional_hubspot_data:
-                additional_hubspot_data = {}
-            additional_hubspot_data.update({
+            additional_hubspot_data = {
                 'buyer_persona': persona,
                 'buyer_persona_other': persona_other,
-            })
+            }
             track_web_user_registration_hubspot(
                 self.request,
                 web_user,
