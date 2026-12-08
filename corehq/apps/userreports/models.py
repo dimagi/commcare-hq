@@ -853,7 +853,6 @@ class ReportConfiguration(QuickCachedDocumentMixin, Document):
     distinct_on = ListProperty()
     soft_rollout = DecimalProperty(default=0)  # no longer used
     report_meta = SchemaProperty(ReportMeta)
-    custom_query_provider = StringProperty(required=False)
 
     class Meta(object):
         # prevent JsonObject from auto-converting dates etc.
