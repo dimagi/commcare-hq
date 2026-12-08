@@ -31,7 +31,6 @@ from corehq import privileges
 from corehq.apps.domain.auth import (
     API_KEY,
     BASIC,
-    DIGEST,
     FORMPLAYER,
     OAUTH2,
     HQApiKeyAuthentication,
@@ -465,9 +464,9 @@ def two_factor_exempt(view_func):
 
 
 def api_auth(*, allow_creds_in_data=True, oauth_scopes=None):
-    """Allow any auth type basic, digest, session, apikey, or oauth"""
+    """Allow any auth type basic, session, apikey, or oauth"""
     return get_multi_auth_decorator(
-        default=DIGEST,
+        default=BASIC,
         oauth_scopes=oauth_scopes,
         allow_creds_in_data=allow_creds_in_data,
     )
@@ -509,7 +508,6 @@ def get_auth_decorator_map(
     )
 
     return {
-        DIGEST: login_or_digest_ex(**decorator_function_kwargs),
         BASIC: basic_auth_fn,
         API_KEY: login_or_api_key_ex(allow_creds_in_data=allow_creds_in_data,
                                      **decorator_function_kwargs),

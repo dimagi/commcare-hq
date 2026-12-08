@@ -628,7 +628,7 @@ class BulkUploadCommCareUserAPITest(TestCase, DomainSubscriptionMixin):
     def test_api_no_authentication(self):
         response = self.client.post(self.url, {'bulk_upload_file': 'mock_file'})
         self.assertEqual(response.status_code, 401)
-        self.assertEqual(response.content.decode(), 'Authorization Required')
+        self.assertEqual(response['WWW-Authenticate'], 'Basic realm=""')
 
     def test_api_invalid_authentication(self):
         response = self.client.post(

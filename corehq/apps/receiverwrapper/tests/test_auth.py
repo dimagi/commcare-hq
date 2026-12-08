@@ -157,23 +157,6 @@ class AuthTestMixin(object):
 
 class _AuthTestsCouchOnly(object):
 
-    def test_digest(self):
-        client = django_digest.test.Client()
-        client.set_authorization(self.user.username, '1234',
-                                 method='Digest')
-        expected_auth_context = {
-            'doc_type': 'AuthContext',
-            'domain': self.domain,
-            'authenticated': True,
-            'user_id': self.user.get_id,
-        }
-        self._test_post(
-            file_path=self.bare_form,
-            client=client,
-            expected_auth_context=expected_auth_context,
-            authtype='digest',
-        )
-
     def test_submit_mode(self):
         # test 'submit_mode=demo' request param
 
@@ -182,12 +165,12 @@ class _AuthTestsCouchOnly(object):
 
         client = django_digest.test.Client()
         client.set_authorization(self.user.username, '1234',
-                                 method='Digest')
+                                 method='Basic')
         # submissions with 'submit_mode=demo' param by real users should be ignored
         self._test_post(
             file_path=self.simple_form,
             client=client,
-            authtype='digest',
+            authtype='basic',
             submit_mode=DEMO_SUBMIT_MODE,
             expected_response=ignored_response
         )

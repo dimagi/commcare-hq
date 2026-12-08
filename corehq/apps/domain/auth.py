@@ -13,7 +13,6 @@ from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbid
 from django.views.decorators.debug import sensitive_variables
 
 from no_exceptions.exceptions import Http400
-from python_digest import parse_digest_credentials
 from tastypie.authentication import ApiKeyAuthentication
 
 from django.utils import timezone
@@ -33,7 +32,6 @@ auth_logger = logging.getLogger("commcare_auth")
 ANDROID = 'android'
 
 BASIC = 'basic'
-DIGEST = 'digest'
 NOAUTH = 'noauth'
 API_KEY = 'api_key'
 OAUTH2 = 'oauth2'
@@ -53,27 +51,17 @@ def _is_api_key_authentication(request):
         return username and api_key
 
 
-def determine_authtype_from_header(request, default=DIGEST):
+def determine_authtype_from_header(request, default=BASIC):
     """
     Guess the auth type, based on the headers found in the request.
 
-    If default is set to something other than DIGEST, digest auth will not work
-
-    CommCare mobile sends an unauthenticated request first, and we need to
-    issue a basic auth challenge in response. This means we can't support both
-    CommCare mobile and digest auth at the same endpoint (since digest auth
-    requires a digest auth challenge).
-
-    For non-mobile endpoints (such as APIs), we can support basic, digest,
-    token, and apikey by defaulting to digest, since in all other cases, the
-    client should send the initial request with an Authorization header.
+    Requests with no recognized credentials get the default auth type.
+    CommCare mobile sends an unauthenticated request first and expects a
+    Basic auth challenge in response, which the BASIC default gives it.
     """
     auth_header = (request.META.get('HTTP_AUTHORIZATION') or '').lower()
     if auth_header.startswith('basic '):
         return BASIC
-    elif auth_header.startswith('digest '):
-        # Note: this will not identify initial, uncredentialed digest requests
-        return DIGEST
     elif auth_header.startswith('bearer '):
         return OAUTH2
     elif _is_api_key_authentication(request):
@@ -85,7 +73,7 @@ def determine_authtype_from_header(request, default=DIGEST):
     return default
 
 
-def determine_authtype_from_request(request, default=DIGEST):
+def determine_authtype_from_request(request, default=BASIC):
     """
     Guess the auth type, based on the (phone's) user agent or the
     headers found in the request.
@@ -118,13 +106,7 @@ def get_username_and_password_from_request(request):
 
     auth = request.META['HTTP_AUTHORIZATION'].split()
     username = password = None
-    if auth[0].lower() == DIGEST:
-        try:
-            digest = parse_digest_credentials(request.META['HTTP_AUTHORIZATION'])
-            username = digest.username.lower()
-        except UnicodeDecodeError:
-            pass
-    elif auth[0].lower() == BASIC:
+    if auth[0].lower() == BASIC:
         try:
             username, password = _decode(base64.b64decode(auth[1])).split(':', 1)
         except binascii.Error:
