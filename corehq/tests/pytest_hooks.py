@@ -80,10 +80,8 @@ _ROOT = Path(__file__).parent.parent.parent
 fence.install({
     "corehq",
     "couchdbkit_aggregate",
-    "django_digest",
     "langcodes",
     "no_exceptions",
-    "python_digest",
     "test",
     "testapps",
     "xml2json",
