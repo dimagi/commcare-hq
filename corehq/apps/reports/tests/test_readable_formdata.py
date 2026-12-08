@@ -425,6 +425,31 @@ class ReadableFormTest(TestCase):
             {'details_of_cup': {'kind_of_cup': 'more green', 'secret': 'mg'}},
         ]
 
+        # Repeat group whose first response is empty
+        sweets = builder.new_group('sweets', 'Sweets', data_type='repeatGroup')
+        sweets.new_question('kind_of_sweet', 'Kind of sweet')
+        responses['sweets'] = [
+            {},
+            {'kind_of_sweet': 'jalebi'},
+        ]
+
+        # Repeat group with responses that aren't in the form definition
+        drinks = builder.new_group('drinks', 'Drinks', data_type='repeatGroup')
+        drinks.new_question('kind_of_drink', 'Kind of drink')
+        responses['drinks'] = [
+            {'kind_of_drink': 'lassi', 'size': 'small'},
+            {'kind_of_drink': 'chai', 'size': 'large'},
+        ]
+
+        # Nested repeat groups
+        meals = builder.new_group('meals', 'Meals', data_type='repeatGroup')
+        dishes = meals.new_group('dishes', 'Dishes', data_type='repeatGroup')
+        dishes.new_question('dish', 'Dish')
+        responses['meals'] = [
+            {'dishes': [{'dish': 'dal'}, {'dish': 'rice'}]},
+            {'dishes': {'dish': 'chai'}},
+        ]
+
         xform = XForm(builder.tostring())
         questions_patch.return_value = get_questions_from_xform_node(xform, ['en'])
         xml = FormSubmissionBuilder(form_id='123', form_properties=responses).as_xml_string()
@@ -445,6 +470,14 @@ class ReadableFormTest(TestCase):
             '/data/cups_of_tea[2]/details_of_cup/secret',
             '/data/cups_of_tea[3]/details_of_cup/kind_of_cup',
             '/data/cups_of_tea[3]/details_of_cup/secret',
+            '/data/sweets[2]/kind_of_sweet',
+            '/data/drinks[1]/kind_of_drink',
+            '/data/drinks[1]/size',
+            '/data/drinks[2]/kind_of_drink',
+            '/data/drinks[2]/size',
+            '/data/meals[1]/dishes[1]/dish',
+            '/data/meals[1]/dishes[2]/dish',
+            '/data/meals[2]/dishes/dish',
         ]
         self.assertListEqual(ordered_question_values, expected_question_values)
 
@@ -461,5 +494,13 @@ class ReadableFormTest(TestCase):
             '/data/cups_of_tea[2]/details_of_cup/secret': 'b',
             '/data/cups_of_tea[3]/details_of_cup/kind_of_cup': 'more green',
             '/data/cups_of_tea[3]/details_of_cup/secret': 'mg',
+            '/data/sweets[2]/kind_of_sweet': 'jalebi',
+            '/data/drinks[1]/kind_of_drink': 'lassi',
+            '/data/drinks[1]/size': 'small',
+            '/data/drinks[2]/kind_of_drink': 'chai',
+            '/data/drinks[2]/size': 'large',
+            '/data/meals[1]/dishes[1]/dish': 'dal',
+            '/data/meals[1]/dishes[2]/dish': 'rice',
+            '/data/meals[2]/dishes/dish': 'chai',
         }
         self.assertDictEqual({k: v['value'] for k, v in question_response_map.items()}, expected_response_map)
