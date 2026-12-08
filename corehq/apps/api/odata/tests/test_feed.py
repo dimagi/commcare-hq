@@ -10,7 +10,10 @@ from corehq.apps.api.odata.tests.utils import (
 from corehq.apps.api.resources.v0_5 import ODataCaseResource, ODataFormResource
 from corehq.apps.export.models import (
     CaseExportInstance,
+    ExportColumn,
+    ExportItem,
     FormExportInstance,
+    PathNode,
     TableConfiguration,
 )
 from corehq.apps.es.cases import case_adapter
@@ -83,6 +86,40 @@ class TestODataCaseFeed(TestCase, CaseOdataTestMixin):
                 'value': []
             }
         )
+
+    def test_row_and_column_counts_recorded_on_request(self):
+        export_config = CaseExportInstance(
+            _id='config_id',
+            tables=[TableConfiguration(
+                selected=True,
+                columns=[
+                    ExportColumn(label='name', selected=True,
+                                 item=ExportItem(path=[PathNode(name='name')])),
+                    ExportColumn(label='closed', selected=True,
+                                 item=ExportItem(path=[PathNode(name='closed')])),
+                ],
+            )],
+            case_type='my_case_type',
+            domain=self.domain.name,
+        )
+        export_config.save()
+        self.addCleanup(export_config.delete)
+        case_adapter.index({
+            '_id': 'case-1',
+            'doc_type': 'CommCareCase',
+            'domain': self.domain.name,
+            'type': 'my_case_type',
+            'name': 'Case One',
+            'closed': False,
+        }, refresh=True)
+        self.addCleanup(case_adapter.delete, 'case-1', refresh=True)
+
+        response = self._execute_query(self._get_correct_credentials())
+
+        assert response.status_code == 200, response.content
+        assert len(json.loads(response.content)['value']) == 1
+        assert response.wsgi_request.odata_row_count == 1
+        assert response.wsgi_request.odata_column_count == 2
 
     @property
     def view_url(self):
