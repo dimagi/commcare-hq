@@ -98,7 +98,10 @@
           </tr>
         </thead>
         <tbody data-bind="foreach: userRoles">
-          <tr>
+          <tr
+            data-bind="attr: { id: $data._id ? 'role-' + $data._id : null },
+                       css: { 'table-info': $data._id && $data._id === $root.highlightedRoleId }"
+          >
             <th>
               <span data-bind="visible: name, text: name"></span>
               <h6 data-bind="visible: !name">({% trans "No Name" %})</h6>

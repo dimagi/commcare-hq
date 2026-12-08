@@ -166,6 +166,17 @@ Alpine.data('initRole', (roleJson) => {
         role: roleJson,
         isSaving: false,
         roleError: '',
+        savedMessage: '',
+        get isNewRole() {
+            return !this.role._id;
+        },
+        get canSave() {
+            if (this.isSaving) {
+                return false;
+            }
+            // A new role only needs a name; an existing one needs a change
+            return this.isNewRole ? Boolean((this.role.name || '').trim()) : this.isDirty;
+        },
         allowEdit: initialPageData.get("can_edit_roles"),
         accessAreas: [],
         erm: {},
@@ -195,6 +206,12 @@ Alpine.data('initRole', (roleJson) => {
         landingPageChoices: initialPageData.get("landing_page_choices"),
         init() {
             const self = this;
+            window.addEventListener('beforeunload', (event) => {
+                if (self.isDirty && !self.isSaving) {
+                    event.preventDefault();
+                    event.returnValue = '';
+                }
+            });
             self.accessAreas = [
                 {
                     showOption: true,
@@ -862,7 +879,8 @@ Alpine.data('initRole', (roleJson) => {
 
             self.saveRole = () => {
                 self.isSaving = true;
-                const isNewRole = !self.role._id;
+                self.roleError = '';
+                const isNewRole = self.isNewRole;
                 const url = isNewRole
                     ? initialPageData.reverse("create_user_role")
                     : initialPageData.reverse("update_user_role", self.role._id);
@@ -873,11 +891,22 @@ Alpine.data('initRole', (roleJson) => {
                     dataType: 'json',
                     success: (response) => {
                         if (isNewRole && response._id) {
-                            window.location.href = initialPageData.reverse("edit_role", response._id);
+                            // Creating is done: return to the list, which shows a
+                            // success message and highlights the new role
+                            self.isDirty = false;
+                            window.location.href = initialPageData.reverse("roles_and_permissions") +
+                                "#role-" + response._id;
                         } else {
                             setTimeout(() => {
                                 self.isSaving = false;
                                 self.isDirty = false;
+                                const savedAt = new Date().toLocaleTimeString([], {
+                                    hour: 'numeric',
+                                    minute: '2-digit',
+                                });
+                                self.savedMessage = _.template(gettext("Changes saved at <%- time %>"))({
+                                    time: savedAt,
+                                });
                             }, 500);
                         }
                     },

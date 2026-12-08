@@ -16,6 +16,10 @@ var RolesViewModel = function (o) {
 
     self.allowEdit = o.allowEdit;
 
+    // Set when arriving from Create Role, which links to "#role-<id>"
+    const roleHash = window.location.hash.match(/^#role-(.+)$/);
+    self.highlightedRoleId = roleHash ? roleHash[1] : null;
+
     self.userRoles = ko.observableArray(o.userRoles.map(function (role) {
         role.preventRoleDelete = role.preventRoleDelete || false;
         role.isEditable = role.isEditable !== undefined ? role.isEditable : true;
@@ -83,5 +87,13 @@ export default {
         });
         $modal.koApplyBindings(viewModel);
         $infoBar.koApplyBindings(viewModel);
+
+        // Rows render after page load, so the browser can't jump to the hash itself
+        if (viewModel.highlightedRoleId) {
+            const row = document.getElementById("role-" + viewModel.highlightedRoleId);
+            if (row) {
+                row.scrollIntoView({block: "center"});
+            }
+        }
     },
 };
