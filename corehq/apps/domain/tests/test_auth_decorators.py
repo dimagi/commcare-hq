@@ -234,8 +234,20 @@ class ApiAuthTest(SimpleTestCase, AuthTestMixin):
     def test_api_auth_basic(self):
         self._do_auth_test('basic user:pass', 'corehq.apps.domain.decorators.login_or_basic_or_api_key_ex')
 
-    def test_api_auth_digest(self):
-        self._do_auth_test('digest user:pass', 'corehq.apps.domain.decorators.login_or_digest_ex')
+    def test_api_auth_digest_gets_basic_challenge(self):
+        decorated_view = api_auth()(sample_view)
+        request = _get_request()
+        request.META['HTTP_AUTHORIZATION'] = 'Digest username="user", response="abc"'
+        response = decorated_view(request, self.domain_name)
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response['WWW-Authenticate'], 'Basic realm=""')
+
+    def test_api_auth_no_credentials_gets_basic_challenge(self):
+        decorated_view = api_auth()(sample_view)
+        request = _get_request()
+        response = decorated_view(request, self.domain_name)
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response['WWW-Authenticate'], 'Basic realm=""')
 
     def test_api_auth_key(self):
         self._do_auth_test('ApiKey user:pass', 'corehq.apps.domain.decorators.login_or_api_key_ex')
