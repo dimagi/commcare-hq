@@ -15,6 +15,7 @@ from corehq.motech.views import ConnectionSettingsListView
 from corehq.util.test_utils import flag_enabled
 from corehq.util.urlvalidate.urlvalidate import PossibleSSRFAttempt
 from corehq.util.urlvalidate.ip_resolver import CannotResolveHost
+from corehq.util.urlvalidate.test.mockipinfo import unresolvable_hostname
 from corehq.util.view_utils import absolute_reverse
 
 BASE_URL = 'http://www.example.com/2.3.4/'
@@ -81,7 +82,10 @@ class SendRequestTests(SimpleTestCase):
             DOMAIN, 'http://not-a-valid-host.com', USERNAME, PASSWORD,
             logger=noop_logger
         )
-        with self.assertRaises(CannotResolveHost):
+        with (
+            unresolvable_hostname('not-a-valid-host.com'),
+            self.assertRaises(CannotResolveHost),
+        ):
             req.post('/api/dataValueSets', json=payload)
 
 

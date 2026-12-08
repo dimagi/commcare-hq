@@ -13,7 +13,7 @@ from ..urlvalidate import (
     PossibleSSRFAttempt,
     validate_user_input_url,
 )
-from .mockipinfo import hostname_resolving_to_ips
+from .mockipinfo import hostname_resolving_to_ips, unresolvable_hostname
 
 NO_RAISE = object()
 
@@ -22,7 +22,6 @@ NO_RAISE = object()
     ('https://google.com/', NO_RAISE),
     ('http://google.com/', NO_RAISE),
     ('http://google.com', NO_RAISE),
-    ('http://foo.example.com/', CannotResolveHost('foo.example.com')),
     ('http://localhost/', PossibleSSRFAttempt('is_loopback')),
     ('http://Localhost/', PossibleSSRFAttempt('is_loopback')),
     ('http://169.254.169.254/latest/meta-data', PossibleSSRFAttempt('is_link_local')),
@@ -45,6 +44,14 @@ def test_example_urls(input_url, expected):
         else:
             with assert_raises(type(expected), msg=str(expected)):
                 validate_user_input_url(input_url)
+
+
+def test_unresolvable_host():
+    with (
+        unresolvable_hostname('foo.example.com'),
+        assert_raises(CannotResolveHost, msg='foo.example.com'),
+    ):
+        validate_user_input_url('http://foo.example.com/')
 
 
 # patch because the public service rebind.network cannot be resolved and might be taken down
