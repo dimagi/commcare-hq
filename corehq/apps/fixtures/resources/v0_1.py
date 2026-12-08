@@ -355,7 +355,7 @@ class LookupTableItemResource(HqBaseResource):
         return get_sql_object_or_not_exist(LookupTableRow, kwargs['pk'], kwargs['domain'])
 
     def obj_get_list(self, bundle, domain, **kwargs):
-        return list(LookupTableRow.objects.filter(domain=domain))
+        return LookupTableRow.objects.filter(domain=domain).order_by('table_id', 'sort_key', 'id')
 
     def obj_delete(self, bundle, **kwargs):
         try:
