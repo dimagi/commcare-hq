@@ -1,3 +1,4 @@
+import base64
 import os
 import uuid
 from datetime import datetime, timedelta
@@ -9,7 +10,6 @@ import pytest
 from django.test import Client, TestCase
 from django.urls import reverse
 
-import django_digest.test
 from oauth2_provider.models import get_access_token_model
 
 from couchforms import openrosa_response
@@ -55,6 +55,11 @@ class FakeFile(object):
 
     def read(self):
         return self.data
+
+
+def _basic_auth_client(username, password):
+    credentials = base64.b64encode(f'{username}:{password}'.encode('utf-8')).decode('ascii')
+    return Client(HTTP_AUTHORIZATION=f'Basic {credentials}')
 
 
 class AuthTestMixin(object):
@@ -119,7 +124,7 @@ class AuthTestMixin(object):
                    submit_mode=None, expected_response=None, user_id=None,
                    username=None):
         if not client:
-            client = django_digest.test.Client()
+            client = Client()
 
         def _make_url():
             url = self.url
@@ -163,9 +168,7 @@ class _AuthTestsCouchOnly(object):
         accepted_response = openrosa_response.get_openarosa_success_response().content
         ignored_response = openrosa_response.SUBMISSION_IGNORED_RESPONSE.content
 
-        client = django_digest.test.Client()
-        client.set_authorization(self.user.username, '1234',
-                                 method='Basic')
+        client = _basic_auth_client(self.user.username, '1234')
         # submissions with 'submit_mode=demo' param by real users should be ignored
         self._test_post(
             file_path=self.simple_form,
@@ -197,9 +200,7 @@ class _AuthTestsCouchOnly(object):
 class _AuthTestsBothBackends(object):
 
     def test_basic(self):
-        client = django_digest.test.Client()
-        client.set_authorization(self.user.username, '1234',
-                                 method='Basic')
+        client = _basic_auth_client(self.user.username, '1234')
         expected_auth_context = {
             'doc_type': 'AuthContext',
             'domain': self.domain,

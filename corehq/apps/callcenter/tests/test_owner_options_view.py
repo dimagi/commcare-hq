@@ -1,9 +1,7 @@
 import json
 import math
 
-from django.test import TestCase
-
-from django_digest.test import Client
+from django.test import Client, TestCase
 
 from corehq.apps.callcenter.views import CallCenterOwnerOptionsView
 from corehq.apps.domain.shortcuts import create_domain
