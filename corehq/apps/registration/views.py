@@ -113,8 +113,6 @@ class ProcessRegistrationView(JSONResponseMixin, View):
             web_user.save()
 
         if settings.IS_SAAS_ENVIRONMENT:
-            email = new_user.email
-
             # registration analytics
             # only do anything with this in a SAAS environment
 
@@ -130,14 +128,6 @@ class ProcessRegistrationView(JSONResponseMixin, View):
                 web_user,
                 additional_hubspot_data
             )
-            if not persona or (persona == 'Other' and not persona_other):
-                # There shouldn't be many instances of this.
-                _assert = soft_assert('@'.join(['bbuczyk', 'dimagi.com']), exponential_backoff=False)
-                _assert(
-                    False,
-                    "[BAD PERSONA DATA] Persona fields during "
-                    "login submitted empty. User: {}".format(email)
-                )
 
         login(self.request, new_user)
 
