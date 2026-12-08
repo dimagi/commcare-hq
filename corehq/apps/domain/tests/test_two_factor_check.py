@@ -51,6 +51,7 @@ class TestTwoFactorRequired(TestCase):
         self.assertFalse(two_factor_required_bool)
 
     def test_two_factor_not_required_with_sso_request(self):
+        self.domain.two_factor_auth = True
         view_func = 'dummy_view_func'
         request = self.request
         create_request_session(request, use_saml_sso=True)
