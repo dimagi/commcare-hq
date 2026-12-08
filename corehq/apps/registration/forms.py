@@ -367,6 +367,12 @@ class RegisterWebUserForm(forms.Form):
                 self.cleaned_data[field] = self.cleaned_data[field].strip()
         return self.cleaned_data
 
+    def get_hubspot_properties(self):
+        return {
+            'buyer_persona': self.cleaned_data.get('persona'),
+            'buyer_persona_other': self.cleaned_data.get('persona_other'),
+        }
+
 
 class DomainRegistrationForm(forms.Form):
     """

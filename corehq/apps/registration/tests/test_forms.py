@@ -3,7 +3,7 @@ from unittest.mock import patch
 from django.test import RequestFactory
 from testil import Regex
 
-from ..forms import AdminInvitesUserForm
+from ..forms import AdminInvitesUserForm, RegisterWebUserForm
 from corehq.apps.users.models import WebUser, Invitation
 
 
@@ -83,6 +83,18 @@ def test_form_is_invalid_when_invite_deactivated_user(mock_web_user, mock_by_dom
     msg = "A user with this email address is deactivated."
     assert not form.is_valid()
     assert form.errors["email"] == [Regex(msg)], form.errors
+
+
+def test_register_web_user_form_hubspot_properties():
+    form = RegisterWebUserForm()
+    form.cleaned_data = {
+        "persona": "Other",
+        "persona_other": "for tests",
+    }
+    assert form.get_hubspot_properties() == {
+        "buyer_persona": "Other",
+        "buyer_persona_other": "for tests",
+    }
 
 
 def create_form(data=None, **kw):

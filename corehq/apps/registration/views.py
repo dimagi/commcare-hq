@@ -115,14 +115,7 @@ class ProcessRegistrationView(JSONResponseMixin, View):
         if settings.IS_SAAS_ENVIRONMENT:
             # registration analytics
             # only do anything with this in a SAAS environment
-
-            persona = reg_form.cleaned_data['persona']
-            persona_other = reg_form.cleaned_data['persona_other']
-
-            additional_hubspot_data = {
-                'buyer_persona': persona,
-                'buyer_persona_other': persona_other,
-            }
+            additional_hubspot_data = reg_form.get_hubspot_properties()
             track_web_user_registration_hubspot(
                 self.request,
                 web_user,
