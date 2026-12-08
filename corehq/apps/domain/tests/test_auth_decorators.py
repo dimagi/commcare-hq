@@ -3,6 +3,7 @@ from functools import wraps
 from django.contrib.auth.models import AnonymousUser
 from django.http import HttpResponseForbidden, HttpResponse
 from django.test import SimpleTestCase, TestCase, RequestFactory
+from django.urls import reverse
 from unittest.mock import patch
 
 from corehq.apps.api.cors import ACCESS_CONTROL_ALLOW_ORIGIN, ACCESS_CONTROL_ALLOW, ACCESS_CONTROL_ALLOW_HEADERS, \
@@ -275,6 +276,32 @@ class ApiAuthTest(SimpleTestCase, AuthTestMixin):
             self.assertForbidden(decorated_view(request, self.domain_name))
         with patch(decorator_to_mock, mock_failed_auth):
             self.assertForbidden(decorated_view(request, self.domain_name))
+
+
+class FormerDigestOnlyEndpointsTest(TestCase):
+    """Endpoints that accepted only session or digest auth now return 401
+    without a challenge to requests that aren't session-authenticated."""
+    domain_name = 'former-digest-endpoints'
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.domain = create_domain(cls.domain_name)
+        cls.addClassCleanup(cls.domain.delete)
+
+    def test_endpoints(self):
+        form_kwargs = {'domain': self.domain_name, 'app_id': 'abc', 'form_unique_id': 'def'}
+        urls = [
+            reverse('edit_form_attr', kwargs={**form_kwargs, 'attr': 'name'}),
+            reverse('patch_xform', kwargs=form_kwargs),
+            reverse('readable_questions', args=[self.domain_name]),
+            reverse('api_send_sms', args=[self.domain_name]),
+        ]
+        for url in urls:
+            with self.subTest(url=url):
+                response = self.client.post(url)
+                self.assertEqual(response.status_code, 401)
+                self.assertNotIn('WWW-Authenticate', response)
 
 
 def sample_view_with_response(request, *args, **kwargs):
