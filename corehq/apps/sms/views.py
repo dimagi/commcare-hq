@@ -50,7 +50,7 @@ from corehq.apps.commtrack.models import AlertConfig
 from corehq.apps.domain.decorators import (
     domain_admin_required,
     login_and_domain_required,
-    login_or_digest_ex,
+    login_or_401_ex,
     require_superuser,
 )
 from corehq.apps.domain.models import Domain
@@ -442,7 +442,7 @@ class TestSMSMessageView(BaseDomainView):
 
 
 @csrf_exempt
-@require_permission(HqPermissions.edit_messaging, login_decorator=login_or_digest_ex(allow_cc_users=True))
+@require_permission(HqPermissions.edit_messaging, login_decorator=login_or_401_ex(allow_cc_users=True))
 @requires_privilege_plaintext_response(privileges.OUTBOUND_SMS)
 def api_send_sms(request, domain):
     """

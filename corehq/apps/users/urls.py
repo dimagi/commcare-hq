@@ -28,7 +28,6 @@ from .views import (
     reactivate_web_user,
     register_fcm_device_token,
     remove_web_user,
-    test_httpdigest,
     undo_remove_web_user,
     verify_phone_number,
 )
@@ -165,7 +164,6 @@ urlpatterns = [
         register_fcm_device_token,
         name='register_fcm_device_token'
     ),
-    url(r'^httpdigest/?$', test_httpdigest, name='test_httpdigest'),
 ] + [
     url(r'^commcare/$', MobileWorkerListView.as_view(), name=MobileWorkerListView.urlname),
     url(r'^commcare/json/$', paginate_mobile_workers, name='paginate_mobile_workers'),

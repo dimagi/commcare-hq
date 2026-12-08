@@ -9,7 +9,7 @@ from unittest.mock import patch
 from corehq.apps.api.cors import ACCESS_CONTROL_ALLOW_ORIGIN, ACCESS_CONTROL_ALLOW, ACCESS_CONTROL_ALLOW_HEADERS, \
     ACCESS_CONTROL_ALLOW_METHODS
 from corehq.apps.api.decorators import allow_cors
-from corehq.apps.domain.decorators import _login_or_challenge, api_auth
+from corehq.apps.domain.decorators import _login_or_challenge, api_auth, login_or_401_ex
 from corehq.apps.domain.shortcuts import create_domain
 from corehq.apps.users.models import WebUser, CommCareUser
 
@@ -276,6 +276,22 @@ class ApiAuthTest(SimpleTestCase, AuthTestMixin):
             self.assertForbidden(decorated_view(request, self.domain_name))
         with patch(decorator_to_mock, mock_failed_auth):
             self.assertForbidden(decorated_view(request, self.domain_name))
+
+
+class LoginOr401Test(SimpleTestCase):
+    domain_name = 'login-or-401-test'
+
+    def test_no_credentials(self):
+        response = login_or_401_ex()(sample_view)(_get_request(), self.domain_name)
+        self.assertEqual(response.status_code, 401)
+        self.assertNotIn('WWW-Authenticate', response)
+
+    def test_digest_credentials(self):
+        request = _get_request()
+        request.META['HTTP_AUTHORIZATION'] = 'Digest username="user", response="abc"'
+        response = login_or_401_ex()(sample_view)(request, self.domain_name)
+        self.assertEqual(response.status_code, 401)
+        self.assertNotIn('WWW-Authenticate', response)
 
 
 class FormerDigestOnlyEndpointsTest(TestCase):
