@@ -16,7 +16,6 @@ IGNORE_APPS = {
     'celery',
     'contenttypes',
     'django_celery_results',
-    'django_digest',
     'django_prbac',
     'enterprise',
     'form_processor',
