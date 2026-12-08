@@ -223,6 +223,8 @@ $(function () {
                     try {
                         iframeInputValue = iframe.getElementsByTagName('input')[0].value;
                         outerCSRFInput.val(iframeInputValue);
+                        // Forms render their own token with {% csrf_token %}, which takes precedence over the header
+                        $("input[name=csrfmiddlewaretoken]").val(iframeInputValue);
                     } catch {
                         $button.removeClass("btn-default").addClass("btn-danger");
                         error = gettext("There was a problem, please refresh and try again");
