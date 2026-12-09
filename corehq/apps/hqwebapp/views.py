@@ -70,6 +70,7 @@ from corehq.apps.domain.decorators import (
     require_superuser,
     track_domain_request,
     two_factor_exempt,
+    two_factor_required,
 )
 from corehq.apps.domain.models import Domain
 from corehq.apps.domain.utils import get_domain_from_url, normalize_domain_name
@@ -313,8 +314,7 @@ def _two_factor_needed(domain_name, request):
     domain_obj = Domain.get_by_name(domain_name)
     if domain_obj:
         return (
-            domain_obj.two_factor_auth
-            and not request.couch_user.two_factor_disabled
+            two_factor_required(redirect_to_default, domain_obj, request)
             and not request.user.is_verified()
         )
 

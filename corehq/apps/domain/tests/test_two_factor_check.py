@@ -7,9 +7,9 @@ from django.test import RequestFactory, TestCase, override_settings
 
 from corehq.apps.domain.decorators import (
     OTP_AUTH_FAIL_RESPONSE,
-    _two_factor_required,
     api_auth,
     two_factor_check,
+    two_factor_required,
 )
 from corehq.apps.domain.shortcuts import create_domain
 from corehq.apps.sso.tests.generator import create_request_session
@@ -36,7 +36,7 @@ class TestTwoFactorRequired(TestCase):
     def test_two_factor_required_for_superuser(self):
         self.request.couch_user.is_superuser = True
         view_func = 'dummy_view_func'
-        two_factor_required_bool = _two_factor_required(
+        two_factor_required_bool = two_factor_required(
             view_func, self.domain, self.request
         )
         self.assertTrue(two_factor_required_bool)
@@ -45,16 +45,17 @@ class TestTwoFactorRequired(TestCase):
     def test_two_factor_not_required_for_superuser(self):
         self.request.couch_user.is_superuser = True
         view_func = 'dummy_view_func'
-        two_factor_required_bool = _two_factor_required(
+        two_factor_required_bool = two_factor_required(
             view_func, self.domain, self.request
         )
         self.assertFalse(two_factor_required_bool)
 
     def test_two_factor_not_required_with_sso_request(self):
+        self.domain.two_factor_auth = True
         view_func = 'dummy_view_func'
         request = self.request
         create_request_session(request, use_saml_sso=True)
-        two_factor_required_bool = _two_factor_required(
+        two_factor_required_bool = two_factor_required(
             view_func, self.domain, request
         )
         self.assertFalse(two_factor_required_bool)
@@ -64,7 +65,7 @@ class TestTwoFactorRequired(TestCase):
         self.domain.save()
         view_func = 'dummy_view_func'
         request = self.request
-        two_factor_required_bool = _two_factor_required(
+        two_factor_required_bool = two_factor_required(
             view_func, self.domain, request
         )
         self.assertTrue(two_factor_required_bool)
