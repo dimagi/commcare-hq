@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 from django.core import mail
-from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from corehq.apps.accounting.models import Subscription
@@ -16,9 +16,11 @@ from corehq.apps.hqwebapp.views import (
     SolutionsFeatureRequestView,
     _is_new_app_version_available,
     _login,
+    _two_factor_needed,
     retrieve_download,
     set_language,
 )
+from corehq.apps.sso.tests.generator import create_request_session
 from corehq.apps.users.dbaccessors import delete_all_users
 from corehq.apps.users.models import CommCareUser, WebUser
 
@@ -431,3 +433,30 @@ def test_is_new_app_version_available(selected_app_id, copy_of, latest_build_id,
         flag.enabled.side_effect = lambda item: item in flag_enabled_for
         result = _is_new_app_version_available('test-domain', selected_app_id, 'user@example.com')
     assert result is expected
+
+
+@pytest.mark.parametrize('domain_2fa, user_2fa_disabled, is_superuser, is_verified, sso, expected', [
+    (False, False, False, False, None, False), # No 2fa on domain
+    (True, False, False, False, None, True), # 2fa enabled
+    (True, False, False, True, None, False), # 2fa already supplied
+    (True, True, False, False, None, False), # 2fa disabled for user
+    (True, False, False, False, 'saml', False), # sso via saml
+    (True, False, False, False, 'oidc', False), # sso via oidc
+    (False, False, True, False, None, True), # 2fa even for su, ff on
+    (False, False, True, False, 'saml', False), # su with sso
+])
+@override_settings(REQUIRE_TWO_FACTOR_FOR_SUPERUSERS=True)
+def test_two_factor_needed(domain_2fa, user_2fa_disabled, is_superuser, is_verified, sso, expected):
+    request = RequestFactory().get('/a/test-domain/')
+    create_request_session(request, use_saml_sso=sso == 'saml', use_oidc_sso=sso == 'oidc')
+    request.couch_user = Mock(two_factor_disabled=user_2fa_disabled, is_superuser=is_superuser)
+    request.user = Mock(is_verified=Mock(return_value=is_verified))
+    domain_obj = Domain(name='test-domain', two_factor_auth=domain_2fa)
+    with patch('corehq.apps.hqwebapp.views.Domain.get_by_name', return_value=domain_obj):
+        assert bool(_two_factor_needed('test-domain', request)) is expected
+
+
+def test_two_factor_needed_without_domain():
+    request = RequestFactory().get('/a/missing/')
+    with patch('corehq.apps.hqwebapp.views.Domain.get_by_name', return_value=None):
+        assert not _two_factor_needed('missing', request)
