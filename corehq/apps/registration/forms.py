@@ -252,7 +252,7 @@ class RegisterWebUserForm(forms.Form):
             crispy.Div(*self._saas_fields()),
             crispy.Div(
                 *self._confirm_checkbox_fields(),
-                css_class="mb-3",
+                css_class="reg-checkbox-container mb-3",
             ),
             twbscrispy.StrictButton(
                 gettext("Back"),
