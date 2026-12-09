@@ -1,101 +1,60 @@
 import "commcarehq";
-import $ from "jquery";
-import _ from "underscore";
-import ko from "knockout";
+import Alpine from "alpinejs";
 import initialPageData from "hqwebapp/js/initial_page_data";
 
-var doc = initialPageData.get('doc');
-
-function versionModel(version, label, superuserOnly) {
-    var self = {};
-    self.version = ko.observable(version);
-    self.label = ko.observable(label);
-    self.superuser_only = ko.observable(superuserOnly);
-
-    return self;
-}
-
-function menuModel() {
-    var self = {};
-
-    self.available_versions = initialPageData.get('available_versions');
-    self.versions = ko.observableArray([]);
-    self.available_ones = [];
-    self.available_twos = [];
-    self.default_one = ko.observable();
-    self.default_two = ko.observable();
-
-    self.addVersion = function () {
-        self.versions.push(versionModel('', '', false));
+Alpine.data("buildsMenu", () => {
+    const doc = initialPageData.get("doc");
+    const availableVersions = initialPageData.get("available_versions");
+    const availableOnes = availableVersions.filter((v) => v[0] === "1");
+    const availableTwos = availableVersions.filter((v) => v[0] === "2");
+    // Like Knockout's options binding, fall back to the first option so the
+    // model matches what the <select> displays.
+    const defaultFor = (major, options) => {
+        const match = doc.defaults.find((d) => d.version[0] === major);
+        return match ? match.version : (options[0] || "");
     };
-    self.removeVersion = function (version) { self.versions.remove(version); };
 
-    _.each(doc.menu, function (version) {
-        self.versions.push(versionModel(
-            version.build.version, version.label, version.superuser_only,
-        ));
-    });
-    _.each(doc.defaults, function (versionDoc) {
-        var version = versionDoc.version;
-        if (version[0] === '1') {
-            self.default_one(version);
-        } else if (version[0] === '2') {
-            self.default_two(version);
-        }
-    });
-    _.each(self.available_versions, function (version) {
-        if (version[0] === '1') {
-            self.available_ones.push(version);
-        } else if (version[0] === '2') {
-            self.available_twos.push(version);
-        }
-    });
+    return {
+        availableVersions: availableVersions,
+        availableOnes: availableOnes,
+        availableTwos: availableTwos,
+        versions: doc.menu.map((item) => ({
+            version: item.build.version,
+            label: item.label,
+            superuser_only: item.superuser_only,
+        })),
+        defaultOne: defaultFor("1", availableOnes),
+        defaultTwo: defaultFor("2", availableTwos),
 
-    return self;
-}
+        addVersion() {
+            this.versions.push({
+                version: availableVersions[0] || "",
+                label: "",
+                superuser_only: false,
+            });
+        },
 
-function outputJSON(menu) {
-    doc.menu = [];
-    _.each(menu.versions(), function (version) {
-        doc.menu.push({
-            'superuser_only': version.superuser_only(),
-            'label': version.label(),
-            'build': {
-                'version': version.version(),
-                'build_number': null,
-                'latest': true,
-            },
-        });
-    });
-    doc.defaults = [];
-    _.each([menu.default_one, menu.default_two], function (deflt) {
-        doc.defaults.push({
-            'version': deflt(),
-            'build_number': null,
-            'latest': true,
-        });
-    });
-    return doc;
-}
+        removeVersion(version) {
+            this.versions = this.versions.filter((v) => v !== version);
+        },
 
-var buildsMenu = menuModel();
-$("#menu-form").koApplyBindings(buildsMenu);
-
-function postGo(url, params) {
-    var $form = $("#submit-menu-form")
-        .attr("action", url);
-    $.each(params, function (name, value) {
-        $("<input type='hidden'>")
-            .attr("name", name)
-            .attr("value", value)
-            .appendTo($form);
-    });
-    $form.submit();
-}
-
-$('#menu-form .btn-primary').click(function () {
-    postGo(
-        $('#menu-form')[0].action,
-        {'doc': JSON.stringify(outputJSON(buildsMenu))},
-    );
+        get docJSON() {
+            const buildSpec = (version) => ({
+                version: version,
+                build_number: null,
+                latest: true,
+            });
+            return JSON.stringify({
+                ...doc,
+                menu: this.versions.map((v) => ({
+                    superuser_only: v.superuser_only,
+                    label: v.label,
+                    build: buildSpec(v.version),
+                })),
+                defaults: [buildSpec(this.defaultOne), buildSpec(this.defaultTwo)],
+            });
+        },
+    };
 });
+
+Alpine.start();
