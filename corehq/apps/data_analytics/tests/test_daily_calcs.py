@@ -11,10 +11,14 @@ from corehq.apps.es.forms import form_adapter
 from corehq.apps.es.tests.utils import es_test
 from corehq.apps.es.users import user_adapter
 from corehq.apps.hqwebapp.models import ChatbotQuotaPressure
+from corehq.apps.translations.models import AITranslationUsage
 from corehq.apps.users.dbaccessors import delete_all_users
 from corehq.apps.users.models import CommCareUser, DomainMembership, WebUser
 
 from ..daily_calcs import (
+    _calc_ai_translation_languages_30d,
+    _calc_ai_translation_runs_30d,
+    _calc_ai_translation_words_30d,
     _calc_chatbot_active_users_30d,
     _calc_chatbot_users_at_quota_30d,
     _calc_chatbot_users_near_quota_30d,
@@ -217,3 +221,49 @@ class TestCalcChatbotUsersUnderQuotaPressure30d(TestCase):
     def test_warning_only_does_not_count_as_at_quota(self):
         self._web_user_under_pressure('alice', self.domain, days_ago=0, at_limit=False)
         assert self._near_and_at_quota_counts() == (1, 0)
+
+
+
+@travel('2026-11-20', tick=False)
+class TestCalcAITranslationUsage30d(TestCase):
+    domain = 'ai-translation-usage-test'
+
+    def _ran(self, lang, words, days_ago=0, domain=None):
+        run = AITranslationUsage.objects.create(
+            domain=domain or self.domain, app_id='app', lang=lang,
+            strings_attempted=1, strings_translated=1, words_translated=words,
+            total_app_strings=1, total_app_strings_ai_translated=1,
+            app_version=1, model='m',
+        )
+        # created_on is auto_now_add, so it can't be set on create
+        AITranslationUsage.objects.filter(pk=run.pk).update(
+            created_on=datetime.now() - timedelta(days=days_ago))
+
+    def _calc(self):
+        ctx = DomainContext(Domain(name=self.domain))
+        return (
+            _calc_ai_translation_runs_30d(ctx),
+            _calc_ai_translation_words_30d(ctx),
+            _calc_ai_translation_languages_30d(ctx),
+        )
+
+    def test_no_runs(self):
+        assert self._calc() == (0, 0, 0)
+
+    def test_totals_runs_words_and_distinct_languages(self):
+        self._ran('fra', words=10)
+        self._ran('fra', words=5)
+        self._ran('hin', words=7)
+        assert self._calc() == (3, 22, 2)
+
+    def test_counts_runs_30_days_ago(self):
+        self._ran('fra', words=10, days_ago=30)
+        assert self._calc() == (1, 10, 1)
+
+    def test_excludes_runs_31_days_ago(self):
+        self._ran('fra', words=10, days_ago=31)
+        assert self._calc() == (0, 0, 0)
+
+    def test_excludes_other_domains(self):
+        self._ran('fra', words=10, domain='other-domain')
+        assert self._calc() == (0, 0, 0)
