@@ -1500,7 +1500,6 @@ msgstr ""
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
 #: corehq/apps/document_templates/templates/document_templates/template_list.html
 #: corehq/apps/domain/forms.py
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
 #: corehq/apps/domain/templates/domain/confirm_billing_info.html
 #: corehq/apps/domain/templates/domain/partials/bootstrap3/auto_renew_modal.html
 #: corehq/apps/domain/templates/domain/partials/bootstrap3/new_stripe_card_template.html
@@ -3435,15 +3434,6 @@ msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/email/invoice_reminder.html
 #, python-format
-#| msgid ""
-#| "\n"
-#| "      Our records indicate that you have not added an autopay card to your\n"
-#| "      account. Providing an autopay method is a requirement for all monthly\n"
-#| "      subscriptions. If an autopay card is not added by\n"
-#| "      %(overdue_invoice_limit_days)s days beyond %(date_due)s and the\n"
-#| "      Billing Statement remains unpaid, we will automatically pause your\n"
-#| "      subscription.\n"
-#| "    "
 msgid ""
 "\n"
 "      Our records indicate that you have not added an autopay card to your\n"
@@ -3507,14 +3497,6 @@ msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/email/invoice_reminder.html
 #, python-format
-#| msgid ""
-#| "\n"
-#| "      To pay by credit card, please go to your\n"
-#| "      <a href=\"%(statements_url)s\">Billing Statements</a> page, click on\n"
-#| "      the green \"Make Payment\" button in front of your unpaid invoice(s),\n"
-#| "      and fill in the amount you want to pay as well as your credit card\n"
-#| "      details.\n"
-#| "    "
 msgid ""
 "\n"
 "      To pay by credit card, please go to your\n"
@@ -3531,14 +3513,6 @@ msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/email/invoice_reminder.html
 #, python-format
-#| msgid ""
-#| "\n"
-#| "        - To pay by wire, find Dimagi's bank account details on your invoice.\n"
-#| "          Please include the invoice number in your wire payment and make sure to\n"
-#| "          send an email to %(accounts_email)s after you have made the payment,\n"
-#| "          mentioning the date of the payment, the amount, the invoice number, and\n"
-#| "          the project space.\n"
-#| "      "
 msgid ""
 "\n"
 "        To pay by wire, find Dimagi's bank account details on your invoice.\n"
@@ -3603,13 +3577,6 @@ msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/email/invoice_reminder.txt
 #, python-format
-#| msgid ""
-#| "\n"
-#| "  Our records indicate that you have not added an autopay card to your\n"
-#| "  account. Providing an autopay method is a requirement for all monthly\n"
-#| "  subscriptions. If an autopay card is not added by\n"
-#| "  %(overdue_invoice_limit_days)s days beyond %(date_due)s and the Billing\n"
-#| "  Statement remains unpaid, we will automatically pause your subscription.\n"
 msgid ""
 "\n"
 "  Our records indicate that you have not added an autopay card to your\n"
@@ -4688,16 +4655,6 @@ msgstr ""
 "        "
 
 #: corehq/apps/accounting/templates/accounting/partials/confirm_plan_summary.html
-#| msgid ""
-#| "\n"
-#| "        In case you incur any on-demand fees for excess users or SMS, you\n"
-#| "        will receive invoices for these charges on a monthly basis. See\n"
-#| "        <a\n"
-#| "          href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Pay-Annually-Subscription\"\n"
-#| "          >here</a\n"
-#| "        >\n"
-#| "        for more information about payment, cancellation, and refunds.\n"
-#| "      "
 msgid ""
 "\n"
 "        In case you incur any on-demand fees for excess users or SMS, you will\n"
@@ -6009,6 +5966,11 @@ msgid "Copy"
 msgstr "Copiar"
 
 #: corehq/apps/app_manager/forms.py
+#| msgid "Delete this application"
+msgid "Select a version of this application."
+msgstr "Selecione uma versão deste aplicativo."
+
+#: corehq/apps/app_manager/forms.py
 msgid "Prompt Updates to App"
 msgstr "Solicitar Atualizações para o App"
 
@@ -6902,7 +6864,6 @@ msgstr "Ativar Configuração de Exibição de Menu por Módulo"
 
 #: corehq/apps/app_manager/static_strings.py
 #: corehq/apps/domain/templates/domain/admin/feature_previews.html
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
 #: corehq/apps/enterprise/templates/enterprise/partials/enterprise_permissions_table.html
 #: corehq/apps/export/templates/export/partials/table.html
 #: corehq/apps/hqadmin/forms.py
@@ -14669,6 +14630,14 @@ msgstr ""
 "Você não pode criar um aplicativo vinculado no mesmo espaço de projeto que o"
 " aplicativo de origem."
 
+#: corehq/apps/app_manager/views/apps.py corehq/apps/linked_domain/views.py
+msgid ""
+"You do not have adequate permissions in both project spaces to create a "
+"link."
+msgstr ""
+"Você não tem permissões adequadas em ambos os espaços de projeto para criar "
+"um link."
+
 #: corehq/apps/app_manager/views/apps.py
 msgid "Make sure the version you are copying from is released."
 msgstr ""
@@ -17415,7 +17384,6 @@ msgid "Clear"
 msgstr "Limpar"
 
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
-#| msgid "Validation Failed"
 msgid "Generation Failed"
 msgstr "Falha na geração"
 
@@ -21641,7 +21609,6 @@ msgstr "Caso {case_id}: {error}"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-#| msgid "Case {} is not found"
 msgid "Cases not found: {ids}"
 msgstr "Casos não encontrados: {ids}"
 
@@ -21703,7 +21670,6 @@ msgid "Edit Document Template"
 msgstr "Editar modelo de documento"
 
 #: corehq/apps/document_templates/views.py
-#| msgid "Unable to retrieve details"
 msgid "Unable to render document."
 msgstr "Não foi possível renderizar o documento."
 
@@ -23151,134 +23117,6 @@ msgstr "Palavra-chave de SMS"
 #: corehq/apps/domain/templates/domain/admin/partials/commtrack_action_table.html
 msgid "Action Type"
 msgstr "Tipo de Ação"
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid "CommCare Companion (Beta)"
-msgstr "CommCare Companion (Beta)"
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"              This feature is made available as a <strong>Beta Service</strong> under\n"
-"              <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
-"                >Dimagi's Terms of Service</a\n"
-"              >\n"
-"              and\n"
-"              <a href=\"https://dimagi.com/terms/latest/ba\" target=\"_blank\"\n"
-"                >Business Agreement</a\n"
-"              >.\n"
-"            "
-msgstr ""
-"\n"
-"              Este recurso está disponível como um <strong>Serviço Beta</strong> sob\n"
-"              <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
-"                >os Termos de Serviço da Dimagi</a\n"
-"              >\n"
-"              e\n"
-"              <a href=\"https://dimagi.com/terms/latest/ba\" target=\"_blank\"\n"
-"                >Acordo Comercial</a\n"
-"              >.\n"
-"            "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"              <strong>Beta Services</strong> are services or features that may not be\n"
-"              supported, fully reliable, or subject to service level\n"
-"              commitments.\n"
-"            "
-msgstr ""
-"\n"
-"              <strong>Serviços Beta</strong> são serviços ou recursos que podem não ser\n"
-"              suportados, totalmente confiáveis ou sujeitos a compromissos de nível de serviço.\n"
-"            "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"              <strong>As per Dimagi's Business Agreement</strong>, despite anything to the\n"
-"              contrary in this Agreement: (a) Customer may choose to use Beta\n"
-"              Services in its sole discretion; (b) Beta Services may not be\n"
-"              supported by Dimagi and may be changed at any time without notice;\n"
-"              (c) Beta Services may not be as reliable or available as the\n"
-"              Services; (d) Beta Services have not been subjected to the same\n"
-"              security measures and auditing to which the Services have been\n"
-"              subjected; and (e) DIMAGI WILL HAVE NO LIABILITY ARISING OUT OF OR\n"
-"              IN CONNECTION WITH CUSTOMER'S USE OF BETA SERVICES – ANY SUCH USE\n"
-"              WILL BE AT CUSTOMER'S OWN RISK.\n"
-"            "
-msgstr ""
-"\n"
-"              <strong>De acordo com o Acordo Comercial da Dimagi</strong>, apesar de qualquer disposição em contrário neste Acordo: (a) o Cliente pode optar por usar Serviços Beta a seu exclusivo critério; (b) Serviços Beta podem não ser suportados pela Dimagi e podem ser alterados a qualquer momento sem aviso prévio; (c) Serviços Beta podem não ser tão confiáveis ou disponíveis quanto os Serviços; (d) Serviços Beta não foram submetidos às mesmas medidas de segurança e auditoria que os Serviços; e (e) A DIMAGI NÃO TERÁ QUALQUER RESPONSABILIDADE DECORRENTE OU RELACIONADA AO USO DE SERVIÇOS BETA PELO CLIENTE – QUALQUER USO SERÁ POR CONTA E RISCO DO CLIENTE.\n"
-"            "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid "Please note:"
-msgstr "Por favor, observe:"
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"                This feature has <strong>not been technically audited</strong> and may not\n"
-"                perform consistently.\n"
-"              "
-msgstr ""
-"\n"
-"                Este recurso <strong>não foi auditado tecnicamente</strong> e pode não\n"
-"                funcionar de forma consistente.\n"
-"              "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"                You should\n"
-"                <strong\n"
-"                  >not upload or enter any personally identifiable information\n"
-"                  (PII) or protected health information (PHI)</strong\n"
-"                >\n"
-"                into the chatbot. If you choose to do so, you do so\n"
-"                <strong>at your own risk.</strong>\n"
-"              "
-msgstr ""
-"\n"
-"                Você\n"
-"                <strong\n"
-"                  >não deve enviar ou inserir nenhuma informação pessoalmente identificável\n"
-"                  (PII) ou informação de saúde protegida (PHI)</strong\n"
-"                >\n"
-"                no chatbot. Se optar por fazê-lo, será\n"
-"                <strong>por sua conta e risco.</strong>\n"
-"              "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"                By enabling this feature, you confirm that you are an\n"
-"                <strong\n"
-"                  >admin authorized to accept these risks on behalf of all\n"
-"                  current and future users in this project space.</strong\n"
-"                >\n"
-"              "
-msgstr ""
-"\n"
-"                Ao ativar este recurso, você confirma que é um(a)\n"
-"                <strong\n"
-"                  >administrador(a) autorizado(a) a aceitar esses riscos em nome de todos\n"
-"                  os usuários atuais e futuros neste espaço do projeto.</strong\n"
-"                >\n"
-"              "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"              I confirm that I have read and I accept the terms outlined above,\n"
-"              including the risks associated with Beta Services.\n"
-"            "
-msgstr ""
-"\n"
-"              Confirmo que li e aceito os termos descritos acima,\n"
-"              incluindo os riscos associados aos Serviços Beta.\n"
-"            "
 
 #: corehq/apps/domain/templates/domain/admin/recovery_measures_history.html
 msgid "Measure"
@@ -25107,15 +24945,6 @@ msgstr ""
 
 #: corehq/apps/domain/templates/domain/partials/autopay_terms.html
 #, python-format
-#| msgid ""
-#| "\n"
-#| "              If you are on a Pay Annually software plan, you may cancel Autopay\n"
-#| "              by removing your autopay card from your\n"
-#| "              <a href=\"%(billing_info_url)s\" target=\"_blank\"\n"
-#| "                >project billing information</a\n"
-#| "              >\n"
-#| "              at least 5 business days before your next scheduled Autopay date.\n"
-#| "            "
 msgid ""
 "\n"
 "              If you are on a Pay Annually software plan, you may cancel Autopay\n"
@@ -25879,10 +25708,6 @@ msgstr ""
 "      "
 
 #: corehq/apps/domain/templates/domain/partials/select_autopay_method.html
-#| msgid ""
-#| "\n"
-#| "          Please add an autopay card before subscribing.\n"
-#| "        "
 msgid ""
 "\n"
 "        Please add an autopay card before subscribing.\n"
@@ -26734,6 +26559,21 @@ msgstr ""
 "Houve um problema ao processar seu pagamento. Nenhuma cobrança foi "
 "realizada. Estamos analisando o problema o mais rápido possível. Pedimos "
 "desculpas pelo transtorno."
+
+#: corehq/apps/domain/views/accounting.py
+#| msgid "Please enter a valid email address."
+msgid "Please enter a valid amount."
+msgstr "Insira um valor válido."
+
+#: corehq/apps/domain/views/accounting.py
+#| msgid "Please enter a number of days"
+msgid "Please enter an amount of at least $0.50."
+msgstr "Insira um valor de pelo menos US$ 0,50."
+
+#: corehq/apps/domain/views/accounting.py
+#| msgid "Please enter a valid email address."
+msgid "Please enter an amount in whole cents."
+msgstr "Insira um valor em centavos inteiros."
 
 #: corehq/apps/domain/views/accounting.py
 msgid "Dimagi Internal Subscription Management"
@@ -37812,14 +37652,6 @@ msgid "The project space {} is already a downstream project space of {}."
 msgstr "O espaço de projeto {} já é um espaço de projeto downstream de {}."
 
 #: corehq/apps/linked_domain/views.py
-msgid ""
-"You do not have adequate permissions in both project spaces to create a "
-"link."
-msgstr ""
-"Você não tem permissões adequadas em ambos os espaços de projeto para criar "
-"um link."
-
-#: corehq/apps/linked_domain/views.py
 msgid "No downstream project spaces were selected. Please contact support."
 msgstr ""
 "Nenhum espaço de projeto downstream foi selecionado. Por favor, entre em "
@@ -39494,6 +39326,10 @@ msgstr "Digite um número de telefone válido."
 msgid "Webform Request"
 msgstr "Solicitação de Webformulário"
 
+#: corehq/apps/public_webforms/public/views.py
+msgid "For added security, please provide your contact information."
+msgstr "Para maior segurança, forneça suas informações de contato."
+
 #: corehq/apps/public_webforms/tables.py
 msgid "Submissions"
 msgstr "Envios"
@@ -39738,19 +39574,6 @@ msgid "Send my link"
 msgstr "Enviar meu link"
 
 #: corehq/apps/public_webforms/templates/public_webforms/public/partials/terms_notice.html
-#| msgid ""
-#| "\n"
-#| "      Information you submit will be used in accordance with Dimagi's\n"
-#| "      <a href=\"https://www.dimagi.com/terms/latest/privacy/\" target=\"_blank\"\n"
-#| "        >Privacy Policy</a\n"
-#| "      >,\n"
-#| "      <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
-#| "        >Terms of Service</a\n"
-#| "      >, and\n"
-#| "      <a href=\"https://www.dimagi.com/terms/latest/ba/\" target=\"_blank\"\n"
-#| "        >Business Agreement</a\n"
-#| "      >.\n"
-#| "    "
 msgid ""
 "\n"
 "  Information you submit will be used in accordance with Dimagi's\n"
@@ -39775,6 +39598,17 @@ msgstr ""
 "  <a href=\"https://www.dimagi.com/terms/latest/ba/\" target=\"_blank\"\n"
 "    >Acordo Comercial</a\n"
 "  > da Dimagi.\n"
+
+#: corehq/apps/public_webforms/templates/public_webforms/public/webform_busy.html
+#| msgid "Error exporting data. Please try again later."
+msgid ""
+"\n"
+"      Sorry, this form is temporarily unavailable. Please try again later.\n"
+"    "
+msgstr ""
+"\n"
+"      Desculpe, este formulário está temporariamente indisponível. Tente novamente mais tarde.\n"
+"    "
 
 #: corehq/apps/public_webforms/templates/public_webforms/public/webform_closed.html
 msgid "Webform Closed"
@@ -39898,7 +39732,6 @@ msgstr ""
 "    "
 
 #: corehq/apps/public_webforms/templates/public_webforms/public/webform_start.html
-#| msgid "Start Time"
 msgid "Start form"
 msgstr "Iniciar formulário"
 
@@ -50828,10 +50661,6 @@ msgid "Expected {} binds in sum_when_template {}, found {}"
 msgstr "Esperado {} binds em sum_when_template {}, encontrado {}"
 
 #: corehq/apps/userreports/reports/filters/factory.py
-msgid "Invalid 'ancestor_expression' field: '{}'"
-msgstr "Campo 'ancestor_expression' inválido: '{}'"
-
-#: corehq/apps/userreports/reports/filters/factory.py
 msgid ""
 "'ancestor_expression' must be empty dictionary or have 'field', "
 "'location_type' keys"
@@ -56309,17 +56138,6 @@ msgstr ""
 "da localização em vez do caminho completo da localização."
 
 #: corehq/feature_previews.py
-msgid "CommCare Companion AI Support Bot"
-msgstr "CommCare Companion Bot de Suporte com IA"
-
-#: corehq/feature_previews.py
-msgid ""
-"This setting allows users to chat with a chatbot to get help with CommCare."
-msgstr ""
-"Esta configuração permite que usuários conversem com um chatbot para obter "
-"ajuda com o CommCare."
-
-#: corehq/feature_previews.py
 msgid "Call Center"
 msgstr "Centro de Chamadas"
 
@@ -61405,6 +61223,137 @@ msgstr "Colunas obrigatórias são {column_names}"
 #: manage.py
 msgid "Enter valid JSON"
 msgstr "Insira um JSON válido"
+
+#~ msgid "CommCare Companion (Beta)"
+#~ msgstr "CommCare Companion (Beta)"
+
+#~ msgid ""
+#~ "\n"
+#~ "              This feature is made available as a <strong>Beta Service</strong> under\n"
+#~ "              <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
+#~ "                >Dimagi's Terms of Service</a\n"
+#~ "              >\n"
+#~ "              and\n"
+#~ "              <a href=\"https://dimagi.com/terms/latest/ba\" target=\"_blank\"\n"
+#~ "                >Business Agreement</a\n"
+#~ "              >.\n"
+#~ "            "
+#~ msgstr ""
+#~ "\n"
+#~ "              Este recurso está disponível como um <strong>Serviço Beta</strong> sob\n"
+#~ "              <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
+#~ "                >os Termos de Serviço da Dimagi</a\n"
+#~ "              >\n"
+#~ "              e\n"
+#~ "              <a href=\"https://dimagi.com/terms/latest/ba\" target=\"_blank\"\n"
+#~ "                >Acordo Comercial</a\n"
+#~ "              >.\n"
+#~ "            "
+
+#~ msgid ""
+#~ "\n"
+#~ "              <strong>Beta Services</strong> are services or features that may not be\n"
+#~ "              supported, fully reliable, or subject to service level\n"
+#~ "              commitments.\n"
+#~ "            "
+#~ msgstr ""
+#~ "\n"
+#~ "              <strong>Serviços Beta</strong> são serviços ou recursos que podem não ser\n"
+#~ "              suportados, totalmente confiáveis ou sujeitos a compromissos de nível de serviço.\n"
+#~ "            "
+
+#~ msgid ""
+#~ "\n"
+#~ "              <strong>As per Dimagi's Business Agreement</strong>, despite anything to the\n"
+#~ "              contrary in this Agreement: (a) Customer may choose to use Beta\n"
+#~ "              Services in its sole discretion; (b) Beta Services may not be\n"
+#~ "              supported by Dimagi and may be changed at any time without notice;\n"
+#~ "              (c) Beta Services may not be as reliable or available as the\n"
+#~ "              Services; (d) Beta Services have not been subjected to the same\n"
+#~ "              security measures and auditing to which the Services have been\n"
+#~ "              subjected; and (e) DIMAGI WILL HAVE NO LIABILITY ARISING OUT OF OR\n"
+#~ "              IN CONNECTION WITH CUSTOMER'S USE OF BETA SERVICES – ANY SUCH USE\n"
+#~ "              WILL BE AT CUSTOMER'S OWN RISK.\n"
+#~ "            "
+#~ msgstr ""
+#~ "\n"
+#~ "              <strong>De acordo com o Acordo Comercial da Dimagi</strong>, apesar de qualquer disposição em contrário neste Acordo: (a) o Cliente pode optar por usar Serviços Beta a seu exclusivo critério; (b) Serviços Beta podem não ser suportados pela Dimagi e podem ser alterados a qualquer momento sem aviso prévio; (c) Serviços Beta podem não ser tão confiáveis ou disponíveis quanto os Serviços; (d) Serviços Beta não foram submetidos às mesmas medidas de segurança e auditoria que os Serviços; e (e) A DIMAGI NÃO TERÁ QUALQUER RESPONSABILIDADE DECORRENTE OU RELACIONADA AO USO DE SERVIÇOS BETA PELO CLIENTE – QUALQUER USO SERÁ POR CONTA E RISCO DO CLIENTE.\n"
+#~ "            "
+
+#~ msgid "Please note:"
+#~ msgstr "Por favor, observe:"
+
+#~ msgid ""
+#~ "\n"
+#~ "                This feature has <strong>not been technically audited</strong> and may not\n"
+#~ "                perform consistently.\n"
+#~ "              "
+#~ msgstr ""
+#~ "\n"
+#~ "                Este recurso <strong>não foi auditado tecnicamente</strong> e pode não\n"
+#~ "                funcionar de forma consistente.\n"
+#~ "              "
+
+#~ msgid ""
+#~ "\n"
+#~ "                You should\n"
+#~ "                <strong\n"
+#~ "                  >not upload or enter any personally identifiable information\n"
+#~ "                  (PII) or protected health information (PHI)</strong\n"
+#~ "                >\n"
+#~ "                into the chatbot. If you choose to do so, you do so\n"
+#~ "                <strong>at your own risk.</strong>\n"
+#~ "              "
+#~ msgstr ""
+#~ "\n"
+#~ "                Você\n"
+#~ "                <strong\n"
+#~ "                  >não deve enviar ou inserir nenhuma informação pessoalmente identificável\n"
+#~ "                  (PII) ou informação de saúde protegida (PHI)</strong\n"
+#~ "                >\n"
+#~ "                no chatbot. Se optar por fazê-lo, será\n"
+#~ "                <strong>por sua conta e risco.</strong>\n"
+#~ "              "
+
+#~ msgid ""
+#~ "\n"
+#~ "                By enabling this feature, you confirm that you are an\n"
+#~ "                <strong\n"
+#~ "                  >admin authorized to accept these risks on behalf of all\n"
+#~ "                  current and future users in this project space.</strong\n"
+#~ "                >\n"
+#~ "              "
+#~ msgstr ""
+#~ "\n"
+#~ "                Ao ativar este recurso, você confirma que é um(a)\n"
+#~ "                <strong\n"
+#~ "                  >administrador(a) autorizado(a) a aceitar esses riscos em nome de todos\n"
+#~ "                  os usuários atuais e futuros neste espaço do projeto.</strong\n"
+#~ "                >\n"
+#~ "              "
+
+#~ msgid ""
+#~ "\n"
+#~ "              I confirm that I have read and I accept the terms outlined above,\n"
+#~ "              including the risks associated with Beta Services.\n"
+#~ "            "
+#~ msgstr ""
+#~ "\n"
+#~ "              Confirmo que li e aceito os termos descritos acima,\n"
+#~ "              incluindo os riscos associados aos Serviços Beta.\n"
+#~ "            "
+
+#~ msgid "Invalid 'ancestor_expression' field: '{}'"
+#~ msgstr "Campo 'ancestor_expression' inválido: '{}'"
+
+#~ msgid "CommCare Companion AI Support Bot"
+#~ msgstr "CommCare Companion Bot de Suporte com IA"
+
+#~ msgid ""
+#~ "This setting allows users to chat with a chatbot to get help with CommCare."
+#~ msgstr ""
+#~ "Esta configuração permite que usuários conversem com um chatbot para obter "
+#~ "ajuda com o CommCare."
 
 #, python-format
 #~ msgid ""
