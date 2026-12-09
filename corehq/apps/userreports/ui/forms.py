@@ -123,6 +123,7 @@ class ConfigurableReportEditForm(DocumentFormBase):
         try:
             config = self.populate_instance(self.instance, cleaned_data)
             config.validate()
+            config.validate_db_safe()
         except Exception as e:
             raise ValidationError(_('Problem with report spec: {}').format(e))
         return cleaned_data

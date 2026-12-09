@@ -1009,7 +1009,7 @@ def test_filter_from_spec_does_not_reject_slug(slug):
 
 @pytest.mark.parametrize('slug', INVALID_SQL_PARAM_NAMES)
 def test_check_sql_param_names_rejects_slug(slug):
-    # Save-time validation (called from ReportConfiguration.validate())
+    # Save-time validation (called from ReportConfiguration.validate_db_safe())
     with pytest.raises(BadSpecError):
         check_sql_param_names(_pre_filter_spec(slug))
 
