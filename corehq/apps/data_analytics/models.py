@@ -166,6 +166,9 @@ DOMAIN_METRICS_TO_PROPERTIES_MAP = {
     'apps': 'cp_n_apps',
     'apps_with_icon': 'cp_n_apps_with_icon',
     'apps_with_multiple_languages': 'cp_n_apps_with_multi_lang',
+    'ai_translation_runs_in_last_30_days': 'cp_n_ai_translation_runs_30_days',
+    'ai_translation_words_in_last_30_days': 'cp_n_ai_translation_words_30_days',
+    'ai_translation_languages_in_last_30_days': 'cp_n_ai_translation_languages_30_days',
     'case_exports': 'cp_n_case_exports',
     'case_sharing_groups': 'cp_n_case_sharing_groups',
     'case_sharing_locations': 'cp_n_case_sharing_olevels',
@@ -275,6 +278,9 @@ class DomainMetrics(models.Model):
     apps = models.IntegerField()
     apps_with_icon = models.IntegerField()
     apps_with_multiple_languages = models.IntegerField()
+    ai_translation_runs_in_last_30_days = models.IntegerField(null=True)
+    ai_translation_words_in_last_30_days = models.IntegerField(null=True)
+    ai_translation_languages_in_last_30_days = models.IntegerField(null=True)
 
     # User Metrics
     mobile_workers = models.IntegerField()
