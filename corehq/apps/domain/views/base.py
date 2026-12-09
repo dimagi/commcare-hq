@@ -42,7 +42,7 @@ def select(request, do_not_redirect=False, next_view=None):
     domain_links += get_enterprise_links_for_dropdown(request.couch_user, view_name=next_view)
     domain_links = sorted(domain_links, key=lambda link: link['display_name'].lower())
 
-    email = request.couch_user.get_email()
+    email = request.couch_user.username
     open_invitations = [e for e in Invitation.by_email(email) if not e.is_expired]
 
     additional_context = {
