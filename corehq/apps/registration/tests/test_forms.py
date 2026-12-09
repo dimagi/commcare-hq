@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from django.test import RequestFactory
 from testil import Regex
 
@@ -85,15 +86,18 @@ def test_form_is_invalid_when_invite_deactivated_user(mock_web_user, mock_by_dom
     assert form.errors["email"] == [Regex(msg)], form.errors
 
 
-def test_register_web_user_form_hubspot_properties():
+@pytest.mark.parametrize("consent, expected", [(True, "true"), (False, "false")])
+def test_register_web_user_form_hubspot_properties(consent, expected):
     form = RegisterWebUserForm()
     form.cleaned_data = {
         "persona": "Other",
         "persona_other": "for tests",
+        "onboarding_consent": consent,
     }
     assert form.get_hubspot_properties() == {
         "buyer_persona": "Other",
         "buyer_persona_other": "for tests",
+        "cc_onboarding_consent": expected,
     }
 
 

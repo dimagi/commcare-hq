@@ -88,6 +88,16 @@ class RegisterWebUserForm(forms.Form):
         ),
         label="",
     )
+    onboarding_consent = forms.BooleanField(
+        required=False,
+        widget=BootstrapCheckboxInput(
+            inline_label=_(
+                "Send me CommCare getting started resources and occasional check-ins "
+                "to help me use CommCare. I can unsubscribe at any time."
+            ),
+        ),
+        label="",
+    )
     atypical_user = forms.BooleanField(required=False, widget=forms.HiddenInput())
     is_mobile = forms.BooleanField(required=False, widget=forms.HiddenInput())
 
@@ -241,10 +251,7 @@ class RegisterWebUserForm(forms.Form):
             ),
             crispy.Div(*self._saas_fields()),
             crispy.Div(
-                hqcrispy.InlineField(
-                    'eula_confirmed',
-                    data_bind="checked: eulaConfirmed"
-                ),
+                *self._confirm_checkbox_fields(),
                 css_class="mb-3",
             ),
             twbscrispy.StrictButton(
@@ -306,6 +313,21 @@ class RegisterWebUserForm(forms.Form):
             ),
         ]
 
+    def _confirm_checkbox_fields(self):
+        checkbox_fields = [
+            hqcrispy.InlineField(
+                'eula_confirmed',
+                data_bind="checked: eulaConfirmed"
+            ),
+        ]
+        if settings.IS_SAAS_ENVIRONMENT:
+            checkbox_fields.append(
+                hqcrispy.InlineField(
+                    'onboarding_consent',
+                    data_bind="checked: onboardingConsent",
+                )
+            )
+        return checkbox_fields
 
     def clean_full_name(self):
         data = self.cleaned_data['full_name'].split()
@@ -380,6 +402,7 @@ class RegisterWebUserForm(forms.Form):
         return {
             'buyer_persona': self.cleaned_data.get('persona'),
             'buyer_persona_other': self.cleaned_data.get('persona_other'),
+            'cc_onboarding_consent': "true" if self.cleaned_data.get('onboarding_consent') else "false",
         }
 
 
