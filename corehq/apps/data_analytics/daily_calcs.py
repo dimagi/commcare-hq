@@ -3,6 +3,8 @@ Daily metric calculation functions.
 """
 from datetime import date, datetime, timedelta
 
+from django.db.models import Count, Sum
+
 from dimagi.utils.parsing import json_format_datetime
 
 from corehq.apps.app_manager.const import USERCASE_TYPE
@@ -39,6 +41,7 @@ from corehq.apps.hqwebapp.models import ChatbotQuotaPressure
 from corehq.apps.locations.analytics import users_have_locations
 from corehq.apps.locations.models import LocationType
 from corehq.apps.sms.models import INCOMING, OUTGOING, SQLMobileBackend
+from corehq.apps.translations.models import AITranslationUsage
 from corehq.apps.userreports.util import (
     number_of_report_builder_reports,
     number_of_ucr_reports,
@@ -356,6 +359,25 @@ def _calc_apps_multi_lang(ctx):
     return len([a for a in ctx.apps if len(a.langs) > 1])
 
 
+def _ai_translation_usage_30d(ctx):
+    return AITranslationUsage.objects.filter(
+        domain=ctx.domain,
+        created_on__gte=_thirty_days_ago(),
+    )
+
+
+def _calc_ai_translation_runs_30d(ctx):
+    return _ai_translation_usage_30d(ctx).count()
+
+
+def _calc_ai_translation_words_30d(ctx):
+    return _ai_translation_usage_30d(ctx).aggregate(total=Sum('words_translated'))['total'] or 0
+
+
+def _calc_ai_translation_languages_30d(ctx):
+    return _ai_translation_usage_30d(ctx).aggregate(n=Count('lang', distinct=True))['n']
+
+
 def _calc_custom_exports(ctx):
     return get_export_count_by_domain(ctx.domain)
 
@@ -482,6 +504,12 @@ DAILY_METRICS = [
               _calc_apps_with_icon, is_boolean=False, schedule='daily'),
     MetricDef('apps_with_multiple_languages', 'cp_n_apps_with_multi_lang',
               _calc_apps_multi_lang, is_boolean=False, schedule='daily'),
+    MetricDef('ai_translation_runs_in_last_30_days', 'cp_n_ai_translation_runs_30_days',
+              _calc_ai_translation_runs_30d, is_boolean=False, schedule='daily'),
+    MetricDef('ai_translation_words_in_last_30_days', 'cp_n_ai_translation_words_30_days',
+              _calc_ai_translation_words_30d, is_boolean=False, schedule='daily'),
+    MetricDef('ai_translation_languages_in_last_30_days', 'cp_n_ai_translation_languages_30_days',
+              _calc_ai_translation_languages_30d, is_boolean=False, schedule='daily'),
 
     # Export Metrics
     MetricDef('case_exports', 'cp_n_case_exports',  # Aaactually all exports

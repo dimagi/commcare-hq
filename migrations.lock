@@ -371,6 +371,7 @@ data_analytics
  0015_domainmetrics_public_webform_submissions_and_more
  0016_domainmetrics_questions_locked
  0017_domainmetrics_chatbot_usage
+ 0018_domainmetrics_ai_translation_usage
 data_cleaning
  0001_initial
  0002_update_fields_and_ordering
