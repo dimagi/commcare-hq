@@ -45,9 +45,14 @@ class CacheInvalidateProcessor(PillowProcessor):
 
     Writes to:
       - Redis
+
+    :param warn_on_invalidation: Log a warning whenever a change actually
+        invalidates something (a generation bump or a cached doc). Used to
+        confirm whether the users db pillow ever does any work (SAAS-16002).
     """
 
-    def __init__(self):
+    def __init__(self, warn_on_invalidation=False):
+        self.warn_on_invalidation = warn_on_invalidation
         self.gen_caches = set(GenerationCache.doc_type_generation_map().values())
 
     def get_generations(self):
@@ -67,7 +72,7 @@ class CacheInvalidateProcessor(PillowProcessor):
 
         # send document to cache invalidation workflow
         generations_prior = set(self.get_generations())
-        cache_core.invalidate_doc(doc, deleted=is_deleted)
+        was_cached = cache_core.invalidate_doc(doc, deleted=is_deleted)
         generations_after = set(self.get_generations())
 
         generation_change = generations_prior.symmetric_difference(generations_after)
@@ -82,6 +87,13 @@ class CacheInvalidateProcessor(PillowProcessor):
                 )
             )
 
+        if self.warn_on_invalidation and (generation_change or was_cached):
+            pillow_logging.warning(
+                "[CacheInvalidate]: Unexpected invalidation for change %s (%s): "
+                "was_cached=%s, generation change: %s",
+                doc_id, doc.get('doc_type', 'unknown'), was_cached, ', '.join(sorted(generation_change)),
+            )
+
 
 def get_main_cache_invalidation_pillow(pillow_id, **kwargs):
     main_db = couch_config.get_db(None)
@@ -90,10 +102,10 @@ def get_main_cache_invalidation_pillow(pillow_id, **kwargs):
 
 def get_user_groups_cache_invalidation_pillow(pillow_id, **kwargs):
     from corehq.apps.users.models import CommCareUser
-    return _get_cache_invalidation_pillow(pillow_id, CommCareUser.get_db())
+    return _get_cache_invalidation_pillow(pillow_id, CommCareUser.get_db(), warn_on_invalidation=True)
 
 
-def _get_cache_invalidation_pillow(pillow_id, couch_db, couch_filter=None):
+def _get_cache_invalidation_pillow(pillow_id, couch_db, couch_filter=None, warn_on_invalidation=False):
     """Pillow that listens to changes and invalidates the cache whether it's a single doc being cached or a view.
 
     Processors:
@@ -107,5 +119,5 @@ def _get_cache_invalidation_pillow(pillow_id, couch_db, couch_filter=None):
         name=pillow_id,
         checkpoint=checkpoint,
         change_feed=change_feed,
-        processor=CacheInvalidateProcessor(),
+        processor=CacheInvalidateProcessor(warn_on_invalidation=warn_on_invalidation),
     )
