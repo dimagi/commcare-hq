@@ -99,204 +99,213 @@ class RegisterWebUserForm(forms.Form):
         if settings.ENFORCE_SSO_LOGIN and self.is_sso:
             self.fields['password'].required = False
 
-        saas_fields = []
-        if settings.IS_SAAS_ENVIRONMENT:
-            persona_fields = [
-                crispy.Div(
-                    hqcrispy.RadioSelect(
-                        'persona',
-                        css_class="form-control-lg",
-                        data_bind="checked: personaChoice, "
-                    ),
-                    css_class="mb-3",
-                    data_bind="css: {"
-                              " 'has-success': isPersonaChoiceChosen, "
-                              " 'has-error': isPersonaChoiceNeeded"
-                              "}",
-                ),
-                crispy.Div(
-                    hqcrispy.InlineField(
-                        'persona_other',
-                        css_class="form-control-lg",
-                        data_bind="value: personaOther, "
-                                  "visible: isPersonaChoiceOther, "
-                    ),
-                    css_class="mb-3",
-                    data_bind="css: {"
-                              " 'has-success': isPersonaChoiceOtherPresent, "
-                              " 'has-error': isPersonaChoiceOtherNeeded"
-                              "}",
-                ),
-            ]
-            saas_fields = [
-                *persona_fields,
-                crispy.Div(
-                    hqcrispy.InlineField(
-                        'company_name',
-                        css_class="form-control-lg",
-                        data_bind="value: companyName, "
-                                  "valueUpdate: 'keyup', "
-                                  "koValidationStateFeedback: { "
-                                  "   validator: companyName "
-                                  "}",
-                    ),
-                    css_class="mb-3",
-                    data_bind="visible: isPersonaChoiceProfessional, ",
-                ),
-            ]
-
         self.helper = FormHelper()
         self.helper.form_tag = False
 
         self.helper.layout = crispy.Layout(
             crispy.Div(
-                crispy.Fieldset(
-                    _('Choose Your Cloud Location'),
-                    hqcrispy.FormStepNumber(1, 3),
-                    crispy.HTML(
-                        "{% include 'registration/partials/register_new_user/choose_cloud_location.html' %}"
-                    ),
-                    crispy.Div(
-                        twbscrispy.StrictButton(
-                            gettext("Back"),
-                            css_id="back-to-start-btn",
-                            css_class="btn btn-outline-primary btn-lg d-none",
-                        ),
-                        twbscrispy.StrictButton(
-                            gettext("Next"),
-                            css_class="btn btn-primary btn-lg",
-                            data_bind="click: nextStep"
-                        ),
-                        css_class="mt-3",
-                    ),
-                ),
+                self._cloud_step_fieldset(),
                 css_class="form-bubble form-step cloud-step",
                 style="display: none;"
             ),
             crispy.Div(
-                crispy.Fieldset(
-                    _('Create Your Account'),
-                    hqcrispy.FormStepNumber(2, 3),
-                    crispy.HTML(
-                        "{% include 'registration/partials/register_new_user/chosen_cloud_location.html' %}"
-                        if self.can_select_cloud else ""
-                    ),
-                    crispy.Div(
-                        hqcrispy.InlineField(
-                            'full_name',
-                            css_class="form-control-lg",
-                            data_bind="value: fullName, "
-                                      "valueUpdate: 'keyup', "
-                                      "koValidationStateFeedback: { "
-                                      "   validator: fullName "
-                                      "}"
-                        ),
-                        css_class="mb-3",
-                    ),
-                    crispy.Div(
-                        hqcrispy.InlineField(
-                            'email',
-                            css_class="form-control-lg",
-                            data_bind="value: email, "
-                                      "valueUpdate: 'keyup', "
-                                      "koValidationStateFeedback: { "
-                                      "  validator: email, "
-                                      "  delayedValidator: emailDelayed "
-                                      "}",
-                        ),
-                        crispy.HTML('<p class="validation-message-block" '
-                                    'data-bind="visible: isSso,'
-                                    'text: ssoMessage">&nbsp;</p>'),
-                        crispy.HTML('<p class="validation-message-block" '
-                                    'data-bind="visible: isEmailValidating, '
-                                    'text: validatingEmailMsg">&nbsp;</p>'),
-                        data_bind="validationOptions: { allowHtmlMessages: 1 }",
-                        css_class="mb-3",
-                    ),
-                    crispy.Div(
-                        hqcrispy.InlineField(
-                            'password',
-                            css_class="form-control-lg",
-                            autocomplete="new-password",
-                            data_bind="value: password, "
-                                      "valueUpdate: 'keyup', "
-                                      "koValidationStateFeedback: { "
-                                      "   validator: password, "
-                                      "   delayedValidator: passwordDelayed "
-                                      "}",
-                        ),
-                        data_bind="visible: showPasswordField",
-                        css_class="mb-3",
-                    ),
-                    crispy.Div(
-                        hqcrispy.InlineField(
-                            'phone_number',
-                            css_class="form-control-lg",
-                            data_bind="value: phoneNumber, "
-                                      "valueUpdate: 'keyup'"
-                        ),
-                        css_class="mb-3",
-                    ),
-                    hqcrispy.InlineField('atypical_user'),
-                    crispy.Div(
-                        twbscrispy.StrictButton(
-                            gettext("Back"),
-                            css_class="btn btn-outline-primary btn-lg",
-                            data_bind="click: previousStep" if self.can_select_cloud else "disable: true",
-                        ),
-                        twbscrispy.StrictButton(
-                            gettext("Next"),
-                            css_class="btn btn-primary btn-lg",
-                            data_bind="click: nextStep, disable: disableNextUserStep"
-                        ),
-                        css_class="mt-3",
-                    ),
-                    hqcrispy.InlineField('is_mobile'),
-                    css_class="check-password",
-                ),
+                self._user_step_fieldset(),
                 css_class="form-bubble form-step user-step",
                 style="display: none;"
             ),
             crispy.Div(
-                crispy.Fieldset(
-                    _('Name Your First Project'),
-                    hqcrispy.FormStepNumber(3, 3),
-                    crispy.Div(
-                        hqcrispy.InlineField(
-                            'project_name',
-                            css_class="form-control-lg",
-                            data_bind="value: projectName, "
-                                      "valueUpdate: 'keyup', "
-                                      "koValidationStateFeedback: { "
-                                      "   validator: projectName "
-                                      "}",
-                        ),
-                        css_class="mb-3",
-                    ),
-                    crispy.Div(*saas_fields),
-                    crispy.Div(
-                        hqcrispy.InlineField(
-                            'eula_confirmed',
-                            data_bind="checked: eulaConfirmed"
-                        ),
-                        css_class="mb-3",
-                    ),
-                    twbscrispy.StrictButton(
-                        gettext("Back"),
-                        css_class="btn btn-outline-primary btn-lg",
-                        data_bind="click: previousStep"
-                    ),
-                    twbscrispy.StrictButton(
-                        gettext("Finish"),
-                        css_class="btn btn-primary btn-lg",
-                        data_bind="click: submitForm, "
-                                  "disable: disableNextProjectStep"
-                    )
-                ),
+                self._project_step_fieldset(),
                 css_class="form-bubble form-step project-step",
                 style="display: none;"
             ),
         )
+
+    def _cloud_step_fieldset(self):
+        return crispy.Fieldset(
+            _('Choose Your Cloud Location'),
+            hqcrispy.FormStepNumber(1, 3),
+            crispy.HTML(
+                "{% include 'registration/partials/register_new_user/choose_cloud_location.html' %}"
+            ),
+            crispy.Div(
+                twbscrispy.StrictButton(
+                    gettext("Back"),
+                    css_id="back-to-start-btn",
+                    css_class="btn btn-outline-primary btn-lg d-none",
+                ),
+                twbscrispy.StrictButton(
+                    gettext("Next"),
+                    css_class="btn btn-primary btn-lg",
+                    data_bind="click: nextStep"
+                ),
+                css_class="mt-3",
+            ),
+        )
+
+    def _user_step_fieldset(self):
+        return crispy.Fieldset(
+            _('Create Your Account'),
+            hqcrispy.FormStepNumber(2, 3),
+            crispy.HTML(
+                "{% include 'registration/partials/register_new_user/chosen_cloud_location.html' %}"
+                if self.can_select_cloud else ""
+            ),
+            crispy.Div(
+                hqcrispy.InlineField(
+                    'full_name',
+                    css_class="form-control-lg",
+                    data_bind="value: fullName, "
+                              "valueUpdate: 'keyup', "
+                              "koValidationStateFeedback: { "
+                              "   validator: fullName "
+                              "}"
+                ),
+                css_class="mb-3",
+            ),
+            crispy.Div(
+                hqcrispy.InlineField(
+                    'email',
+                    css_class="form-control-lg",
+                    data_bind="value: email, "
+                              "valueUpdate: 'keyup', "
+                              "koValidationStateFeedback: { "
+                              "  validator: email, "
+                              "  delayedValidator: emailDelayed "
+                              "}",
+                ),
+                crispy.HTML('<p class="validation-message-block" '
+                            'data-bind="visible: isSso,'
+                            'text: ssoMessage">&nbsp;</p>'),
+                crispy.HTML('<p class="validation-message-block" '
+                            'data-bind="visible: isEmailValidating, '
+                            'text: validatingEmailMsg">&nbsp;</p>'),
+                data_bind="validationOptions: { allowHtmlMessages: 1 }",
+                css_class="mb-3",
+            ),
+            crispy.Div(
+                hqcrispy.InlineField(
+                    'password',
+                    css_class="form-control-lg",
+                    autocomplete="new-password",
+                    data_bind="value: password, "
+                              "valueUpdate: 'keyup', "
+                              "koValidationStateFeedback: { "
+                              "   validator: password, "
+                              "   delayedValidator: passwordDelayed "
+                              "}",
+                ),
+                data_bind="visible: showPasswordField",
+                css_class="mb-3",
+            ),
+            crispy.Div(
+                hqcrispy.InlineField(
+                    'phone_number',
+                    css_class="form-control-lg",
+                    data_bind="value: phoneNumber, valueUpdate: 'keyup'"
+                ),
+                css_class="mb-3",
+            ),
+            hqcrispy.InlineField('atypical_user'),
+            crispy.Div(
+                twbscrispy.StrictButton(
+                    gettext("Back"),
+                    css_class="btn btn-outline-primary btn-lg",
+                    data_bind="click: previousStep" if self.can_select_cloud else "disable: true",
+                ),
+                twbscrispy.StrictButton(
+                    gettext("Next"),
+                    css_class="btn btn-primary btn-lg",
+                    data_bind="click: nextStep, disable: disableNextUserStep"
+                ),
+                css_class="mt-3",
+            ),
+            hqcrispy.InlineField('is_mobile'),
+            css_class="check-password",
+        )
+
+    def _project_step_fieldset(self):
+        return crispy.Fieldset(
+            _('Name Your First Project'),
+            hqcrispy.FormStepNumber(3, 3),
+            crispy.Div(
+                hqcrispy.InlineField(
+                    'project_name',
+                    css_class="form-control-lg",
+                    data_bind="value: projectName, "
+                              "valueUpdate: 'keyup', "
+                              "koValidationStateFeedback: { "
+                              "   validator: projectName "
+                              "}",
+                ),
+                css_class="mb-3",
+            ),
+            crispy.Div(*self._saas_fields()),
+            crispy.Div(
+                hqcrispy.InlineField(
+                    'eula_confirmed',
+                    data_bind="checked: eulaConfirmed"
+                ),
+                css_class="mb-3",
+            ),
+            twbscrispy.StrictButton(
+                gettext("Back"),
+                css_class="btn btn-outline-primary btn-lg",
+                data_bind="click: previousStep"
+            ),
+            twbscrispy.StrictButton(
+                gettext("Finish"),
+                css_class="btn btn-primary btn-lg",
+                data_bind="click: submitForm, disable: disableNextProjectStep"
+            )
+        )
+
+    def _saas_fields(self):
+        return [
+            *self._persona_fields(),
+            crispy.Div(
+                hqcrispy.InlineField(
+                    'company_name',
+                    css_class="form-control-lg",
+                    data_bind="value: companyName, "
+                              "valueUpdate: 'keyup', "
+                              "koValidationStateFeedback: { "
+                              "   validator: companyName "
+                              "}",
+                ),
+                css_class="mb-3",
+                data_bind="visible: isPersonaChoiceProfessional, ",
+            ),
+        ] if settings.IS_SAAS_ENVIRONMENT else []
+
+    def _persona_fields(self):
+        return [
+            crispy.Div(
+                hqcrispy.RadioSelect(
+                    'persona',
+                    css_class="form-control-lg",
+                    data_bind="checked: personaChoice, "
+                ),
+                css_class="mb-3",
+                data_bind="css: {"
+                          " 'has-success': isPersonaChoiceChosen, "
+                          " 'has-error': isPersonaChoiceNeeded"
+                          "}",
+            ),
+            crispy.Div(
+                hqcrispy.InlineField(
+                    'persona_other',
+                    css_class="form-control-lg",
+                    data_bind="value: personaOther, "
+                              "visible: isPersonaChoiceOther, "
+                ),
+                css_class="mb-3",
+                data_bind="css: {"
+                          " 'has-success': isPersonaChoiceOtherPresent, "
+                          " 'has-error': isPersonaChoiceOtherNeeded"
+                          "}",
+            ),
+        ]
+
 
     def clean_full_name(self):
         data = self.cleaned_data['full_name'].split()
