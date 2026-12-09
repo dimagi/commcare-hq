@@ -37,6 +37,7 @@ from tastypie.exceptions import BadRequest, ImmediateHttpResponse, NotFound
 from tastypie.http import HttpForbidden, HttpUnauthorized
 from tastypie.resources import ModelResource, Resource
 
+from dimagi.utils.logging import notify_exception
 from phonelog.models import DeviceReportEntry
 
 from corehq import privileges, toggles
@@ -80,6 +81,7 @@ from corehq.apps.custom_data_fields.models import CustomDataFieldsProfile, PROFI
 from corehq.apps.domain.decorators import api_auth
 from corehq.apps.domain.models import Domain
 from corehq.apps.es import UserES
+from corehq.apps.es.exceptions import ESSearchRejected
 from corehq.apps.export.models import CaseExportInstance, FormExportInstance
 from corehq.apps.groups.models import Group
 from corehq.apps.locations.permissions import location_safe
@@ -1316,10 +1318,18 @@ class BaseODataResource(HqBaseResource, DomainSpecificResourceMixin):
             raise ImmediateHttpResponse(
                 response=HttpResponseNotFound('Feature flag not enabled.')
             )
-        with TimingContext() as timer:
-            response = super(BaseODataResource, self).dispatch(
-                request_type, request, **kwargs
-            )
+        try:
+            with TimingContext() as timer:
+                response = super(BaseODataResource, self).dispatch(
+                    request_type, request, **kwargs
+                )
+        except ESSearchRejected:
+            notify_exception(request, 'Elasticsearch rejected an OData feed search')
+            raise ImmediateHttpResponse(response=HttpResponse(
+                'The server is busy. Retry after the Retry-After interval.',
+                status=503,
+                headers={'Retry-After': 30},
+            ))
         record_feed_access_in_datadog(request, kwargs['config_id'], timer.duration, response)
         return response
 

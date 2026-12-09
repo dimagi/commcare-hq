@@ -37,7 +37,13 @@ from .const import (
     SCROLL_KEEPALIVE,
     SCROLL_SIZE,
 )
-from .exceptions import ESError, ESShardFailure, TaskError, TaskMissing
+from .exceptions import (
+    ESError,
+    ESSearchRejected,
+    ESShardFailure,
+    TaskError,
+    TaskMissing,
+)
 from .index.analysis import DEFAULT_ANALYSIS
 from .utils import ElasticJSONSerializer, index_runtime_name
 
@@ -393,10 +399,10 @@ class ElasticManageAdapter(BaseAdapter):
         - does not contain commas (``,``)
         - does not contain wildcards (i.e. asterisks, ``*``).
 
-        See: https://www.elastic.co/guide/en/elasticsearch/reference/current/indices-get-index.html#get-index-api-path-params  # noqa: E501
+        See: https://www.elastic.co/guide/en/elasticsearch/reference/current/indices-get-index.html#get-index-api-path-params
 
         :param index: index name or alias
-        """
+        """  # noqa: E501
         if not index:
             raise ValueError(f"invalid index: {index}")
         elif index == "_all":
@@ -607,7 +613,12 @@ class ElasticDocumentAdapter(BaseAdapter):
         :returns: ``int``
         """
         query = self._prepare_count_query(query)
-        return self._es.count(self.index_name, self.type, query).get("count")
+        try:
+            return self._es.count(self.index_name, self.type, query).get("count")
+        except TransportError as exc:
+            if self._is_search_rejection(exc):
+                raise ESSearchRejected(exc)
+            raise
 
     def _prepare_count_query(self, query):
         """TODO: move this logic to the calling class (the low-level adapter
@@ -674,6 +685,8 @@ class ElasticDocumentAdapter(BaseAdapter):
             self._fix_hits_in_result(result)
             self._report_and_fail_on_shard_failures(result, {"index": self.canonical_name})
         except ElasticsearchException as exc:
+            if self._is_search_rejection(exc):
+                raise ESSearchRejected(exc)
             raise ESError(exc)
         return result
 
@@ -718,6 +731,8 @@ class ElasticDocumentAdapter(BaseAdapter):
                 for hit in result["hits"]["hits"]:
                     yield hit
         except ElasticsearchException as e:
+            if self._is_search_rejection(e):
+                raise ESSearchRejected(e)
             raise ESError(e)
 
     def _scroll(self, query, scroll, size):
@@ -1016,16 +1031,16 @@ class ElasticDocumentAdapter(BaseAdapter):
         for hit in hits:
             self._fix_hit(hit)
 
-    @staticmethod
-    def _report_and_fail_on_shard_failures(result, tags):
+    def _report_and_fail_on_shard_failures(self, result, tags):
         """
         Raise an ESShardFailure if there are shard failures in a search result
-        (JSON) and report to datadog.
+        (JSON) and report to datadog. Raise ESSearchRejected if every shard
+        failure is a search-queue rejection.
         The ``commcare.es.partial_results`` metric counts 1 per Elastic request
         with any shard failure.
 
         :param result: Elasticsearch ``search`` or ``scroll`` result object
-        :raises: ``ESShardFailure``, ``ValueError``
+        :raises: ``ESShardFailure``, ``ESSearchRejected``, ``ValueError``
         """
         if not isinstance(result, dict):
             raise ValueError(f"invalid Elastic result object: {result}")
@@ -1034,7 +1049,23 @@ class ElasticDocumentAdapter(BaseAdapter):
             # Example message:
             #   "_shards: {"successful": 4, "failed": 1, "total": 5}"
             shard_info = json.dumps(result["_shards"])
-            raise ESShardFailure(f"_shards: {shard_info}")
+            failures = result["_shards"]["failures"]
+            exception_class = ESSearchRejected if self._all_rejected(failures) else ESShardFailure
+            raise exception_class(f"_shards: {shard_info}")
+
+    def _is_search_rejection(self, exc):
+        return (
+            isinstance(exc, TransportError)
+            and exc.status_code == 429
+            and self._all_rejected(exc.info["error"].get("failed_shards", []))
+        )
+
+    @staticmethod
+    def _all_rejected(shard_failures):
+        return bool(shard_failures) and all(
+            failure["reason"]["type"] == "es_rejected_execution_exception"
+            for failure in shard_failures
+        )
 
     def delete_tombstones(self):
         """
