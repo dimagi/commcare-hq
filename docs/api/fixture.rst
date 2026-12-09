@@ -345,6 +345,24 @@ List Lookup Table Row
 **HTTP Method**
     GET
 
+**Input Parameters**
+
+.. list-table::
+   :header-rows: 1
+
+   * - Name
+     - Description
+     - Example
+   * - data_type_id
+     - Returns only the rows of the lookup table with this ID. Returns 404 if the project has no lookup table with this ID.
+     - data_type_id=bcf49791f7f04f09bd46262097e107f2
+   * - limit
+     - Number of rows per page. Defaults to 20.
+     - limit=100
+   * - offset
+     - Number of rows to skip.
+     - offset=100
+
 **Sample Output:**
 
 .. code-block:: json
