@@ -14,7 +14,7 @@ from corehq.apps.document_templates.case_documents import (
     Failure,
     render_case_documents,
 )
-from corehq.apps.document_templates.images import save_image
+from corehq.apps.document_templates.images import load_images, save_image
 from corehq.apps.document_templates.models import Area, Template
 from corehq.apps.document_templates.rendering import generate_document
 from corehq.apps.document_templates.tests.utils import delete_image
@@ -82,7 +82,7 @@ class TestBuildCasePdf(TestCase):
         alice = self._case(document_template_slug='welcome', first_name='Alice')
         bob = self._case(document_template_slug='welcome', first_name='Bob')
         with patch(
-            'corehq.apps.document_templates.case_documents.generate_document', wraps=generate_document,
+            'corehq.apps.document_templates.rendering.generate_document', wraps=generate_document,
         ) as generate:
             pdf = self._build(bob, alice)
         assert [call.args[1]['first_name'] for call in generate.call_args_list] == ['Bob', 'Alice']
@@ -103,6 +103,13 @@ class TestBuildCasePdf(TestCase):
         case = self._case(document_template_slug='logo')
         assert b'/Subtype /Image' in self._build(case)
 
+    def test_images_are_loaded_once_per_template(self):
+        self._image_template()
+        cases = [self._case(document_template_slug='logo') for _ in range(2)]
+        with patch('corehq.apps.document_templates.images.load_images', wraps=load_images) as load:
+            self._build(*cases)
+        assert load.call_count == 1
+
     def test_image_of_another_domain_fails_with_the_template_slug(self):
         self._image_template(domain=OTHER_DOMAIN)
         case = self._case(document_template_slug='logo')
@@ -114,7 +121,7 @@ class TestBuildCasePdf(TestCase):
         alice = self._case(document_template_slug='welcome', first_name='Alice')
         bob = self._case(document_template_slug='welcome', first_name='Bob')
         with patch(
-            'corehq.apps.document_templates.case_documents.generate_document', wraps=generate_document,
+            'corehq.apps.document_templates.rendering.generate_document', wraps=generate_document,
         ) as generate:
             self._build(alice, bob, alice)
         assert [call.args[1]['first_name'] for call in generate.call_args_list] == ['Alice', 'Bob', 'Alice']
@@ -132,7 +139,9 @@ class TestBuildCasePdf(TestCase):
     def test_case_without_a_slug_fails_the_request(self):
         good = self._case(document_template_slug='welcome', first_name='Alice')
         bad = self._case(first_name='Bob', name='Bob')
-        assert self._failures(good, bad) == [Failure(bad.case_id, 'Bob', 'No known "document_template_slug"')]
+        assert self._failures(good, bad) == [
+            Failure(bad.case_id, 'Bob', 'Case property "document_template_slug" is not set'),
+        ]
 
     def test_unknown_slug_fails_the_request(self):
         case = self._case(document_template_slug='nope', first_name='Alice')
@@ -154,7 +163,7 @@ class TestBuildCasePdf(TestCase):
         )
         case = self._case(document_template_slug='welcome', first_name='Alice')
         with patch(
-            'corehq.apps.document_templates.case_documents.generate_document', wraps=generate_document,
+            'corehq.apps.document_templates.rendering.generate_document', wraps=generate_document,
         ) as generate:
             self._build(case)
         assert generate.call_args.args[0]['body'].value == 'Hello {{ first_name }}'
@@ -213,7 +222,7 @@ class TestBuildCasePdf(TestCase):
             self._build(alice, missing, bob, carol, dan, eve)
         assert error.value.failures == [
             Failure('missing', '', 'Case not found'),
-            Failure(bob.case_id, 'Bob', 'No known "document_template_slug"'),
+            Failure(bob.case_id, 'Bob', 'Template "nope" not found'),
             Failure(carol.case_id, 'Carol', "body: 'first_name' is undefined"),
             Failure(dan.case_id, 'Dan', 'address does not fit its area'),
         ]

@@ -31,7 +31,6 @@ from corehq.apps.document_templates.images import (
     get_image,
     get_image_url,
     keep_images,
-    load_images,
     read_image,
     save_image,
 )
@@ -42,7 +41,6 @@ from corehq.apps.document_templates.models import (
 )
 from corehq.apps.document_templates.rendering import (
     DocumentRenderError,
-    generate_document,
     get_area_definitions,
     get_area_names,
     get_variable_names,
@@ -356,7 +354,7 @@ def preview_document(request, domain):
     try:
         areas = _posted_areas(request, domain)
         context = _posted_context(request, get_variable_names(areas))
-        pdf = render_pdf([generate_document(load_images(domain, areas), context)])
+        pdf = render_pdf([Template(domain=domain, areas=areas).generate_document(context)])
     except (DocumentRenderError, ImageError) as error:
         return HttpResponseBadRequest(error.message, content_type='text/plain')
     response = FileResponse(BytesIO(pdf), filename='preview.pdf')

@@ -13,13 +13,9 @@ from casexml.apps.phone.data_providers.case.livequery import (
 from attrs import define
 from django.utils.translation import gettext as _
 
-from corehq.apps.document_templates.images import ImageError, load_images
+from corehq.apps.document_templates.images import ImageError
 from corehq.apps.document_templates.models import Template
-from corehq.apps.document_templates.rendering import (
-    DocumentRenderError,
-    generate_document,
-    render_pdf,
-)
+from corehq.apps.document_templates.rendering import DocumentRenderError, render_pdf
 from corehq.form_processor.models import CommCareCase
 from corehq.util.timer import TimingContext
 
@@ -64,7 +60,7 @@ def render_case_documents(domain, case_ids, couch_user):
         raise CaseDocumentError(_('At most {max} cases can be rendered at once').format(max=MAX_CASES))
 
     cases = _get_cases(domain, case_ids, couch_user)
-    areas_by_slug, image_errors = _load_areas(domain, _get_templates(domain, cases.values()))
+    templates = _get_templates(domain, cases.values())
     documents = []
     failures = []
     for case_id in case_ids:
@@ -73,16 +69,23 @@ def render_case_documents(domain, case_ids, couch_user):
             failures.append(Failure(case_id, '', _('Case not found')))
             continue
         slug = case.get_case_property(SLUG_PROPERTY)
-        if slug in image_errors:
-            failures.append(Failure(case_id, case.name, image_errors[slug]))
+        if not slug:
+            failures.append(Failure(case_id, case.name, _('Case property "{property}" is not set').format(
+                property=SLUG_PROPERTY,
+            )))
             continue
-        if slug not in areas_by_slug:
+        template = templates.get(slug)
+        if template is None:
             failures.append(Failure(case_id, case.name, _('Template "{slug}" not found').format(slug=slug)))
             continue
         try:
-            documents.append(generate_document(
-                areas_by_slug[slug], {**case.get_properties_in_api_format(), 'case_id': case_id},
+            documents.append(template.generate_document(
+                {**case.get_properties_in_api_format(), 'case_id': case_id},
             ))
+        except ImageError as error:
+            failures.append(Failure(case_id, case.name, _('Template {slug}: {error}').format(
+                slug=slug, error=error.message,
+            )))
         except DocumentRenderError as error:
             failures.append(Failure(case_id, case.name, error.message))
 
@@ -92,22 +95,6 @@ def render_case_documents(domain, case_ids, couch_user):
             failures,
         )
     return render_pdf(documents)
-
-
-def _load_areas(domain, templates):
-    """The areas of each template by slug, with the images loaded once for all the cases
-
-    :returns: ``({slug: areas}, {slug: error})``; a template whose images
-        cannot be loaded has an error instead of areas
-    """
-    areas_by_slug = {}
-    image_errors = {}
-    for slug, template in templates.items():
-        try:
-            areas_by_slug[slug] = load_images(domain, template.areas)
-        except ImageError as error:
-            image_errors[slug] = _('Template {slug}: {error}').format(slug=slug, error=error)
-    return areas_by_slug, image_errors
 
 
 def _get_cases(domain, case_ids, couch_user):

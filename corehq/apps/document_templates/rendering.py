@@ -5,8 +5,9 @@ A template's areas (``{name: Area}``) hold author-written Jinja or the key
 of an image. Rendering takes three steps:
 
 1. :func:`~corehq.apps.document_templates.images.load_images` replaces each
-   image area with an :class:`ImageContent`. It is done once per template,
-   however many documents are rendered from it.
+   image area with an :class:`ImageContent`.
+   :attr:`~corehq.apps.document_templates.models.Template.loaded_areas` does it
+   once per template, however many documents are rendered from it.
 2. :func:`generate_document` renders the Jinja variables (``{{ first_name }}``)
    in the markdown areas with a context of values for those variables, giving
    a :class:`Document` of :class:`MarkdownContent` and :class:`ImageContent`.
