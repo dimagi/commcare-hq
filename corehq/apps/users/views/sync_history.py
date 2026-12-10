@@ -31,16 +31,13 @@ class UserError(Exception):
 @api_key_auth_header_only
 @toggles.COMMCARE_CONNECT.required_decorator(plain_message='Not found')
 @require_api_permission(HqPermissions.view_commcare_users)
+@require_api_permission(
+    HqPermissions.access_all_locations,
+    login_decorator=None,  # The decorator above already checks login
+)
 @requires_privilege_json_response(privileges.API_ACCESS)
 @api_throttle
 def user_sync_history(request, domain):
-    if not can_access_all_locations(request, domain):
-        return JsonResponse(
-            {
-                'error': 'This API is not available to location-restricted users'
-            },
-            status=403,
-        )
     try:
         user_ids, since, app_id = parse_params(request.GET)
     except UserError as e:
@@ -48,17 +45,6 @@ def user_sync_history(request, domain):
     return JsonResponse(
         {'users': get_user_sync_history(domain, user_ids, since, app_id)}
     )
-
-
-def can_access_all_locations(request, domain):
-    # LocationAccessMiddleware runs before API key auth, and a key's
-    # role can be narrower than its user's
-    if not request.couch_user.has_permission(domain, 'access_all_locations'):
-        return False
-    api_key = getattr(request, 'api_key', None)
-    if api_key and api_key.role:
-        return api_key.role.permissions.access_all_locations
-    return True
 
 
 def parse_params(params):

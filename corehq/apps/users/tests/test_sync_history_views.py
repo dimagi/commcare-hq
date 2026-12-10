@@ -245,9 +245,7 @@ class TestSyncHistoryApi(SyncHistoryApiTestBase):
         )
         self.addCleanup(key_role.delete)
         with self.logged_in(key_role=key_role):
-            response = self.get()
-        assert response.status_code == 403
-        assert 'error' in response.json()
+            assert self.get().status_code == 403
 
     def test_allows_key_scoped_to_unrestricted_role(self):
         key_role = UserRole.create(
@@ -263,9 +261,7 @@ class TestSyncHistoryApi(SyncHistoryApiTestBase):
         with self.logged_in(
             FULL_PERMISSIONS | {'access_all_locations': False}
         ):
-            response = self.get()
-        assert response.status_code == 403
-        assert 'error' in response.json()
+            assert self.get().status_code == 403
 
 
 @flag_enabled('API_THROTTLE_WHITELIST')
