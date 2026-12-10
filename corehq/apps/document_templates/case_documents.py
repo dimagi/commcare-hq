@@ -77,7 +77,7 @@ def render_case_documents(domain, case_ids, couch_user):
             failures.append(Failure(case_id, case.name, image_errors[slug]))
             continue
         if slug not in areas_by_slug:
-            failures.append(Failure(case_id, case.name, _('No known "{property}"').format(property=SLUG_PROPERTY)))
+            failures.append(Failure(case_id, case.name, _('Template "{slug}" not found').format(slug=slug)))
             continue
         try:
             documents.append(generate_document(
