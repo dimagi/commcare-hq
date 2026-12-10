@@ -2,7 +2,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Q
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils.html import conditional_escape, format_html_join
+from django.utils.html import conditional_escape, format_html, format_html_join
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -267,7 +267,7 @@ def _html_list(changes):
                 value = format_html_join(", ", "{}", ((v,) for v in value))
             else:
                 value = conditional_escape(value)
-            items.append("<li>{}: {}</li>".format(key, value))
+            items.append(format_html("<li>{}: {}</li>", key, value))
     elif isinstance(changes, list):
         items = format_html_join("", "<li>{}</li>", ((c,) for c in changes))
     return mark_safe(f"<ul class='list-unstyled'>{items}</ul>")  # nosec: items sanitized
