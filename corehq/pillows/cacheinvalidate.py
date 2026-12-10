@@ -88,11 +88,6 @@ def get_main_cache_invalidation_pillow(pillow_id, **kwargs):
     return _get_cache_invalidation_pillow(pillow_id, main_db, couch_filter="hqadmin/not_case_form")
 
 
-def get_user_groups_cache_invalidation_pillow(pillow_id, **kwargs):
-    from corehq.apps.users.models import CommCareUser
-    return _get_cache_invalidation_pillow(pillow_id, CommCareUser.get_db())
-
-
 def _get_cache_invalidation_pillow(pillow_id, couch_db, couch_filter=None):
     """Pillow that listens to changes and invalidates the cache whether it's a single doc being cached or a view.
 
