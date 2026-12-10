@@ -29,7 +29,7 @@ import attrs
 import markdown
 from attrs import define
 from bs4 import BeautifulSoup
-from django.utils.translation import gettext
+from django.utils.translation import gettext as _
 from jinja2 import (
     StrictUndefined,
     TemplateError,
@@ -140,30 +140,30 @@ def get_area_definitions():
     def area(name, label, where, alignment, top, height=None):
         width = _AREA_WIDTH / inch
         if height:
-            size = gettext('{width:g} x {height:g} in').format(width=width, height=height / inch)
+            size = _('{width:g} x {height:g} in').format(width=width, height=height / inch)
         else:
-            size = gettext('{width:g} in wide').format(width=width)
+            size = _('{width:g} in wide').format(width=width)
         if alignment == 'CENTER':
-            image = gettext('An image is centered.')
+            image = _('An image is centered.')
         else:
-            image = gettext('An image is left-aligned.')
+            image = _('An image is left-aligned.')
         return AreaDefinition(name, label, f'{size}, {where} {image}', alignment, top, height)
 
     return [
         area(
-            'header', gettext('Header'), gettext('at the top of the first page.'),
+            'header', _('Header'), _('at the top of the first page.'),
             'CENTER', _MARGIN, _HEADER_HEIGHT,
         ),
         area(
-            'address', gettext('Address'), gettext('below the header on the first page.'),
+            'address', _('Address'), _('below the header on the first page.'),
             'LEFT', _ADDRESS_TOP, _BODY_TOP - _ADDRESS_TOP,
         ),
         area(
-            'body', gettext('Body'), gettext('below the address and over the pages that follow.'),
+            'body', _('Body'), _('below the address and over the pages that follow.'),
             'LEFT', _BODY_TOP,
         ),
         area(
-            'footer', gettext('Footer'), gettext('at the bottom of every page.'),
+            'footer', _('Footer'), _('at the bottom of every page.'),
             'CENTER', _PAGE_HEIGHT - _MARGIN - _FOOTER_HEIGHT, _FOOTER_HEIGHT,
         ),
     ]
@@ -230,7 +230,7 @@ class ImageContent:
         try:
             size = ImageReader(BytesIO(data)).getSize()
         except Exception:
-            raise DocumentRenderError(gettext('The image cannot be read.'))
+            raise DocumentRenderError(_('The image cannot be read.'))
         return cls(data, size)
 
     def flowables(self, width, height, alignment):
@@ -301,7 +301,7 @@ def _check_fixed_areas(document):
         # draws what fits, leaves the rest
         _frame(area.top, area.height).addFromList(flowables, Canvas(BytesIO()))
         if flowables:
-            raise DocumentRenderError(f'{area.name} does not fit its area')
+            raise DocumentRenderError(_('{area} does not fit its area').format(area=area.name))
 
 
 def render_pdf(documents):
