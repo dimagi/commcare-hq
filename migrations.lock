@@ -1474,6 +1474,7 @@ users
  0087_alter_sqluserdata_managers
  0088_remove_userreportingmetadatastaging_fcm_token
  0089_drop_django_digest_user_fks
+ 0090_drop_django_digest_tables
 util
  0001_initial
  0002_complaintbouncemeta_permanentbouncemeta_transientbounceemail
