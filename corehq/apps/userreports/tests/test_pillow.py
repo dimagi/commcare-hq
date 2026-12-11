@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from attrs import define, field
 from django.test import SimpleTestCase, TestCase
+from requests.exceptions import ConnectionError
 
 from casexml.apps.case.mock import CaseBlock
 from casexml.apps.case.tests.util import delete_all_cases, delete_all_xforms
@@ -524,7 +525,9 @@ class IndicatorPillowTest(BaseRepeaterTest):
         self._setup_data_source_subscription(self.config.domain, self.config._id, num_repeaters=2)
 
         self.pillow = _get_pillow([self.config], processor_chunk_size=100)
-        self._test_process_deleted_doc_from_sql(datetime_mock)
+        # Fail the sends, as requests to the made-up host would
+        with patch('corehq.motech.repeaters.models.simple_request', side_effect=ConnectionError):
+            self._test_process_deleted_doc_from_sql(datetime_mock)
         self.pillow = _get_pillow([self.config])
         later = datetime.utcnow() + timedelta(hours=50)
         repeat_records = RepeatRecord.objects.filter(domain=self.domain, next_check__lt=later)
