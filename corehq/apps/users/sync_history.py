@@ -18,6 +18,9 @@ from dimagi.utils.couch.undo import DELETED_SUFFIX
 from dimagi.utils.parsing import string_to_utc_datetime
 
 from corehq.apps.cloudcare import CLOUDCARE_DEVICE_ID
+from corehq.apps.reports.util import (
+    get_commcare_version_and_date_from_last_usage,
+)
 from corehq.apps.users.models import CommCareUser
 
 
@@ -86,6 +89,16 @@ def get_last_sync(user_doc, last_sync_record, app_id=None):
     if last_sync and last_sync.get('sync_date'):
         return string_to_utc_datetime(last_sync['sync_date'])
     return None
+
+
+def get_commcare_version(user_doc):
+    """The CommCare version the worker last used, as HQ's reports show it:
+    from their last form submission, else their last used device."""
+    metadata = user_doc.get('reporting_metadata') or {}
+    version, _ = get_commcare_version_and_date_from_last_usage(
+        metadata.get('last_submission_for_user'), user_doc.get('last_device')
+    )
+    return version
 
 
 def to_naive_utc(value):

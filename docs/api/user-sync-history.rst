@@ -4,8 +4,8 @@ User Sync History
 Overview
 --------
 **Purpose**
-    Find out when mobile workers synced: the first sync at or after a given
-    time, and the latest sync.
+    Find out when mobile workers synced (the first sync at or after a given
+    time, and the latest sync), and which CommCare version they last used.
 
 **Resource name:** ``user-sync-history``
 
@@ -56,13 +56,15 @@ app_id      Optional. Only count syncs of this application (not a build ID).
         {
           "user_id": "a1b2...",
           "first_sync": "2026-12-01T06:02:11.000000Z",
-          "last_sync": "2026-12-02T08:14:03.000000Z"
+          "last_sync": "2026-12-02T08:14:03.000000Z",
+          "commcare_version": "2.53.1"
         }
       ]
     }
 
 Users are returned in the order requested. IDs that are not mobile workers
-in the project are left out. Times are in UTC; either can be ``null``.
+in the project are left out. Times are in UTC. Any of ``first_sync``,
+``last_sync`` and ``commcare_version`` can be ``null``.
 
 **Errors:** ``400`` for invalid parameters, ``401`` for a missing or invalid
 API key, ``403`` for missing permissions, ``404`` if the feature flag is off,
@@ -82,3 +84,6 @@ Notes
   sync stored on the user, which can include Web Apps restores and use the
   device's clock. To tell whether a worker synced after ``since``, use
   ``first_sync``, not ``last_sync``.
+- ``commcare_version`` is the version shown in HQ's User Last Activity
+  report: from the worker's last form submission, or else their last used
+  device. It ignores ``app_id``.

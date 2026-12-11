@@ -14,6 +14,7 @@ from corehq.apps.domain.decorators import api_key_auth_header_only
 from corehq.apps.users.decorators import require_api_permission
 from corehq.apps.users.models import HqPermissions
 from corehq.apps.users.sync_history import (
+    get_commcare_version,
     get_last_sync,
     get_mobile_worker_docs,
     get_sync_dates,
@@ -74,15 +75,15 @@ def get_user_sync_history(domain, user_ids, since=None, app_id=None):
     for user_id in user_ids:
         if user_id not in user_docs:
             continue
+        user_doc = user_docs[user_id]
         first_sync, last_sync_record = sync_dates.get(user_id, (None, None))
-        last_sync = get_last_sync(
-            user_docs[user_id], last_sync_record, app_id=app_id
-        )
+        last_sync = get_last_sync(user_doc, last_sync_record, app_id=app_id)
         users.append(
             {
                 'user_id': user_id,
                 'first_sync': _format(first_sync),
                 'last_sync': _format(last_sync),
+                'commcare_version': get_commcare_version(user_doc),
             }
         )
     return users

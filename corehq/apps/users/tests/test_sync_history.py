@@ -11,6 +11,7 @@ from corehq.apps.cloudcare import CLOUDCARE_DEVICE_ID
 from corehq.apps.domain.shortcuts import create_domain
 from corehq.apps.users.models import CommCareUser, WebUser
 from corehq.apps.users.sync_history import (
+    get_commcare_version,
     get_last_sync,
     get_mobile_worker_docs,
     get_sync_dates,
@@ -240,3 +241,35 @@ def _sync(app_id, date):
 )
 def test_get_last_sync(user_doc, record, app_id, expected):
     assert get_last_sync(user_doc, record, app_id=app_id) == expected
+
+
+def _user_with_versions(submission_version=None, device_version=None):
+    return {
+        'reporting_metadata': {
+            'last_submission_for_user': {
+                'commcare_version': submission_version
+            }
+        },
+        'last_device': {'commcare_version': device_version},
+    }
+
+
+@pytest.mark.parametrize(
+    'user_doc, expected',
+    [
+        pytest.param(
+            _user_with_versions('2.53.1', '2.52.0'),
+            '2.53.1',
+            id='last submission wins',
+        ),
+        pytest.param(
+            _user_with_versions(None, '2.52.0'),
+            '2.52.0',
+            id='falls back to last device',
+        ),
+        pytest.param(_user_with_versions(), None, id='no versions'),
+        pytest.param({}, None, id='no metadata'),
+    ],
+)
+def test_get_commcare_version(user_doc, expected):
+    assert get_commcare_version(user_doc) == expected

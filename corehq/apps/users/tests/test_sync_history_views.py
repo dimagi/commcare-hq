@@ -165,11 +165,12 @@ class TestSyncHistoryApi(SyncHistoryApiTestBase):
                     'last_sync': (since + timedelta(hours=2)).strftime(
                         '%Y-%m-%dT%H:%M:%S.%fZ'
                     ),
+                    'commcare_version': None,
                 }
             ]
         }
 
-    def test_last_sync_falls_back_to_reporting_metadata(self):
+    def test_reads_last_sync_and_commcare_version_from_user(self):
         worker = CommCareUser.create(
             DOMAIN,
             f'synced-long-ago@{DOMAIN}.commcarehq.org',
@@ -181,6 +182,7 @@ class TestSyncHistoryApi(SyncHistoryApiTestBase):
         worker.reporting_metadata.last_sync_for_user = LastSync(
             app_id=APP_ID, sync_date=datetime(2026, 9, 1, 8, 30)
         )
+        worker.update_device_id_last_used('phone-1', commcare_version='2.53.1')
         worker.save()
         with self.logged_in():
             response = self.get(user_id=worker.user_id, since='2026-12-01')
@@ -190,6 +192,7 @@ class TestSyncHistoryApi(SyncHistoryApiTestBase):
                     'user_id': worker.user_id,
                     'first_sync': None,
                     'last_sync': '2026-09-01T08:30:00.000000Z',
+                    'commcare_version': '2.53.1',
                 }
             ]
         }
