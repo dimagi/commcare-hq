@@ -52,6 +52,7 @@ please review CommCare's API Authentication Documentation:
     list-mobile-workers
     list-webusers
     bulk-user
+    user-sync-history
     list-reports
     download-report-data
     locations-v1
