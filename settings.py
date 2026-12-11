@@ -1973,11 +1973,6 @@ PILLOWTOPS = {
             'class': 'pillowtop.pillow.interface.ConstructedPillow',
             'instance': 'corehq.pillows.cacheinvalidate.get_main_cache_invalidation_pillow',
         },
-        {
-            'name': 'UserCacheInvalidatePillow',
-            'class': 'pillowtop.pillow.interface.ConstructedPillow',
-            'instance': 'corehq.pillows.cacheinvalidate.get_user_groups_cache_invalidation_pillow',
-        },
     ],
     'experimental': [
         {
