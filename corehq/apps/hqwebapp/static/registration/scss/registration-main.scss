@@ -54,13 +54,13 @@ ul.form-step-progress li {
   }
 }
 
-#div_id_eula_confirmed {
+.reg-checkbox-container {
   text-align: left;
 
   .form-check .form-check-label {
     margin-left: $spacer * 0.5;
   }
-  > .form-check-label {
+  > .form-check > .form-check-label {
     display: none;
   }
 

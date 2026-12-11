@@ -93,7 +93,7 @@ class ProcessRegistrationView(JSONResponseMixin, View):
     def get(self, request, *args, **kwargs):
         raise Http404()
 
-    def _create_new_account(self, reg_form, additional_hubspot_data=None):
+    def _create_new_account(self, reg_form):
         activate_new_user_via_reg_form(
             reg_form,
             created_by=None,
@@ -113,33 +113,14 @@ class ProcessRegistrationView(JSONResponseMixin, View):
             web_user.save()
 
         if settings.IS_SAAS_ENVIRONMENT:
-            email = new_user.email
-
             # registration analytics
             # only do anything with this in a SAAS environment
-
-            persona = reg_form.cleaned_data['persona']
-            persona_other = reg_form.cleaned_data['persona_other']
-
-            if not additional_hubspot_data:
-                additional_hubspot_data = {}
-            additional_hubspot_data.update({
-                'buyer_persona': persona,
-                'buyer_persona_other': persona_other,
-            })
+            additional_hubspot_data = reg_form.get_hubspot_properties()
             track_web_user_registration_hubspot(
                 self.request,
                 web_user,
                 additional_hubspot_data
             )
-            if not persona or (persona == 'Other' and not persona_other):
-                # There shouldn't be many instances of this.
-                _assert = soft_assert('@'.join(['bbuczyk', 'dimagi.com']), exponential_backoff=False)
-                _assert(
-                    False,
-                    "[BAD PERSONA DATA] Persona fields during "
-                    "login submitted empty. User: {}".format(email)
-                )
 
         login(self.request, new_user)
 
