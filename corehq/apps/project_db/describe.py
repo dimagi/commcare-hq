@@ -22,9 +22,8 @@ Schema:
  * Every table has the same case metadata columns.
  * Each case property has a prop__<name> text column holding its raw value.
  * Properties with a declared type also have a parallel typed column
-   (date_prop__, number_prop__, select_prop__, gps_prop__) holding the coerced
-   value, or NULL where the raw text could not be coerced.
- * select_prop columns use an empty array instead of NULL.
+   (date_prop__, number_prop__, gps_prop__) holding the coerced value, or
+   NULL where the raw text could not be coerced.
  * prop__ columns are not nullable; unset properties are stored as the empty string.
  * Cases link to each other through parent_id and host_id, which hold the
    case_id of a case in another table.
@@ -55,10 +54,9 @@ Supported SQL:
      as in opened_on > now() - make_interval(months => 3). Its units are
      years, months, weeks, days, hours, mins and secs, and a count may be a
      parameter or integer literal.
-   - string_to_array(value, '<delimiter>'), which splits text into an array
-     to compare against select_prop__ columns. The delimiter must be a
-     literal, so a parameter holding 'fever cough' is written
-     string_to_array(:symptoms, ' ').
+   - string_to_array(value, '<delimiter>'), which splits text into an array.
+     The delimiter must be a literal, so a parameter holding
+     'fever cough' is written string_to_array(:symptoms, ' ').
  * Conditions, combined with AND, OR, NOT and parentheses:
    - Comparisons between values: =, <>, <, <=, >, >=
    - IS [NOT] NULL, IS [NOT] TRUE, IS [NOT] FALSE
@@ -66,9 +64,9 @@ Supported SQL:
    - IN (SELECT ...), where the subquery may not reference the outer query.
    - LIKE and ILIKE, with % and _ pattern support.
    - A boolean column on its own, as in WHERE NOT closed
-   - Array containment against an ARRAY['a', 'b'] literal, for select_prop__
-     columns: @> holds all of these, <@ holds only these, && holds any of
-     these.
+   - Array containment between arrays, such as string_to_array() results
+     and ARRAY['a', 'b'] literals: @> holds all of these, <@ holds only
+     these, && holds any of these.
    - within_distance(gps_prop__ column, '<latitude> <longitude>', distance,
      unit), which matches cases within that distance of the point. The unit
      is optional and defaults to 'meters'. It may be 'meters', 'kilometers',
