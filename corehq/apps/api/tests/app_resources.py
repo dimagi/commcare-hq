@@ -26,8 +26,8 @@ class TestAppResource(APIResourceTest):
             cls.apps[0].make_build().save()
 
     @classmethod
-    def make_app(cls):
-        factory = AppFactory(domain=cls.domain.name, name="API App", build_version='2.11.0')
+    def make_app(cls, name="API App"):
+        factory = AppFactory(domain=cls.domain.name, name=name, build_version='2.11.0')
         module1, form1 = factory.new_basic_module('open_case', 'house')
         form1.source = XFormBuilder().new_question("name", "name").form.tostring()
         factory.form_opens_case(form1)
@@ -71,6 +71,58 @@ class TestAppResource(APIResourceTest):
             'limit': None, 'next': None, 'offset': 0, 'previous': None,
             'total_count': 3
         })
+
+    def test_get_list_light_mode(self):
+        released_app = self._make_app_with_build("B light", is_released=True)
+        unreleased_app = self._make_app_with_build("a light", is_released=False)
+
+        response = self._assert_auth_get_resource(
+            f"{self.list_endpoint}?light_mode=true", allow_session_auth=True)
+
+        self.assertEqual(response.status_code, 200)
+        content = json.loads(response.content)
+        self.assertEqual(content["meta"]["total_count"], 4)
+        fixture_apps = sorted(self.apps, key=lambda app: app._id)
+        # Sorted by name case-insensitively, then by id for apps with the same name
+        self.assertEqual(content["objects"], [
+            self._light_structure(unreleased_app, has_released_build=False),
+            self._light_structure(fixture_apps[0], has_released_build=False),
+            self._light_structure(fixture_apps[1], has_released_build=False),
+            self._light_structure(released_app, has_released_build=True),
+        ])
+
+    def test_get_list_light_mode_false(self):
+        response = self._assert_auth_get_resource(
+            f"{self.list_endpoint}?light_mode=false", allow_session_auth=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content)["objects"], [
+            self.get_expected_structure(with_version=True),
+            self.get_expected_structure(with_version=False),
+        ])
+
+    def test_get_single_ignores_light_mode(self):
+        response = self._assert_auth_get_resource(
+            f"{self.single_endpoint(self.apps[0]._id)}?light_mode=true", allow_session_auth=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content), self.get_expected_structure(with_version=True))
+
+    def _make_app_with_build(self, name, is_released):
+        app = self.make_app(name=name)
+        self.addCleanup(app.delete)
+        with patch('corehq.apps.app_manager.models.forms.validate_xform', return_value=None):
+            build = app.make_build()
+        build.is_released = is_released
+        build.save()
+        self.addCleanup(build.delete)
+        return app
+
+    def _light_structure(self, app, has_released_build):
+        return {
+            "id": app._id,
+            "name": app.name,
+            "has_released_build": has_released_build,
+            "resource_uri": "",
+        }
 
     def test_get_single(self):
         response = self._assert_auth_get_resource(self.single_endpoint(self.apps[0]._id), allow_session_auth=True)
@@ -130,3 +182,33 @@ class TestAppResource(APIResourceTest):
 def test_built_from_app_id(copy_of, expected):
     bundle = Bundle(obj=Application(_id='def456', copy_of=copy_of))
     assert v0_4.ApplicationResource.dehydrate_built_from_app_id(bundle) == expected
+
+
+def test_get_light_apps():
+    brief_docs = [
+        {'_id': 'id-c', 'name': 'beta'},
+        {'_id': 'id-b', 'name': 'Alpha'},
+        {'_id': 'id-a', 'name': 'Alpha'},
+        {'_id': 'id-d', 'name': 'alpaca'},
+    ]
+    with (
+        patch.object(v0_4, 'get_brief_app_docs_in_domain', return_value=brief_docs) as get_docs,
+        patch.object(v0_4, 'get_latest_released_build_ids_by_app_id', return_value={'id-b': 'build-1'}),
+    ):
+        apps = v0_4.get_light_apps('test-domain')
+
+    get_docs.assert_called_once_with('test-domain', include_remote=False)
+    assert apps == [
+        v0_4.LightApp(_id='id-d', name='alpaca', has_released_build=False),
+        v0_4.LightApp(_id='id-a', name='Alpha', has_released_build=False),
+        v0_4.LightApp(_id='id-b', name='Alpha', has_released_build=True),
+        v0_4.LightApp(_id='id-c', name='beta', has_released_build=False),
+    ]
+
+
+def test_get_light_apps_empty_domain():
+    with (
+        patch.object(v0_4, 'get_brief_app_docs_in_domain', return_value=[]),
+        patch.object(v0_4, 'get_latest_released_build_ids_by_app_id', return_value={}),
+    ):
+        assert v0_4.get_light_apps('test-domain') == []
