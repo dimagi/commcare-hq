@@ -64,7 +64,7 @@ from corehq.apps.cloudcare.utils import (
 from corehq.apps.domain.decorators import (
     domain_admin_required,
     login_and_domain_required,
-    login_or_digest_ex,
+    login_or_401_ex,
 )
 from corehq.apps.domain.models import Domain
 from corehq.apps.domain.views.base import BaseDomainView
@@ -318,7 +318,7 @@ class LoginAsUsers(View):
         return formatted_user
 
 
-cloudcare_api = login_or_digest_ex(allow_cc_users=True)
+cloudcare_api = login_or_401_ex(allow_cc_users=True)
 
 
 class ReadableQuestions(View):

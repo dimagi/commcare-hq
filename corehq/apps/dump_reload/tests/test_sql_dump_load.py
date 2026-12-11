@@ -138,15 +138,9 @@ class BaseDumpLoadTest(TestCase):
         """Ensure that any post_save signal handlers have been updated
         to handle 'raw' calls."""
         from django.dispatch.dispatcher import _make_id
-        whitelist_receivers = [
-            'django_digest.models._post_save_persist_partial_digests'
-        ]
         found_models = set()
         for model in models:
             for receiver in self._post_save_receivers.get(_make_id(model), []):
-                receiver_path = receiver.__module__ + '.' + receiver.__name__
-                if receiver_path in whitelist_receivers:
-                    continue
                 args = inspect.signature(receiver).parameters
                 message = f'Signal handler "{receiver}" for model "{model}" missing raw arg'
                 self.assertIn('raw', args, message)

@@ -63,8 +63,6 @@ IGNORE_MODELS = {
     "django_celery_results.ChordCounter",
     "django_celery_results.GroupResult",
     "django_celery_results.TaskResult",
-    "django_digest.PartialDigest",
-    "django_digest.UserNonce",
     "django_prbac.Grant",
     "django_prbac.Role",
     "django_prbac.UserRole",

@@ -1,9 +1,7 @@
 import json
 import math
 
-from django.test import TestCase
-
-from django_digest.test import Client
+from django.test import Client, TestCase
 
 from corehq.apps.callcenter.views import CallCenterOwnerOptionsView
 from corehq.apps.domain.shortcuts import create_domain
@@ -58,7 +56,7 @@ class CallCenterLocationOwnerOptionsViewTest(TestCase):
         cls.locations = [
             make_loc('loc{}'.format(i), type=LOCATION_TYPE, domain=TEST_DOMAIN) for i in range(4)
         ]
-        cls.location_ids = {l._id for l in cls.locations}
+        cls.location_ids = {loc._id for loc in cls.locations}
 
         # Create users
         cls.users = [CommCareUser.create(TEST_DOMAIN, 'user{}'.format(i), '***', None, None) for i in range(3)]

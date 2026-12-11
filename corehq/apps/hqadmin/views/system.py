@@ -239,7 +239,7 @@ def _get_branches_merged_into_autostaging(cwd=None):
 def _get_submodules():
     """
     returns something like
-    ['submodules/commcare-translations', 'submodules/django-digest-src', ...]
+    ['submodules/commcare-translations', 'submodules/couchdbkit-aggregate', ...]
     """
     import sh
     git = sh.git.bake(_tty_out=False)

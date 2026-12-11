@@ -23,7 +23,7 @@ dependencies = [
     "csiphash",
     "datadog",
     "ddtrace>=4.15.6",
-    "decorator==5.1.1", # required by django-digest
+    "decorator==5.1.1",
     "defusedxml",
     "diff-match-patch",
     "dimagi-memoized",
@@ -217,9 +217,7 @@ pythonpath = [
     'submodules',
     'submodules/commcare-translations',
     'submodules/couchdbkit-aggregate',
-    'submodules/django-digest-src',
     'submodules/django-no-exceptions',
-    'submodules/python-digest',
     'submodules/xml2json',
 ]
 required_plugins = 'pytest-django'

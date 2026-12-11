@@ -2,23 +2,8 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import User
 
-from django_digest.models import PartialDigest, UserNonce
-
 from .models import HQApiKey, Invitation, InvitationHistory, UserHistory
 from .user_data import SQLUserData
-
-
-class DDUserNonceAdmin(admin.ModelAdmin):
-    list_display = ('user', 'nonce', 'count', 'last_used_at')
-
-
-class DDPartialDigestAdmin(admin.ModelAdmin):
-    list_display = ('user', 'partial_digest', 'confirmed')
-    search_fields = ('login',)
-
-
-admin.site.register(UserNonce, DDUserNonceAdmin)
-admin.site.register(PartialDigest, DDPartialDigestAdmin)
 
 
 class ApiKeyInline(admin.TabularInline):
