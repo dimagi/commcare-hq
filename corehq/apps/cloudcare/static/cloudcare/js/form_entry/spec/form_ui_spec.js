@@ -52,7 +52,11 @@ describe('Fullform formUI', function () {
 
         spy = sinon.spy();
         $.subscribe('formplayer.' + constants.ANSWER, spy);
-        this.clock = sinon.useFakeTimers();
+        // Leave requestAnimationFrame real: the test runner polls for results with
+        // it, and never sees them if a fake clock swallows its callback.
+        this.clock = sinon.useFakeTimers({
+            toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+        });
 
     });
 
