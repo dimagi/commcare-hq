@@ -75,20 +75,40 @@ _BODY_TOP = 3.5 * inch
 _FOOTER_HEIGHT = 1 * inch
 _BODY_HEIGHT = _PAGE_HEIGHT - 2 * _MARGIN - _FOOTER_HEIGHT  # on the pages after the first
 
-# Padauk covers Latin and Burmese. Burmese needs shaping, which needs uharfbuzz.
-# Padauk has no italic, so italic text is set upright.
+# Nunito Sans sets Latin text. It has no Burmese, so Burmese runs
+# are set in Noto Sans Myanmar, which needs shaping (uharfbuzz).
+# Burmese has no italic, so italic Burmese is set upright.
 _FONTS_DIR = Path(__file__).parent / 'fonts'
-FONT = 'Padauk'
+FONT = 'NunitoSans'
 FONT_SIZE = 12
-BOLD_FONT = 'Padauk-Bold'
+BOLD_FONT = 'NunitoSans-Bold'
+MYANMAR_FONT = 'NotoSansMyanmar'
+MYANMAR_BOLD_FONT = 'NotoSansMyanmar-Bold'
+
+# Myanmar, Myanmar Extended-B and Extended-A, with the zero-width space that
+# marks word breaks in Burmese and the joiners
+MYANMAR_RE = re.compile('[\u1000-\u109f\ua9e0-\ua9ff\uaa60-\uaa7f\u200b-\u200d]+')
 
 
 @functools.cache
 def _register_fonts():
     # Lazily, to keep it out of Django startup
-    pdfmetrics.registerFont(TTFont(FONT, _FONTS_DIR / 'Padauk-Regular.ttf', shaped=True))
-    pdfmetrics.registerFont(TTFont(BOLD_FONT, _FONTS_DIR / 'Padauk-Bold.ttf', shaped=True))
-    pdfmetrics.registerFontFamily(FONT, normal=FONT, bold=BOLD_FONT, italic=FONT, boldItalic=BOLD_FONT)
+    for name, file, shaped in [
+        (FONT, 'NunitoSans-Regular.ttf', False),
+        (BOLD_FONT, 'NunitoSans-Bold.ttf', False),
+        ('NunitoSans-Italic', 'NunitoSans-Italic.ttf', False),
+        ('NunitoSans-BoldItalic', 'NunitoSans-BoldItalic.ttf', False),
+        (MYANMAR_FONT, 'NotoSansMyanmar-Regular.ttf', True),
+        (MYANMAR_BOLD_FONT, 'NotoSansMyanmar-Bold.ttf', True),
+    ]:
+        pdfmetrics.registerFont(TTFont(name, _FONTS_DIR / file, shaped=shaped))
+    pdfmetrics.registerFontFamily(
+        FONT, normal=FONT, bold=BOLD_FONT, italic='NunitoSans-Italic', boldItalic='NunitoSans-BoldItalic',
+    )
+    pdfmetrics.registerFontFamily(
+        MYANMAR_FONT, normal=MYANMAR_FONT, bold=MYANMAR_BOLD_FONT,
+        italic=MYANMAR_FONT, boldItalic=MYANMAR_BOLD_FONT,
+    )
 
 
 _sheet = getSampleStyleSheet()
@@ -104,6 +124,9 @@ HEADINGS = {
 
 # HTML tag -> reportlab paragraph markup tag
 INLINE_TAGS = {'strong': 'b', 'em': 'i', 'u': 'u', 'strike': 'strike'}
+
+# HTML tags whose text is bold, by tag or by paragraph style
+BOLD_TAGS = {'strong', 'th', *HEADINGS}
 
 # Markdown inline patterns: ``__underline__``, not inside words, and ``~~strike~~``
 UNDERLINE_RE = r'(?<!\w)(__)(?!_)(.+?)(?<!_)__(?!\w)'
@@ -504,10 +527,21 @@ def _blank(match):
     return f'<u>{"&nbsp;" * length}</u>'
 
 
+def _set_myanmar_font(markup, bold):
+    """Burmese runs in ``markup`` set in the Myanmar font
+
+    A ``<font>`` tag names the exact font, so bold, from ``<b>`` or the
+    paragraph style, is chosen here.
+    """
+    font = MYANMAR_BOLD_FONT if bold else MYANMAR_FONT
+    return MYANMAR_RE.sub(lambda match: f'<font name="{font}">{match[0]}</font>', markup)
+
+
 def _inline(child):
     """Paragraph markup for an inline element or text; user text is escaped, the tags are ours"""
     if isinstance(child, str):
-        return BLANK_RE.sub(_blank, escape(child))
+        bold = any(parent.name in BOLD_TAGS for parent in child.parents)
+        return BLANK_RE.sub(_blank, _set_myanmar_font(escape(child), bold))
     if child.name == 'br':
         return '<br/>'
     inner = _inline_children(child)

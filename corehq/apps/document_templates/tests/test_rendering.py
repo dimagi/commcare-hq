@@ -4,8 +4,9 @@ from reportlab.platypus import ListFlowable, PageBreak, Paragraph, Table
 
 from corehq.apps.document_templates.models import Area
 from corehq.apps.document_templates.rendering import (
-    BOLD_FONT,
     FONT,
+    MYANMAR_BOLD_FONT,
+    MYANMAR_FONT,
     DocumentRenderError,
     MAX_AREA_LENGTH,
     MAX_RENDERED_LENGTH,
@@ -240,17 +241,46 @@ def test_render_pdf_returns_a_pdf():
     assert render_pdf([_document(body='Hello')]).startswith(b'%PDF')
 
 
-def test_render_pdf_embeds_padauk_for_latin_and_burmese_text():
+def test_render_pdf_embeds_latin_and_myanmar_fonts():
     pdf = render_pdf([_document(header='# ¡Hola, señor!', body='**မင်္ဂလာပါ** _ok_')])
-    assert b'+Padauk' in pdf
-    assert b'+Padauk-Bold' in pdf
+    for font in [b'NunitoSans-Bold', b'NunitoSans-Italic', b'NotoSansMyanmar-Bold']:
+        assert b'+' + font in pdf
 
 
-def test_fonts_are_shaped():
+@pytest.mark.parametrize('markdown_text, expected', [
+    ('plain *it* **bo** ***bi***', [
+        ('NunitoSans', 'plain '), ('NunitoSans-Italic', 'it'), ('NunitoSans', ' '),
+        ('NunitoSans-Bold', 'bo'), ('NunitoSans', ' '), ('NunitoSans-BoldItalic', 'bi'),
+    ]),
+    ('ok မြန်မာ ok', [('NunitoSans', 'ok '), ('NotoSansMyanmar', 'မြန်မာ'), ('NunitoSans', ' ok')]),
+    ('*မြန်မာ*', [('NotoSansMyanmar', 'မြန်မာ')]),  # no italic Burmese
+    ('**မြန်မာ**', [('NotoSansMyanmar-Bold', 'မြန်မာ')]),
+    ('# မြန်မာ ok', [('NotoSansMyanmar-Bold', 'မြန်မာ'), ('NunitoSans-Bold', ' ok')]),
+    ('`မြန်မာ`', [('NotoSansMyanmar', 'မြန်မာ')]),
+    ('မြန်\u200bမာ', [('NotoSansMyanmar', 'မြန်\u200bမာ')]),
+])
+def test_paragraph_fonts(markdown_text, expected):
+    [paragraph] = _markdown_to_flowables(markdown_text)
+    assert [(frag.fontName, frag.text) for frag in paragraph.frags] == expected
+
+
+def test_table_header_myanmar_is_bold():
+    [table] = _markdown_to_flowables('| မြန်မာ |\n|---|\n| မြန်မာ |')
+    assert [row[0].frags[0].fontName for row in table._cellvalues] == [MYANMAR_BOLD_FONT, MYANMAR_FONT]
+
+
+@pytest.mark.parametrize('font', [FONT, 'NunitoSans-Bold', 'NunitoSans-Italic', 'NunitoSans-BoldItalic'])
+def test_latin_fonts_cover_spanish_and_haitian_creole(font):
+    _register_fonts()
+    glyphs = pdfmetrics.getFont(font).face.charToGlyph
+    assert [char for char in 'áéíóúüñÁÉÍÓÚÜÑ¿¡èòàÈÒÀ‘’“”–—€' if ord(char) not in glyphs] == []
+
+
+def test_myanmar_fonts_are_shaped():
     # ReportLab silently renders unshaped text if uharfbuzz cannot be imported
     _register_fonts()
-    assert pdfmetrics.getFont(FONT).isShaped
-    assert pdfmetrics.getFont(BOLD_FONT).isShaped
+    assert pdfmetrics.getFont(MYANMAR_FONT).isShaped
+    assert pdfmetrics.getFont(MYANMAR_BOLD_FONT).isShaped
 
 
 @pytest.mark.parametrize('area', [
