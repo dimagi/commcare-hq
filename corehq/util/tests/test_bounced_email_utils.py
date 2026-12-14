@@ -1,7 +1,23 @@
+from datetime import datetime, timedelta
+
 from django.test import TestCase, override_settings
 
-from corehq.util.bounced_email_utils import get_email_statuses
+from corehq.util.bounced_email_utils import (
+    BounceKind,
+    get_bounce_details,
+    get_email_statuses,
+)
+from corehq.util.models import (
+    BOUNCE_EVENT_THRESHOLD,
+    HOURS_UNTIL_TRANSIENT_BOUNCES_EXPIRE,
+    BouncedEmail,
+    BounceSubType,
+    ComplaintBounceMeta,
+    PermanentBounceMeta,
+    TransientBounceEmail,
+)
 
+EMAIL = 'bouncer@example.com'
 SYSTEM_EMAIL = 'system_email@example.com'
 
 
@@ -11,3 +27,130 @@ class TestGetEmailStatuses(TestCase):
         statuses = get_email_statuses(['someone@example.com', SYSTEM_EMAIL])
         assert statuses['someone@example.com']['whitelisted'] is False
         assert statuses[SYSTEM_EMAIL]['whitelisted'] is True
+
+
+class TestGetBounceDetails(TestCase):
+    def test_no_bounces(self):
+        details = get_bounce_details(EMAIL)
+        assert details.events == []
+        assert details.limit_count == 0
+        assert details.last_bounce_at is None
+        assert not details.is_over_limit
+
+    def test_only_expired_transient_bounces(self):
+        expired = datetime.utcnow() - timedelta(
+            hours=HOURS_UNTIL_TRANSIENT_BOUNCES_EXPIRE + 1
+        )
+        _create_transient(EMAIL, expired)
+
+        details = get_bounce_details(EMAIL)
+
+        assert details.events == []
+        assert details.transient_bounce_count == 0
+        assert details.last_bounce_at is None
+
+    def test_mixed_kinds_newest_first(self):
+        now = datetime.utcnow()
+        bounced = BouncedEmail.objects.create(email=EMAIL)
+        _create_permanent(
+            bounced,
+            now - timedelta(days=3),
+            BounceSubType.GENERAL,
+            reason='Recipient address rejected: Access denied',
+            destination=[EMAIL],
+        )
+        _create_permanent(
+            bounced, now - timedelta(days=1), BounceSubType.SUPPRESSED
+        )
+        ComplaintBounceMeta.objects.create(
+            bounced_email=bounced,
+            timestamp=now - timedelta(days=2),
+            feedback_type='abuse',
+            sub_type='OnAccountSuppressionList',
+            destination=[EMAIL],
+        )
+        _create_transient(EMAIL, now - timedelta(hours=1))
+        _create_transient(EMAIL, now - timedelta(days=5))  # expired
+
+        details = get_bounce_details(EMAIL)
+
+        assert [(e.kind, e.sub_type) for e in details.events] == [
+            (BounceKind.TRANSIENT, None),
+            (BounceKind.PERMANENT, BounceSubType.SUPPRESSED),
+            (BounceKind.COMPLAINT, 'OnAccountSuppressionList'),
+            (BounceKind.PERMANENT, BounceSubType.GENERAL),
+        ]
+        general = details.events[-1]
+        assert general.reason == 'Recipient address rejected: Access denied'
+        assert general.destination == [EMAIL]
+        complaint = details.events[2]
+        assert complaint.feedback_type == 'abuse'
+        assert details.general_bounce_count == 1
+        assert details.transient_bounce_count == 1
+        assert details.limit_count == 2
+        assert details.last_bounce_at == now - timedelta(hours=1)
+
+    def test_ignores_other_emails(self):
+        other = BouncedEmail.objects.create(email='other@example.com')
+        _create_permanent(other, datetime.utcnow(), BounceSubType.GENERAL)
+        _create_transient('other@example.com', datetime.utcnow())
+
+        assert get_bounce_details(EMAIL).events == []
+
+    def test_null_destination_becomes_empty_list(self):
+        bounced = BouncedEmail.objects.create(email=EMAIL)
+        _create_permanent(
+            bounced, datetime.utcnow(), BounceSubType.GENERAL, destination=None
+        )
+
+        assert get_bounce_details(EMAIL).events[0].destination == []
+
+    def test_threshold_matches_is_email_over_limits(self):
+        bounced = BouncedEmail.objects.create(email=EMAIL)
+        now = datetime.utcnow()
+        for _ in range(BOUNCE_EVENT_THRESHOLD - 1):
+            _create_permanent(bounced, now, BounceSubType.GENERAL)
+        _create_permanent(
+            bounced, now, BounceSubType.SUPPRESSED
+        )  # doesn't count toward limit
+        _create_transient(EMAIL, now)
+
+        details = get_bounce_details(EMAIL)
+        assert details.limit_count == BOUNCE_EVENT_THRESHOLD
+        assert (
+            details.is_over_limit
+            is BouncedEmail.is_email_over_limits(EMAIL)
+            is False
+        )
+
+        _create_transient(EMAIL, now)
+
+        details = get_bounce_details(EMAIL)
+        assert details.limit_count == BOUNCE_EVENT_THRESHOLD + 1
+        assert (
+            details.is_over_limit
+            is BouncedEmail.is_email_over_limits(EMAIL)
+            is True
+        )
+
+
+def _create_permanent(
+    bounced_email, timestamp, sub_type, reason=None, destination=()
+):
+    PermanentBounceMeta.objects.create(
+        bounced_email=bounced_email,
+        timestamp=timestamp,
+        sub_type=sub_type,
+        reason=reason,
+        destination=list(destination) if destination is not None else None,
+    )
+
+
+def _create_transient(email, timestamp, created=None):
+    bounce = TransientBounceEmail.objects.create(
+        email=email, timestamp=timestamp
+    )
+    # `created` is auto_now_add, and it's what decides whether a bounce is active
+    TransientBounceEmail.objects.filter(pk=bounce.pk).update(
+        created=created or timestamp
+    )
