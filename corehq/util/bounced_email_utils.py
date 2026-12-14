@@ -13,15 +13,25 @@ from corehq.util.models import (
 
 
 def _get_blocked_emails(emails):
-    return [email for email in emails if BLOCKED_EMAIL_DOMAIN_RECIPIENTS.enabled(email)]
+    return [
+        email
+        for email in emails
+        if BLOCKED_EMAIL_DOMAIN_RECIPIENTS.enabled(email)
+    ]
 
 
 def _get_badly_formatted_emails(emails):
-    return [email for email in emails if BouncedEmail.is_bad_email_format(email)]
+    return [
+        email for email in emails if BouncedEmail.is_bad_email_format(email)
+    ]
 
 
 def _get_bounced_emails(emails):
-    bounced_emails = set(BouncedEmail.objects.filter(email__in=emails).values_list('email', flat=True))
+    bounced_emails = set(
+        BouncedEmail.objects.filter(email__in=emails).values_list(
+            'email', flat=True
+        )
+    )
     transient_emails = set(
         TransientBounceEmail.get_active_query()
         .filter(
@@ -44,7 +54,10 @@ def _get_permanently_bounced_emails(bounced_emails):
     # by SNS metadata, meaning they definitely hard bounced
     permanent_bounces = set(
         PermanentBounceMeta.objects.filter(
-            sub_type__in=[BounceSubType.UNDETERMINED, BounceSubType.SUPPRESSED],
+            sub_type__in=[
+                BounceSubType.UNDETERMINED,
+                BounceSubType.SUPPRESSED,
+            ],
             bounced_email__email__in=bounced_emails,
         ).values_list('bounced_email__email', flat=True)
     )
@@ -54,9 +67,9 @@ def _get_permanently_bounced_emails(bounced_emails):
 def _get_complaint_bounced_emails(emails):
     # These are definite complaints against us
     return set(
-        ComplaintBounceMeta.objects.filter(bounced_email__email__in=emails).values_list(
-            'bounced_email__email', flat=True
-        )
+        ComplaintBounceMeta.objects.filter(
+            bounced_email__email__in=emails
+        ).values_list('bounced_email__email', flat=True)
     )
 
 
@@ -71,7 +84,11 @@ def _get_legacy_bounced_emails(emails):
 
 
 def _get_emails_over_limit(bounced_emails):
-    return [email for email in bounced_emails if BouncedEmail.is_email_over_limits(email)]
+    return [
+        email
+        for email in bounced_emails
+        if BouncedEmail.is_email_over_limits(email)
+    ]
 
 
 def get_email_statuses(emails):
@@ -80,7 +97,9 @@ def get_email_statuses(emails):
     blocked_emails = _get_blocked_emails(emails)
     badly_formatted_emails = _get_badly_formatted_emails(emails)
     bounced_emails = _get_bounced_emails(emails)
-    permanently_bounced_emails = _get_permanently_bounced_emails(bounced_emails)
+    permanently_bounced_emails = _get_permanently_bounced_emails(
+        bounced_emails
+    )
     complaint_bounced_emails = _get_complaint_bounced_emails(bounced_emails)
     legacy_bounced_emails = _get_legacy_bounced_emails(emails)
     emails_over_limit = _get_emails_over_limit(emails)
