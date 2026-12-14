@@ -164,6 +164,7 @@ var formViewModel = function (defaults, containerSelector, steps, initialStep, i
             self.projectName('');
         }
     });
+    self.onboardingConsent = ko.observable(defaults.onboarding_consent || false);
 
     // For User Persona Field
     self.hasPersonaFields = $(containerSelector).find("[name='persona']").length;
@@ -232,6 +233,7 @@ var formViewModel = function (defaults, containerSelector, steps, initialStep, i
             password: password,
             project_name: self.projectName(),
             eula_confirmed: self.eulaConfirmed(),
+            onboarding_consent: self.onboardingConsent(),
             phone_number: module.getPhoneNumberFn() || self.phoneNumber(),
             atypical_user: defaults.atypical_user,
         };
