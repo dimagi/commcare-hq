@@ -155,9 +155,9 @@
                      $button.text(error);
                  } else {
                      // Keeps the input value in the outer window in sync with newest token generated in
-@@ -224,12 +233,12 @@
-                         iframeInputValue = iframe.getElementsByTagName('input')[0].value;
-                         outerCSRFInput.val(iframeInputValue);
+@@ -226,12 +235,12 @@
+                         // Forms render their own token with {% csrf_token %}, which takes precedence over the header
+                         $("input[name=csrfmiddlewaretoken]").val(iframeInputValue);
                      } catch {
 -                        $button.removeClass("btn-default").addClass("btn-danger");
 +                        $button.removeClass("btn-default").addClass("btn-outline-danger");
@@ -170,7 +170,7 @@
                      $button.text(gettext("Done"));
                      _.delay(pollToShowModal, getDelayAndWarnIfNeeded(data.session_expiry));
                  }
-@@ -256,7 +265,7 @@
+@@ -258,7 +267,7 @@
          });
      };
  
@@ -179,7 +179,7 @@
      $warningModal.find(".modal-footer .dismiss-button").click(function (e) {
          extendSession($(e.currentTarget));
      });
-@@ -306,7 +315,7 @@
+@@ -308,7 +317,7 @@
          if (message.isLoggedIn) {
              log("session successfully extended via Single Sign On in external tab");
              hideWarningModal();
