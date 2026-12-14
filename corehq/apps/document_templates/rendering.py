@@ -21,6 +21,7 @@ of an image. Rendering takes three steps:
 The layout lives in a single function (:func:`_us_letter`) so that another
 can be added next to it.
 """
+import functools
 import html
 import re
 from io import BytesIO
@@ -80,9 +81,15 @@ _FONTS_DIR = Path(__file__).parent / 'fonts'
 FONT = 'Padauk'
 FONT_SIZE = 12
 BOLD_FONT = 'Padauk-Bold'
-pdfmetrics.registerFont(TTFont(FONT, _FONTS_DIR / 'Padauk-Regular.ttf', shaped=True))
-pdfmetrics.registerFont(TTFont(BOLD_FONT, _FONTS_DIR / 'Padauk-Bold.ttf', shaped=True))
-pdfmetrics.registerFontFamily(FONT, normal=FONT, bold=BOLD_FONT, italic=FONT, boldItalic=BOLD_FONT)
+
+
+@functools.cache
+def _register_fonts():
+    # Lazily, to keep it out of Django startup
+    pdfmetrics.registerFont(TTFont(FONT, _FONTS_DIR / 'Padauk-Regular.ttf', shaped=True))
+    pdfmetrics.registerFont(TTFont(BOLD_FONT, _FONTS_DIR / 'Padauk-Bold.ttf', shaped=True))
+    pdfmetrics.registerFontFamily(FONT, normal=FONT, bold=BOLD_FONT, italic=FONT, boldItalic=BOLD_FONT)
+
 
 _sheet = getSampleStyleSheet()
 BODY = ParagraphStyle('BodyText', parent=_sheet['BodyText'], fontName=FONT, fontSize=FONT_SIZE,
@@ -411,6 +418,7 @@ def _area_flowables(document, area, height):
 
 def _markdown_to_flowables(text):
     """:returns: reportlab flowables for markdown ``text``, with a page break for each ``[[page break]]``"""
+    _register_fonts()
     flowables = []
     for n, chunk in enumerate(PAGE_BREAK_RE.split(text)):
         if n:

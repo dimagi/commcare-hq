@@ -14,6 +14,7 @@ from corehq.apps.document_templates.rendering import (
     MarkdownContent,
     get_area_definitions,
     _markdown_to_flowables,
+    _register_fonts,
     _markdown_to_html,
     _parse_variable_names,
     get_area_names,
@@ -247,6 +248,7 @@ def test_render_pdf_embeds_padauk_for_latin_and_burmese_text():
 
 def test_fonts_are_shaped():
     # ReportLab silently renders unshaped text if uharfbuzz cannot be imported
+    _register_fonts()
     assert pdfmetrics.getFont(FONT).isShaped
     assert pdfmetrics.getFont(BOLD_FONT).isShaped
 
