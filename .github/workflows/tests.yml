@@ -40,12 +40,33 @@ jobs:
       # only, so collect coverage on scheduled and manual runs, not PRs.
       COVERAGE: ${{ github.event_name != 'pull_request' && 'yes' || 'no' }}
     steps:
-    # Audit-only: records egress from the runner, never fails the build.
-    # Tighten to egress-policy: block once audit logs confirm the endpoint list.
+    # Only listed endpoints are reachable. Before allowlisting a blocked call,
+    # check the run's StepSecurity insights page for what made it.
     - name: Harden runner
       uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a  # v2.22.4
       with:
-        egress-policy: audit
+        egress-policy: block
+        # github.com, *.githubapp.com: implicit, but only if harden-runner's
+        #   fetch of GitHub's domain list succeeds
+        # raw.githubusercontent.com: uv's GitHub-hosted wheel; Kafka's wait-for-it.sh
+        # the r2.cloudflarestorage.com host: Docker Hub's blob storage
+        # storage.googleapis.com, the sentry.io host: Codecov CLI (scheduled runs)
+        # stripe, geolite.info, infobip: tests that call real services
+        # google.com, dimagi.com: tests that resolve real hostnames
+        # other Google hosts: Chrome background traffic during JS tests
+        # api.snapcraft.io: snapd on the runner image
+        allowed-endpoints: >-
+          github.com:443 *.githubapp.com:443 raw.githubusercontent.com:443
+          registry-1.docker.io:443 auth.docker.io:443 production.cloudfront.docker.com:443 docker-registry-production.d24a988e385e0074d717b6bdaea58f0d.r2.cloudflarestorage.com:443
+          docker.elastic.co:443 docker-auth.elastic.co:443 artifacts.elastic.co:443
+          codeload.github.com:443 registry.yarnpkg.com:443 registry.npmjs.org:443
+          files.pythonhosted.org:443
+          app.datadoghq.com:443 api.datadoghq.com:443
+          cli.codecov.io:443 ingest.codecov.io:443 storage.googleapis.com:443 o26192.ingest.us.sentry.io:443
+          api.stripe.com:443 geolite.info:443 none.api.infobip.com:443
+          google.com:443 dimagi.com:443 www.dimagi.com:443
+          www.google.com:443 accounts.google.com:443 www.gstatic.com:443 content-autofill.googleapis.com:443 update.googleapis.com:443 update.googleapis.com:80 clients2.google.com:80 edgedl.me.gvt1.com:80
+          api.snapcraft.io:443
 
     - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
 
