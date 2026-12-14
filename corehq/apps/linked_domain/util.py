@@ -24,7 +24,7 @@ def can_user_access_linked_domains(user, domain):
         return False
 
     privs_with_linked_domain_access = [RELEASE_MANAGEMENT, LITE_RELEASE_MANAGEMENT]
-    return user_has_access(user, domain) and \
+    return has_linked_domains_permission(user, domain) and \
         any(domain_has_privilege(domain, priv) for priv in privs_with_linked_domain_access)
 
 
@@ -173,7 +173,7 @@ def is_domain_available_to_link(upstream_domain_name, candidate_name, user):
 
     return (
         can_domain_access_linked_domains(candidate_name)
-        and user_has_access_in_all_domains(user, [upstream_domain_name, candidate_name])
+        and has_linked_domains_permission_in_all_domains(user, [upstream_domain_name, candidate_name])
     )
 
 
@@ -197,7 +197,7 @@ def is_available_upstream_domain(potential_upstream_domain, downstream_domain, u
         # needs to be an active upstream domain
         return False
 
-    return user_has_access_in_all_domains(user, [downstream_domain, potential_upstream_domain])
+    return has_linked_domains_permission_in_all_domains(user, [downstream_domain, potential_upstream_domain])
 
 
 def is_domain_in_active_link(domain_name):
@@ -208,12 +208,12 @@ def is_domain_in_active_link(domain_name):
     return is_active_downstream_domain(domain_name) or is_active_upstream_domain(domain_name)
 
 
-def user_has_access(user, domain):
+def has_linked_domains_permission(user, domain):
     return user.is_domain_admin(domain) or user.has_permission(domain, 'access_release_management')
 
 
-def user_has_access_in_all_domains(user, domains):
-    return all([user_has_access(user, domain) for domain in domains])
+def has_linked_domains_permission_in_all_domains(user, domains):
+    return all([has_linked_domains_permission(user, domain) for domain in domains])
 
 
 def is_keyword_linkable(keyword):

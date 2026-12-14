@@ -1,4 +1,5 @@
 import json
+from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
@@ -10,10 +11,14 @@ from corehq.apps.api.odata.tests.utils import (
 from corehq.apps.api.resources.v0_5 import ODataCaseResource, ODataFormResource
 from corehq.apps.export.models import (
     CaseExportInstance,
+    ExportColumn,
+    ExportItem,
     FormExportInstance,
+    PathNode,
     TableConfiguration,
 )
 from corehq.apps.es.cases import case_adapter
+from corehq.apps.es.exceptions import ESSearchRejected
 from corehq.apps.es.forms import form_adapter
 from corehq.apps.es.tests.utils import es_test
 from corehq.apps.es.users import user_adapter
@@ -83,6 +88,40 @@ class TestODataCaseFeed(TestCase, CaseOdataTestMixin):
                 'value': []
             }
         )
+
+    def test_row_and_column_counts_recorded_on_request(self):
+        export_config = CaseExportInstance(
+            _id='config_id',
+            tables=[TableConfiguration(
+                selected=True,
+                columns=[
+                    ExportColumn(label='name', selected=True,
+                                 item=ExportItem(path=[PathNode(name='name')])),
+                    ExportColumn(label='closed', selected=True,
+                                 item=ExportItem(path=[PathNode(name='closed')])),
+                ],
+            )],
+            case_type='my_case_type',
+            domain=self.domain.name,
+        )
+        export_config.save()
+        self.addCleanup(export_config.delete)
+        case_adapter.index({
+            '_id': 'case-1',
+            'doc_type': 'CommCareCase',
+            'domain': self.domain.name,
+            'type': 'my_case_type',
+            'name': 'Case One',
+            'closed': False,
+        }, refresh=True)
+        self.addCleanup(case_adapter.delete, 'case-1', refresh=True)
+
+        response = self._execute_query(self._get_correct_credentials())
+
+        assert response.status_code == 200, response.content
+        assert len(json.loads(response.content)['value']) == 1
+        assert response.wsgi_request.odata_row_count == 1
+        assert response.wsgi_request.odata_column_count == 2
 
     @property
     def view_url(self):
@@ -168,6 +207,25 @@ class TestODataFormFeed(TestCase, FormOdataTestMixin):
                 'value': []
             }
         )
+
+    def test_search_rejected_returns_retryable_503(self):
+        export_config = FormExportInstance(
+            _id='config_id',
+            tables=[TableConfiguration(columns=[])],
+            domain=self.domain.name,
+            xmlns='my_xmlns',
+        )
+        export_config.save()
+        self.addCleanup(export_config.delete)
+
+        rejected = ESSearchRejected('_shards: {}')
+        with patch.object(form_adapter, 'search', side_effect=rejected):
+            with patch('corehq.apps.api.resources.v0_5.notify_exception') as notify_exception:
+                response = self._execute_query(self._get_correct_credentials())
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response['Retry-After'], '30')
+        notify_exception.assert_called_once()
 
     @property
     def view_url(self):

@@ -17,7 +17,7 @@ from django.http import (
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.translation import gettext as _
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 from django_prbac.utils import has_privilege
 from memoized import memoized
 
@@ -82,7 +82,6 @@ from corehq.apps.cloudcare.views import FormplayerMain
 from corehq.apps.dashboard.views import DomainDashboardView
 from corehq.apps.domain.decorators import (
     api_auth,
-    login_and_domain_required,
     track_domain_request,
 )
 from corehq.apps.domain.models import all_app_manager_add_ons_enabled
@@ -93,12 +92,14 @@ from corehq.apps.hqwebapp.templatetags.hq_shared_tags import toggle_enabled
 from corehq.apps.hqwebapp.utils import get_bulk_upload_form
 from corehq.apps.linked_domain.applications import create_linked_app
 from corehq.apps.linked_domain.exceptions import RemoteRequestError
+from corehq.apps.linked_domain.util import has_linked_domains_permission_in_all_domains
 from corehq.apps.translations.models import Translation
 from corehq.apps.users.dbaccessors import get_practice_mode_mobile_workers
 from corehq.elastic import ESError
 from corehq.tabs.tabclasses import ApplicationsTab
 from corehq.util.dates import iso_string_to_datetime
 from corehq.util.timezones.utils import get_timezone_for_user
+from corehq.util.view_utils import get_safe_redirect_url
 from corehq.util.view_utils import reverse as reverse_util
 
 
@@ -439,18 +440,19 @@ def copy_app(request, domain):
         else:
             return _copy_app_helper(request, data['build_id'] or app_id, to_domain, data['name'])
 
-    # having login_and_domain_required validates that the user
-    # has access to the domain we're copying the app to
-    return login_and_domain_required(_inner)(request, form.cleaned_data['domain'], form.cleaned_data)
+    return require_can_edit_apps(_inner)(request, form.cleaned_data['domain'], form.cleaned_data)
 
 
 def _create_linked_app(request, app_id, build_id, from_domain, to_domain, link_app_name):
     # Linked apps can only be created from released versions
     error = None
+    couch_user = request.couch_user
     if from_domain == to_domain:
         error = _("You cannot create a linked app in the same project space as the upstream app.")
+    elif not has_linked_domains_permission_in_all_domains(couch_user, [from_domain, to_domain]):
+        error = _("You do not have adequate permissions in both project spaces to create a link.")
     elif build_id:
-        from_app = Application.get(build_id)
+        from_app = get_app(from_domain, build_id)
         if not from_app.is_released:
             error = _("Make sure the version you are copying from is released.")
     else:
@@ -465,7 +467,7 @@ def _create_linked_app(request, app_id, build_id, from_domain, to_domain, link_a
 
     linked_app = create_linked_app(from_domain, from_app.origin_id, to_domain, link_app_name)
     try:
-        update_linked_app(linked_app, from_app, request.couch_user.get_id)
+        update_linked_app(linked_app, from_app, couch_user.get_id)
     except AppLinkError as e:
         linked_app.delete()
         messages.error(request, str(e))
@@ -485,6 +487,7 @@ def _copy_app_helper(request, from_app_id, to_domain, to_app_name):
     return back_to_main(request, app_copy.domain, app_id=app_copy._id)
 
 
+@require_POST
 @require_can_edit_apps
 def app_from_template(request, domain, slug):
     clear_app_cache(request, domain)
@@ -904,10 +907,11 @@ def move_child_modules_after_parents(request, domain, app_id):
     app = get_app(domain, app_id)
     app.move_child_modules_after_parents()
     app.save()
-    return HttpResponseRedirect(request.META['HTTP_REFERER'])
+    default_url = reverse('view_app', args=[domain, app_id])
+    return HttpResponseRedirect(get_safe_redirect_url(request, request.META.get('HTTP_REFERER'), default_url))
 
 
-@require_GET
+@no_conflict_require_POST
 @require_can_edit_apps
 def drop_usercase(request, domain, app_id):
     app = get_app(domain, app_id)

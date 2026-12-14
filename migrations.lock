@@ -146,6 +146,7 @@ accounting
  0124_scheduled_prepayment_invoice
  0125_ai_app_translation_priv
  0126_domainwebuserhistory
+ 0127_remove_billingaccount_bill_web_user
 admin
  0001_initial
  0002_logentry_remove_auto_add
@@ -369,6 +370,8 @@ data_analytics
  0014_domainmetrics_users_with_web_apps_submission_in_last_30_days_and_more
  0015_domainmetrics_public_webform_submissions_and_more
  0016_domainmetrics_questions_locked
+ 0017_domainmetrics_chatbot_usage
+ 0018_domainmetrics_ai_translation_usage
 data_cleaning
  0001_initial
  0002_update_fields_and_ordering
@@ -471,6 +474,7 @@ document_templates
  0001_initial
  0002_template_deleted
  0003_rename_variables_to_areas
+ 0004_template_is_linked
 domain
  0001_initial
  0002_auto_20171020_1428
@@ -497,6 +501,7 @@ domain
  0023_domainauditrecordentry_cp_n_questions_locked
  0024_chatbotdomainsettings
  0025_stop_declaring_cp_n_questions_locked
+ 0026_chatbotdomainusage
 domain_migration_flags
  0001_initial
  0002_migrate_data_from_tzmigration
@@ -733,6 +738,7 @@ hqwebapp
  0009_truncate_authtoken_table
  0010_maintenancealert_scheduling
  0011_add_new_columns_and_rename_model
+ 0012_chatbotquotapressure
 integration
  0001_initial
  0002_dialersettings
@@ -785,6 +791,7 @@ linked_domain
  0024_alter_domainlinkhistory_model
  0025_alter_domainlinkhistory_model_choices
  0026_domainlinkhistory_case_search_endpoint
+ 0027_domainlinkhistory_document_template
 locations
  0001_initial
  0002_auto_20160420_2105

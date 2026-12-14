@@ -1,4 +1,5 @@
 from django import forms
+from django.http import Http404
 from django.urls import reverse
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
@@ -14,7 +15,8 @@ from corehq.apps.domain.models import Domain
 from corehq.apps.linked_domain.models import DomainLink
 
 from .const import LATEST_APK_VALUE, LATEST_APP_VALUE
-from .dbaccessors import get_all_built_app_ids_and_versions
+from .dbaccessors import get_all_built_app_ids_and_versions, get_app
+from .exceptions import AppInDifferentDomainException
 from .util import get_commcare_builds
 from ..hqwebapp.widgets import BootstrapCheckboxInput
 from ..linked_domain.util import can_domain_access_linked_domains
@@ -54,6 +56,7 @@ class CopyApplicationForm(forms.Form):
         super(CopyApplicationForm, self).__init__(*args, **kwargs)
         fields = ['domain', 'name', 'build_id']
         self.from_domain = from_domain
+        self.app = app
         if app:
             self.fields['name'].initial = app.name
         if can_domain_access_linked_domains(self.from_domain) and not is_linked_app(app):
@@ -91,6 +94,19 @@ class CopyApplicationForm(forms.Form):
         if domain_obj is None:
             raise forms.ValidationError("A valid project space is required.")
         return domain
+
+    def clean_build_id(self):
+        build_id = self.cleaned_data['build_id']
+        if build_id and not self._is_build_of_app(build_id):
+            raise forms.ValidationError(_("Select a version of this application."))
+        return build_id
+
+    def _is_build_of_app(self, build_id):
+        try:
+            build = get_app(self.from_domain, build_id)
+        except (Http404, AppInDifferentDomainException):
+            return False
+        return build.copy_of == self.app.get_id
 
     def clean(self):
         domain = self.cleaned_data.get('domain')

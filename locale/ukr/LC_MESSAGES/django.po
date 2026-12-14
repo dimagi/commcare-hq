@@ -1500,7 +1500,6 @@ msgstr ""
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
 #: corehq/apps/document_templates/templates/document_templates/template_list.html
 #: corehq/apps/domain/forms.py
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
 #: corehq/apps/domain/templates/domain/confirm_billing_info.html
 #: corehq/apps/domain/templates/domain/partials/bootstrap3/auto_renew_modal.html
 #: corehq/apps/domain/templates/domain/partials/bootstrap3/new_stripe_card_template.html
@@ -3413,7 +3412,7 @@ msgstr ""
 msgid ""
 "\n"
 "      Our records indicate that you have not added an autopay card to your\n"
-"      account. Providing an autopay method is a requirement for all monthly\n"
+"      account. Providing an autopay method is a requirement for all\n"
 "      subscriptions. If an autopay card is not added by\n"
 "      %(overdue_invoice_limit_days)s days beyond %(date_due)s and the\n"
 "      Billing Statement remains unpaid, we will automatically pause your\n"
@@ -3421,11 +3420,11 @@ msgid ""
 "    "
 msgstr ""
 "\n"
-"      Наші записи свідчать, що ви не додали картку автосплати до свого\n"
-"      акаунту. Надання методу автосплати є обов’язковим для всіх щомісячних\n"
-"      підписок. Якщо картка автосплати не буде додана протягом\n"
-"      %(overdue_invoice_limit_days)s днів після %(date_due)s і виписка по оплаті залишиться несплаченою, ми автоматично призупинимо вашу\n"
-"      підписку.\n"
+"      Згідно з нашими даними, ви не додали до свого облікового запису картку для автоматичної оплати.\n"
+"      Наявність способу автоматичної оплати є обов’язковою умовою для всіх\n"
+"      підписок. Якщо картку для автоматичної оплати не буде додано протягом\n"
+"      %(overdue_invoice_limit_days)s днів після %(date_due)s, а рахунок-фактура\n"
+"      залишиться неоплаченим, ми автоматично призупинимо вашу підписку.\n"
 "    "
 
 #: corehq/apps/accounting/templates/accounting/email/invoice_reminder.html
@@ -3475,17 +3474,16 @@ msgstr "Ви також можете оплатити цей рахунок ра
 msgid ""
 "\n"
 "      To pay by credit card, please go to your\n"
-"      <a href=\"%(statements_url)s\">Billing Statements</a> page, click on\n"
-"      the green \"Make Payment\" button in front of your unpaid invoice(s),\n"
-"      and fill in the amount you want to pay as well as your credit card\n"
-"      details.\n"
+"      <a href=\"%(statements_url)s\">Billing Statements</a> page, click on the\n"
+"      green \"Make Payment\" button in front of your unpaid invoice(s), and fill\n"
+"      in the amount you want to pay as well as your credit card details.\n"
 "    "
 msgstr ""
 "\n"
-"      Щоб сплатити кредитною карткою, перейдіть на сторінку\n"
-"      <a href=\"%(statements_url)s\">Рахунків</a>, натисніть зелену кнопку\n"
-"      \"Оплатити\" навпроти неоплаченого рахунку(ів),\n"
-"      і введіть суму, яку бажаєте сплатити, а також дані вашої кредитної картки.\n"
+"      Щоб оплатити кредитною карткою, перейдіть на сторінку\n"
+"      <a href=\"%(statements_url)s\">рахунків-фактур</a>, натисніть зелену кнопку\n"
+"      «Оплатити» навпроти неоплаченого рахунку або рахунків і вкажіть суму до\n"
+"      сплати та дані кредитної картки.\n"
 "    "
 
 #: corehq/apps/accounting/templates/accounting/email/invoice_reminder.html
@@ -3493,17 +3491,17 @@ msgstr ""
 msgid ""
 "\n"
 "        To pay by wire, find Dimagi's bank account details on your invoice.\n"
-"        Please include the invoice number in your wire payment and make sure\n"
-"        to send an email to %(accounts_email)s after you have made the\n"
-"        payment, mentioning the date of the payment, the amount, the invoice\n"
-"        number, and the project space.\n"
+"        Please include the invoice number in your wire payment and make sure to\n"
+"        send an email to %(accounts_email)s after you have made the payment,\n"
+"        mentioning the date of the payment, the amount, the invoice number, and\n"
+"        the project space.\n"
 "      "
 msgstr ""
 "\n"
-"        Щоб сплатити банківським переказом, знайдіть банківські реквізити Dimagi у вашому рахунку.\n"
-"        Будь ласка, вкажіть номер рахунку у платіжних деталях та обов'язково\n"
-"        надішліть листа на %(accounts_email)s після здійснення оплати,\n"
-"        зазначивши дату платежу, суму, номер рахунку та простір проєкту.\n"
+"        Щоб оплатити банківським переказом, знайдіть банківські реквізити Dimagi у своєму рахунку-фактурі.\n"
+"        Укажіть номер рахунку-фактури в призначенні платежу та обов’язково\n"
+"        надішліть листа на адресу %(accounts_email)s після здійснення оплати,\n"
+"        зазначивши дату й суму платежу, номер рахунку-фактури та простір проєкту.\n"
 "      "
 
 #: corehq/apps/accounting/templates/accounting/email/invoice_reminder.html
@@ -3557,13 +3555,17 @@ msgstr ""
 msgid ""
 "\n"
 "  Our records indicate that you have not added an autopay card to your\n"
-"  account. Providing an autopay method is a requirement for all monthly\n"
+"  account. Providing an autopay method is a requirement for all\n"
 "  subscriptions. If an autopay card is not added by\n"
 "  %(overdue_invoice_limit_days)s days beyond %(date_due)s and the Billing\n"
 "  Statement remains unpaid, we will automatically pause your subscription.\n"
 msgstr ""
 "\n"
-"  Наші записи свідчать, що ви не додали картку автосплати до свого акаунту. Надання методу автосплати є обов’язковим для всіх щомісячних підписок. Якщо картка автосплати не буде додана протягом %(overdue_invoice_limit_days)s днів після %(date_due)s і виписка по оплаті залишиться несплаченою, ми автоматично призупинимо вашу підписку.\n"
+"  Згідно з нашими даними, ви не додали до свого облікового запису картку для автоматичної оплати.\n"
+"  Наявність способу автоматичної оплати є обов’язковою умовою для всіх\n"
+"  підписок. Якщо картку для автоматичної оплати не буде додано протягом\n"
+"  %(overdue_invoice_limit_days)s днів після %(date_due)s, а рахунок-фактура\n"
+"  залишиться неоплаченим, ми автоматично призупинимо вашу підписку.\n"
 
 #: corehq/apps/accounting/templates/accounting/email/invoice_reminder.txt
 #, python-format
@@ -4625,8 +4627,10 @@ msgstr ""
 #: corehq/apps/accounting/templates/accounting/partials/confirm_plan_summary.html
 msgid ""
 "\n"
-"        In case you incur any on-demand fees for excess users or SMS, you\n"
-"        will receive invoices for these charges on a monthly basis. See\n"
+"        In case you incur any on-demand fees for excess users or SMS, you will\n"
+"        receive invoices for these charges on a monthly basis. A credit card\n"
+"        must be added to the account for automatic payment of these invoices.\n"
+"        See\n"
 "        <a\n"
 "          href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Pay-Annually-Subscription\"\n"
 "          >here</a\n"
@@ -4635,13 +4639,14 @@ msgid ""
 "      "
 msgstr ""
 "\n"
-"        У разі виникнення додаткових платежів за понаднормових користувачів або SMS,\n"
-"        ви отримуватимете рахунки за ці послуги щомісяця. Дивіться\n"
+"        Якщо у вас виникнуть додаткові витрати за користувачів понад ліміт або SMS за запитом,\n"
+"        щомісяця ви отримуватимете рахунки-фактури за ці послуги. Для автоматичної\n"
+"        оплати цих рахунків до облікового запису потрібно додати кредитну картку.\n"
+"        Докладніше про оплату, скасування та відшкодування дивіться\n"
 "        <a\n"
 "          href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Pay-Annually-Subscription\"\n"
 "          >тут</a\n"
-"        >\n"
-"        для отримання додаткової інформації щодо оплати, скасування та повернення коштів.\n"
+"        >.\n"
 "      "
 
 #: corehq/apps/accounting/templates/accounting/partials/confirm_plan_summary.html
@@ -5309,12 +5314,6 @@ msgstr ""
 
 #: corehq/apps/analytics/templates/analytics/forms/bootstrap3/hubspot_cta_form.html
 #: corehq/apps/analytics/templates/analytics/forms/bootstrap5/hubspot_cta_form.html
-#| msgid ""
-#| "\n"
-#| "      By clicking Submit Request, you agree to Dimagi's\n"
-#| "      <a href=\"http://www.dimagi.com/terms/latest/tos/\" target=\"_blank\">Terms of Service</a> and\n"
-#| "      <a href=\"http://www.dimagi.com/terms/latest/privacy/\" target=\"_blank\">Privacy Policy</a>.\n"
-#| "    "
 msgid ""
 "By clicking Submit Request, I agree to Dimagi's <a "
 "href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\">Terms of"
@@ -5707,7 +5706,6 @@ msgid "Please log in to the app to check for an update."
 msgstr "Будь ласка, увійдіть у додаток, щоб перевірити наявність оновлення."
 
 #: corehq/apps/app_manager/exceptions.py
-#| msgid "Remote apps are not supported"
 msgid "RemoteApps are no longer supported"
 msgstr "RemoteApps більше не підтримуються"
 
@@ -5926,6 +5924,11 @@ msgstr "Скопіювати додаток"
 #: corehq/apps/data_interfaces/interfaces.py
 msgid "Copy"
 msgstr "Скопіювати"
+
+#: corehq/apps/app_manager/forms.py
+#| msgid "Delete this application"
+msgid "Select a version of this application."
+msgstr "Виберіть версію цієї програми."
 
 #: corehq/apps/app_manager/forms.py
 msgid "Prompt Updates to App"
@@ -6812,7 +6815,6 @@ msgstr "Увімкнути налаштування відображення м�
 
 #: corehq/apps/app_manager/static_strings.py
 #: corehq/apps/domain/templates/domain/admin/feature_previews.html
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
 #: corehq/apps/enterprise/templates/enterprise/partials/enterprise_permissions_table.html
 #: corehq/apps/export/templates/export/partials/table.html
 #: corehq/apps/hqadmin/forms.py
@@ -14512,6 +14514,13 @@ msgstr ""
 "Ви не можете створити пов'язаний додаток у тому ж просторі проекту, що й "
 "вихідний додаток."
 
+#: corehq/apps/app_manager/views/apps.py corehq/apps/linked_domain/views.py
+msgid ""
+"You do not have adequate permissions in both project spaces to create a "
+"link."
+msgstr ""
+"У вас недостатньо прав у обох просторах проєкту для створення зв’язку."
+
 #: corehq/apps/app_manager/views/apps.py
 msgid "Make sure the version you are copying from is released."
 msgstr "Переконайтеся, що версія, з якої ви копіюєте, опублікована."
@@ -17229,6 +17238,10 @@ msgstr "Немає останніх запитів"
 msgid "Clear"
 msgstr "Очистити"
 
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
+msgid "Generation Failed"
+msgstr "Не вдалося створити"
+
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_geo.html
 msgid "Clear map"
 msgstr "Очистити карту"
@@ -18224,8 +18237,8 @@ msgstr ""
 msgid "Manage the Organization Hierarchy"
 msgstr "Керування ієрархією організації"
 
-#: corehq/apps/dashboard/views.py corehq/apps/email/views.py
-#: corehq/apps/sms/views.py
+#: corehq/apps/dashboard/views.py corehq/apps/document_templates/views.py
+#: corehq/apps/email/views.py corehq/apps/sms/views.py
 #: corehq/apps/users/templates/users/roles_and_permissions.html
 #: corehq/reports.py corehq/tabs/tabclasses.py
 msgid "Messaging"
@@ -21422,6 +21435,30 @@ msgstr "Правило {name} було оновлено і поставлено 
 msgid "Rule {name} was not updated, since nothing changed"
 msgstr "Правило {name} не було оновлено, оскільки нічого не змінилося"
 
+#: corehq/apps/document_templates/case_documents.py
+msgid "No cases given"
+msgstr "Не вказано жодної справи"
+
+#: corehq/apps/document_templates/case_documents.py
+#, python-brace-format
+msgid "At most {max} cases can be rendered at once"
+msgstr "Одночасно можна відобразити не більше ніж {max} справ"
+
+#: corehq/apps/document_templates/case_documents.py
+#, python-brace-format
+msgid "Case {case_id}: {error}"
+msgstr "Справа {case_id}: {error}"
+
+#: corehq/apps/document_templates/case_documents.py
+#, python-brace-format
+msgid "Cases not found: {ids}"
+msgstr "Справи не знайдено: {ids}"
+
+#: corehq/apps/document_templates/case_documents.py
+#, python-brace-format
+msgid "Cases without a known \"{property}\": {ids}"
+msgstr "Справи без відомої властивості «{property}»: {ids}"
+
 #: corehq/apps/document_templates/templates/document_templates/partials/preview_modal_body.html
 msgid "The template does not use any variables."
 msgstr "У шаблоні не використовуються змінні."
@@ -21473,6 +21510,10 @@ msgstr "Новий шаблон"
 #: corehq/apps/document_templates/views.py
 msgid "Edit Document Template"
 msgstr "Редагувати шаблон документа"
+
+#: corehq/apps/document_templates/views.py
+msgid "Unable to render document."
+msgstr "Не вдалося відобразити документ."
 
 #: corehq/apps/domain/calculations.py corehq/apps/users/views/mobile/users.py
 msgid "yes"
@@ -22909,136 +22950,6 @@ msgstr "Ключове слово SMS"
 msgid "Action Type"
 msgstr "Тип дії"
 
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid "CommCare Companion (Beta)"
-msgstr "CommCare Companion (Бета)"
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"              This feature is made available as a <strong>Beta Service</strong> under\n"
-"              <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
-"                >Dimagi's Terms of Service</a\n"
-"              >\n"
-"              and\n"
-"              <a href=\"https://dimagi.com/terms/latest/ba\" target=\"_blank\"\n"
-"                >Business Agreement</a\n"
-"              >.\n"
-"            "
-msgstr ""
-"\n"
-"              Ця функція доступна як <strong>бета-сервіс</strong> відповідно до\n"
-"              <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
-"                >Умов надання послуг Dimagi</a\n"
-"              >\n"
-"              та\n"
-"              <a href=\"https://dimagi.com/terms/latest/ba\" target=\"_blank\"\n"
-"                >Бізнес-угоди</a\n"
-"              >.\n"
-"            "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"              <strong>Beta Services</strong> are services or features that may not be\n"
-"              supported, fully reliable, or subject to service level\n"
-"              commitments.\n"
-"            "
-msgstr ""
-"\n"
-"              <strong>Бета-сервіси</strong> — це сервіси або функції, які можуть бути не\n"
-"              підтримані, не повністю надійні або не підпадають під гарантії рівня\n"
-"              обслуговування.\n"
-"            "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"              <strong>As per Dimagi's Business Agreement</strong>, despite anything to the\n"
-"              contrary in this Agreement: (a) Customer may choose to use Beta\n"
-"              Services in its sole discretion; (b) Beta Services may not be\n"
-"              supported by Dimagi and may be changed at any time without notice;\n"
-"              (c) Beta Services may not be as reliable or available as the\n"
-"              Services; (d) Beta Services have not been subjected to the same\n"
-"              security measures and auditing to which the Services have been\n"
-"              subjected; and (e) DIMAGI WILL HAVE NO LIABILITY ARISING OUT OF OR\n"
-"              IN CONNECTION WITH CUSTOMER'S USE OF BETA SERVICES – ANY SUCH USE\n"
-"              WILL BE AT CUSTOMER'S OWN RISK.\n"
-"            "
-msgstr ""
-"\n"
-"              <strong>Відповідно до Бізнес-угоди Dimagi</strong>, незалежно від будь-яких\n"
-"              положень цієї Угоди: (a) Клієнт може на власний розсуд використовувати\n"
-"              бета-сервіси; (b) Dimagi може не підтримувати бета-сервіси і може змінювати їх у будь-який час без попередження; (c) бета-сервіси можуть бути менш надійними або доступними, ніж основні сервіси; (d) бета-сервіси не проходили такі ж заходи безпеки та аудит, як основні сервіси; та (e) DIMAGI НЕ НЕСЕ ВІДПОВІДАЛЬНОСТІ, ЩО ВИНИКАЄ З АБО У ЗВ'ЯЗКУ З ВИКОРИСТАННЯМ КЛІЄНТОМ БЕТА-СЕРВІСІВ – ТАКЕ ВИКОРИСТАННЯ ВІДБУВАЄТЬСЯ НА ВЛАСНИЙ РИЗИК КЛІЄНТА.\n"
-"            "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid "Please note:"
-msgstr "Зверніть увагу:"
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"                This feature has <strong>not been technically audited</strong> and may not\n"
-"                perform consistently.\n"
-"              "
-msgstr ""
-"\n"
-"                Ця функція <strong>не проходила технічного аудиту</strong> і може працювати нестабільно.\n"
-"              "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"                You should\n"
-"                <strong\n"
-"                  >not upload or enter any personally identifiable information\n"
-"                  (PII) or protected health information (PHI)</strong\n"
-"                >\n"
-"                into the chatbot. If you choose to do so, you do so\n"
-"                <strong>at your own risk.</strong>\n"
-"              "
-msgstr ""
-"\n"
-"                Ви не повинні\n"
-"                <strong\n"
-"                  >завантажувати або вводити будь-яку персональну інформацію\n"
-"                  (PII) або захищену медичну інформацію (PHI)</strong\n"
-"                >\n"
-"                у чат-бот. Якщо ви вирішите це зробити, ви робите це\n"
-"                <strong>на власний ризик.</strong>\n"
-"              "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"                By enabling this feature, you confirm that you are an\n"
-"                <strong\n"
-"                  >admin authorized to accept these risks on behalf of all\n"
-"                  current and future users in this project space.</strong\n"
-"                >\n"
-"              "
-msgstr ""
-"\n"
-"                Увімкнувши цю функцію, ви підтверджуєте, що ви\n"
-"                <strong\n"
-"                  >адміністратор, уповноважений приймати ці ризики від імені всіх\n"
-"                  поточних і майбутніх користувачів у цьому робочому просторі.</strong\n"
-"                >\n"
-"              "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"              I confirm that I have read and I accept the terms outlined above,\n"
-"              including the risks associated with Beta Services.\n"
-"            "
-msgstr ""
-"\n"
-"              Я підтверджую, що прочитав(ла) і приймаю умови, викладені вище,\n"
-"              включаючи ризики, пов'язані з бета-сервісами.\n"
-"            "
-
 #: corehq/apps/domain/templates/domain/admin/recovery_measures_history.html
 msgid "Measure"
 msgstr "Міра"
@@ -24198,13 +24109,20 @@ msgstr ""
 "              "
 
 #: corehq/apps/domain/templates/domain/confirm_billing_info.html
+#, python-format
 msgid ""
 "\n"
-"                Please provide an autopay card before continuing.\n"
+"                Please provide an autopay card before continuing. If you are\n"
+"                unable to add a payment card, contact\n"
+"                <a href=\"mailto:%(ACCOUNTS_EMAIL)s\">%(ACCOUNTS_EMAIL)s</a>\n"
+"                for other options.\n"
 "              "
 msgstr ""
 "\n"
-"                Будь ласка, надайте картку автосплати перед продовженням.\n"
+"                Перш ніж продовжити, додайте картку для автоматичної оплати. Якщо\n"
+"                ви не можете додати платіжну картку, зверніться до служби підтримки\n"
+"                за адресою <a href=\"mailto:%(ACCOUNTS_EMAIL)s\">%(ACCOUNTS_EMAIL)s</a>,\n"
+"                щоб дізнатися про інші варіанти.\n"
 "              "
 
 #: corehq/apps/domain/templates/domain/confirm_billing_info.html
@@ -24246,37 +24164,6 @@ msgstr ""
 "                    Окремий річний рахунок за вартість продукту буде\n"
 "                    сформовано та надіслано на контактні електронні адреси вище. Цей рахунок\n"
 "                    має бути сплачений протягом %(days_date_due_annual)s днів, інакше підписку буде призупинено. Вибрана картка автосплати не буде автоматично списана для оплати цього рахунку — його потрібно сплатити напряму.\n"
-"                  "
-
-#: corehq/apps/domain/templates/domain/confirm_billing_info.html
-#, python-format
-msgid ""
-"\n"
-"                  By subscribing to this <strong>annual subscription</strong>,\n"
-"                  you acknowledge that you understand an annual invoice for the\n"
-"                  product cost will be generated and sent to the contact emails\n"
-"                  above. This invoice must be paid within\n"
-"                  %(days_date_due_annual)s days or the subscription will be\n"
-"                  paused.\n"
-"                "
-msgstr ""
-"\n"
-"                  Підписуючись на цю <strong>річну підписку</strong>,\n"
-"                  ви підтверджуєте, що розумієте: річний рахунок за вартість продукту буде сформовано та надіслано на контактні електронні адреси вище. Цей рахунок має бути сплачений протягом %(days_date_due_annual)s днів, інакше підписку буде призупинено.\n"
-"                "
-
-#: corehq/apps/domain/templates/domain/confirm_billing_info.html
-msgid ""
-"\n"
-"                    You also acknowledge that by not selecting an autopay card,\n"
-"                    you must manually pay for any on-demand fees (excess users,\n"
-"                    SMS) on a monthly basis or the subscription will be paused.\n"
-"                  "
-msgstr ""
-"\n"
-"                    Ви також підтверджуєте, що, не вибравши картку автосплати,\n"
-"                    ви повинні вручну оплачувати всі додаткові збори (надлишкові користувачі,\n"
-"                    SMS) щомісяця, інакше підписку буде призупинено.\n"
 "                  "
 
 #: corehq/apps/domain/templates/domain/email/bootstrap3/domain_invite.html
@@ -24892,20 +24779,14 @@ msgstr ""
 msgid ""
 "\n"
 "              If you are on a Pay Annually software plan, you may cancel Autopay\n"
-"              by removing your autopay card from your\n"
-"              <a href=\"%(billing_info_url)s\" target=\"_blank\"\n"
-"                >project billing information</a\n"
-"              >\n"
-"              at least 5 business days before your next scheduled Autopay date.\n"
+"              by emailing %(ACCOUNTS_EMAIL)s at least 5 business days before\n"
+"              your next scheduled Autopay date.\n"
 "            "
 msgstr ""
 "\n"
-"              Якщо ви користуєтеся програмним планом з оплатою щороку, ви можете скасувати Автоплатіж,\n"
-"              видаливши свою автоплатіжну картку з\n"
-"              <a href=\"%(billing_info_url)s\" target=\"_blank\"\n"
-"                >платіжної інформації проєкту</a\n"
-"              >\n"
-"              щонайменше за 5 робочих днів до наступної запланованої дати Автоплатежу.\n"
+"              Якщо у вас річний тарифний план програмного забезпечення, ви можете скасувати автоматичну оплату,\n"
+"              надіславши листа на адресу %(ACCOUNTS_EMAIL)s щонайменше за 5 робочих днів до\n"
+"              наступної запланованої дати автоматичної оплати.\n"
 "            "
 
 #: corehq/apps/domain/templates/domain/partials/autopay_terms.html
@@ -25667,30 +25548,14 @@ msgstr ""
 "      "
 
 #: corehq/apps/domain/templates/domain/partials/select_autopay_method.html
-msgid "Remove autopay method"
-msgstr "Видалити спосіб автосплати"
-
-#: corehq/apps/domain/templates/domain/partials/select_autopay_method.html
 msgid ""
 "\n"
-"          Please add an autopay card before subscribing.\n"
-"        "
+"        Please add an autopay card before subscribing.\n"
+"      "
 msgstr ""
 "\n"
-"          Будь ласка, додайте картку автосплати перед оформленням підписки.\n"
-"        "
-
-#: corehq/apps/domain/templates/domain/partials/select_autopay_method.html
-msgid ""
-"\n"
-"          Autopay is not required for annual accounts at this time, but having autopay enabled reduces the risk of\n"
-"          pausing your subscription due to unpaid on-demand fees.\n"
-"        "
-msgstr ""
-"\n"
-"          Автосплата наразі не є обов'язковою для річних акаунтів, але її наявність зменшує ризик\n"
-"          призупинення підписки через несплачені додаткові послуги.\n"
-"        "
+"        Перш ніж оформити підписку, додайте картку для автоматичної оплати.\n"
+"      "
 
 #: corehq/apps/domain/templates/domain/update_billing_contact_info.html
 msgid "Billing Details"
@@ -26535,6 +26400,21 @@ msgstr ""
 "здійснено. Ми розглядаємо це питання якомога швидше. Вибачте за незручності."
 
 #: corehq/apps/domain/views/accounting.py
+#| msgid "Please enter a valid email address."
+msgid "Please enter a valid amount."
+msgstr "Введіть коректну суму."
+
+#: corehq/apps/domain/views/accounting.py
+#| msgid "Please enter a number of days"
+msgid "Please enter an amount of at least $0.50."
+msgstr "Введіть суму не менше ніж $0.50."
+
+#: corehq/apps/domain/views/accounting.py
+#| msgid "Please enter a valid email address."
+msgid "Please enter an amount in whole cents."
+msgstr "Введіть суму в цілих центах."
+
+#: corehq/apps/domain/views/accounting.py
 msgid "Dimagi Internal Subscription Management"
 msgstr "Внутрішнє управління підписками Dimagi"
 
@@ -26678,12 +26558,6 @@ msgid ""
 msgstr ""
 "Ви вже запланували перехід на тарифний план %(software_plan_name)s з "
 "%(downgrade_date)s. Якщо це помилка, зверніться до %(contact_email)s."
-
-#: corehq/apps/domain/views/accounting.py
-msgid "Unknown error unsetting autopay method. Please contact Support."
-msgstr ""
-"Невідома помилка при скасуванні способу автосплати. Будь ласка, зверніться "
-"до служби підтримки."
 
 #: corehq/apps/domain/views/accounting.py
 msgid "Unknown error setting autopay method. Please contact Support."
@@ -37596,13 +37470,6 @@ msgid "The project space {} is already a downstream project space of {}."
 msgstr "Простір проєкту {} вже є підпростором проєкту {}."
 
 #: corehq/apps/linked_domain/views.py
-msgid ""
-"You do not have adequate permissions in both project spaces to create a "
-"link."
-msgstr ""
-"У вас недостатньо прав у обох просторах проєкту для створення зв’язку."
-
-#: corehq/apps/linked_domain/views.py
 msgid "No downstream project spaces were selected. Please contact support."
 msgstr ""
 "Не вибрано жодного підпростору проєкту. Будь ласка, зверніться до служби "
@@ -39135,7 +39002,6 @@ msgstr ""
 "вже надіслано, можна використовувати до завершення їх терміну дії."
 
 #: corehq/apps/public_webforms/forms.py
-#| msgid "How Respondents Open the Form"
 msgid "How Respondents Access the Form"
 msgstr "Як респонденти отримують доступ до форми"
 
@@ -39276,6 +39142,10 @@ msgstr "Введіть дійсний номер телефону."
 msgid "Webform Request"
 msgstr "Запит вебформи"
 
+#: corehq/apps/public_webforms/public/views.py
+msgid "For added security, please provide your contact information."
+msgstr "Для додаткової безпеки вкажіть свою контактну інформацію."
+
 #: corehq/apps/public_webforms/tables.py
 msgid "Submissions"
 msgstr "Відправлення"
@@ -39285,7 +39155,6 @@ msgid "Expires"
 msgstr "Термін дії"
 
 #: corehq/apps/public_webforms/tables.py
-#| msgid "IP Access"
 msgid "Access"
 msgstr "Доступ"
 
@@ -39294,27 +39163,22 @@ msgid "Public URL"
 msgstr "Публічний URL"
 
 #: corehq/apps/public_webforms/tables.py
-#| msgid "One-Time Link Request"
 msgid "One-time link"
 msgstr "Одноразове посилання"
 
 #: corehq/apps/public_webforms/templates/public_webforms/columns/delivery.html
-#| msgid "Email Delivered"
 msgid "Email enabled"
 msgstr "Електронну пошту ввімкнено"
 
 #: corehq/apps/public_webforms/templates/public_webforms/columns/delivery.html
-#| msgid "disabled"
 msgid "Email disabled"
 msgstr "Електронну пошту вимкнено"
 
 #: corehq/apps/public_webforms/templates/public_webforms/columns/delivery.html
-#| msgid "Is enabled"
 msgid "SMS enabled"
 msgstr "SMS увімкнено"
 
 #: corehq/apps/public_webforms/templates/public_webforms/columns/delivery.html
-#| msgid "disabled"
 msgid "SMS disabled"
 msgstr "SMS вимкнено"
 
@@ -39518,40 +39382,49 @@ msgstr ""
 "            "
 
 #: corehq/apps/public_webforms/templates/public_webforms/public/partials/link_request_form.html
-msgid ""
-"\n"
-"      Information you submit will be used in accordance with Dimagi's\n"
-"      <a href=\"https://www.dimagi.com/terms/latest/privacy/\" target=\"_blank\"\n"
-"        >Privacy Policy</a\n"
-"      >,\n"
-"      <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
-"        >Terms of Service</a\n"
-"      >, and\n"
-"      <a href=\"https://www.dimagi.com/terms/latest/ba/\" target=\"_blank\"\n"
-"        >Business Agreement</a\n"
-"      >.\n"
-"    "
-msgstr ""
-"\n"
-"      Інформація, яку ви надаєте, буде використовуватися відповідно до\n"
-"      <a href=\"https://www.dimagi.com/terms/latest/privacy/\" target=\"_blank\"\n"
-"        >Політики конфіденційності</a\n"
-"      >,\n"
-"      <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
-"        >Умов надання послуг</a\n"
-"      > та\n"
-"      <a href=\"https://www.dimagi.com/terms/latest/ba/\" target=\"_blank\"\n"
-"        >Ділової угоди</a\n"
-"      > компанії Dimagi.\n"
-"    "
-
-#: corehq/apps/public_webforms/templates/public_webforms/public/partials/link_request_form.html
 msgid "Message and data rates may apply."
 msgstr "Можуть застосовуватися тарифи на повідомлення та передачу даних."
 
 #: corehq/apps/public_webforms/templates/public_webforms/public/partials/link_request_form.html
 msgid "Send my link"
 msgstr "Надіслати моє посилання"
+
+#: corehq/apps/public_webforms/templates/public_webforms/public/partials/terms_notice.html
+msgid ""
+"\n"
+"  Information you submit will be used in accordance with Dimagi's\n"
+"  <a href=\"https://www.dimagi.com/terms/latest/privacy/\" target=\"_blank\"\n"
+"    >Privacy Policy</a\n"
+"  >,\n"
+"  <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
+"    >Terms of Service</a\n"
+"  >, and\n"
+"  <a href=\"https://www.dimagi.com/terms/latest/ba/\" target=\"_blank\"\n"
+"    >Business Agreement</a\n"
+"  >.\n"
+msgstr ""
+"\n"
+"  Надана вами інформація використовуватиметься відповідно до\n"
+"  <a href=\"https://www.dimagi.com/terms/latest/privacy/\" target=\"_blank\"\n"
+"    >Політики конфіденційності</a\n"
+"  >,\n"
+"  <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
+"    >Умов використання</a\n"
+"  > та\n"
+"  <a href=\"https://www.dimagi.com/terms/latest/ba/\" target=\"_blank\"\n"
+"    >Ділової угоди</a\n"
+"  > Dimagi.\n"
+
+#: corehq/apps/public_webforms/templates/public_webforms/public/webform_busy.html
+#| msgid "Error exporting data. Please try again later."
+msgid ""
+"\n"
+"      Sorry, this form is temporarily unavailable. Please try again later.\n"
+"    "
+msgstr ""
+"\n"
+"      На жаль, ця форма тимчасово недоступна. Спробуйте ще раз пізніше.\n"
+"    "
 
 #: corehq/apps/public_webforms/templates/public_webforms/public/webform_closed.html
 msgid "Webform Closed"
@@ -39663,6 +39536,20 @@ msgstr ""
 "        Ми надішлемо приватне, одноразове посилання для заповнення форми, використовуючи\n"
 "        контактну інформацію, яку ви вкажете нижче.\n"
 "      "
+
+#: corehq/apps/public_webforms/templates/public_webforms/public/webform_start.html
+msgid ""
+"\n"
+"      Fill out this form in your browser. You don't need an account.\n"
+"    "
+msgstr ""
+"\n"
+"      Заповніть цю форму у браузері. Обліковий запис не потрібен.\n"
+"    "
+
+#: corehq/apps/public_webforms/templates/public_webforms/public/webform_start.html
+msgid "Start form"
+msgstr "Почати заповнення форми"
 
 #: corehq/apps/public_webforms/templates/public_webforms/tables/public_webform.html
 msgid "No public webforms match these filters."
@@ -52591,13 +52478,7 @@ msgstr ""
 
 #: corehq/apps/users/templates/users/bootstrap3/accept_invite.html
 #: corehq/apps/users/templates/users/bootstrap5/accept_invite.html
-#, fuzzy, python-format
-#| msgid ""
-#| "\n"
-#| "                        Are you sure you want to accept the invitation\n"
-#| "                        to join the CommCare HQ %(invite_type)s\n"
-#| "                        <strong>%(invite_to)s</strong> as <strong>%(username)s</strong>?\n"
-#| "                      "
+#, python-format
 msgid ""
 "\n"
 "                        Are you sure you want to accept the invitation to join\n"
@@ -52607,20 +52488,15 @@ msgid ""
 "                      "
 msgstr ""
 "\n"
-"                        Ви впевнені, що хочете прийняти запрошення\n"
-"                        приєднатися до CommCare HQ %(invite_type)s\n"
-"                        <strong>%(invite_to)s</strong> як <strong>%(username)s</strong>?\n"
+"                        Ви впевнені, що хочете прийняти запрошення приєднатися до\n"
+"                        CommCare HQ %(invite_type)s\n"
+"                        <strong>%(invite_to)s</strong> як\n"
+"                        <strong>%(username)s</strong>?\n"
 "                      "
 
 #: corehq/apps/users/templates/users/bootstrap3/accept_invite.html
 #: corehq/apps/users/templates/users/bootstrap5/accept_invite.html
-#, fuzzy, python-format
-#| msgid ""
-#| "\n"
-#| "                        Would you like to accept the invitation\n"
-#| "                        to join the CommCare HQ %(invite_type)s\n"
-#| "                        <strong>%(invite_to)s</strong> as <strong>%(username)s</strong>?\n"
-#| "                      "
+#, python-format
 msgid ""
 "\n"
 "                        Would you like to accept the invitation to join the\n"
@@ -52630,9 +52506,10 @@ msgid ""
 "                      "
 msgstr ""
 "\n"
-"                        Бажаєте прийняти запрошення\n"
-"                        приєднатися до CommCare HQ %(invite_type)s\n"
-"                        <strong>%(invite_to)s</strong> як <strong>%(username)s</strong>?\n"
+"                        Бажаєте прийняти запрошення приєднатися до\n"
+"                        CommCare HQ %(invite_type)s\n"
+"                        <strong>%(invite_to)s</strong> як\n"
+"                        <strong>%(username)s</strong>?\n"
 "                      "
 
 #: corehq/apps/users/templates/users/bootstrap3/accept_invite.html
@@ -52666,12 +52543,7 @@ msgstr "створіть веб-обліковий запис"
 
 #: corehq/apps/users/templates/users/bootstrap3/accept_invite.html
 #: corehq/apps/users/templates/users/bootstrap5/accept_invite.html
-#, fuzzy, python-format
-#| msgid ""
-#| "\n"
-#| "                      Turn off demo mode to allow this mobile worker to start\n"
-#| "                      sending data to %(hq_name)s again.\n"
-#| "                    "
+#, python-format
 msgid ""
 "\n"
 "                    You are signed in as %(username)s, but this invitation was\n"
@@ -52679,9 +52551,9 @@ msgid ""
 "                  "
 msgstr ""
 "\n"
-"                      Вимкніть демонстраційний режим, щоб цей мобільний працівник знову міг\n"
-"                      надсилати дані до %(hq_name)s.\n"
-"                    "
+"                    Ви ввійшли як %(username)s, але це запрошення надіслано\n"
+"                    користувачу %(invited_user)s.\n"
+"                  "
 
 #: corehq/apps/users/templates/users/bootstrap3/accept_invite.html
 #: corehq/apps/users/templates/users/bootstrap5/accept_invite.html
@@ -52702,13 +52574,7 @@ msgstr "Змінити обліковий запис"
 
 #: corehq/apps/users/templates/users/bootstrap3/accept_invite.html
 #: corehq/apps/users/templates/users/bootstrap5/accept_invite.html
-#, fuzzy, python-format
-#| msgid ""
-#| "\n"
-#| "                    Your email is managed by %(idp_name)s.\n"
-#| "                    You will be asked to authenticate with Single Sign-On\n"
-#| "                    in the next step.\n"
-#| "                  "
+#, python-format
 msgid ""
 "\n"
 "                    Your email is managed by %(idp_name)s. You will be asked\n"
@@ -52716,17 +52582,13 @@ msgid ""
 "                  "
 msgstr ""
 "\n"
-"                    Вашою електронною поштою керує %(idp_name)s.\n"
-"                    На наступному кроці вам буде запропоновано пройти автентифікацію через єдиний вхід (Single Sign-On).\n"
+"                    Вашою електронною поштою керує %(idp_name)s. На наступному\n"
+"                    кроці вам буде запропоновано пройти автентифікацію за допомогою єдиного входу.\n"
 "                  "
 
 #: corehq/apps/users/templates/users/bootstrap3/accept_invite.html
 #: corehq/apps/users/templates/users/bootstrap5/accept_invite.html
-#, fuzzy, python-format
-#| msgid ""
-#| "\n"
-#| "                    To accept this %(invite_type_lower)s invitation, you must create an account.\n"
-#| "                  "
+#, python-format
 msgid ""
 "\n"
 "                    To accept this %(invite_type_lower)s invitation, you must\n"
@@ -52734,7 +52596,8 @@ msgid ""
 "                  "
 msgstr ""
 "\n"
-"                    Щоб прийняти це %(invite_type_lower)s запрошення, потрібно створити обліковий запис.\n"
+"                    Щоб прийняти це запрошення %(invite_type_lower)s, потрібно\n"
+"                    створити обліковий запис.\n"
 "                  "
 
 #: corehq/apps/users/templates/users/bootstrap3/accept_invite.html
@@ -55991,17 +55854,6 @@ msgstr ""
 "замість повного шляху до місця."
 
 #: corehq/feature_previews.py
-msgid "CommCare Companion AI Support Bot"
-msgstr "CommCare Companion AI Бот підтримки"
-
-#: corehq/feature_previews.py
-msgid ""
-"This setting allows users to chat with a chatbot to get help with CommCare."
-msgstr ""
-"Цей параметр дозволяє користувачам спілкуватися з чат-ботом для отримання "
-"допомоги з CommCare."
-
-#: corehq/feature_previews.py
 msgid "Call Center"
 msgstr "Кол-центр"
 
@@ -59046,17 +58898,17 @@ msgstr "наприклад, [{\"column\": \"givenName\", \"property\": \"first_n
 
 #: corehq/motech/openmrs/forms.py
 msgid "Each column mapping must be an object."
-msgstr ""
+msgstr "Кожне зіставлення стовпців має бути об’єктом."
 
 #: corehq/motech/openmrs/forms.py
 #, python-format
 msgid "Unknown column mapping keys: %(keys)s"
-msgstr ""
+msgstr "Невідомі ключі зіставлення стовпців: %(keys)s"
 
 #: corehq/motech/openmrs/forms.py
 #, python-format
 msgid "Each column mapping must have a \"%(key)s\"."
-msgstr ""
+msgstr "У кожному зіставленні стовпців має бути «%(key)s»."
 
 #: corehq/motech/openmrs/forms.py
 msgid ""
@@ -59129,22 +58981,16 @@ msgid "OpenMRS Importer"
 msgstr "Імпортер OpenMRS"
 
 #: corehq/motech/openmrs/views.py
-#, fuzzy
-#| msgid "OpenMRS Importers saved"
 msgid "No OpenMRS Importers were submitted."
-msgstr "Імпортери OpenMRS збережено"
+msgstr "Не надіслано жодного імпортера OpenMRS."
 
 #: corehq/motech/openmrs/views.py
-#, fuzzy
-#| msgid "OpenMRS Importers saved"
 msgid "OpenMRS Importers are not valid JSON."
-msgstr "Імпортери OpenMRS збережено"
+msgstr "Імпортери OpenMRS мають бути у форматі JSON."
 
 #: corehq/motech/openmrs/views.py
-#, fuzzy
-#| msgid "OpenMRS Importers saved"
 msgid "OpenMRS Importers must be a list of objects."
-msgstr "Імпортери OpenMRS збережено"
+msgstr "Імпортери OpenMRS мають бути списком об’єктів."
 
 #: corehq/motech/openmrs/views.py
 msgid "OpenMRS Importers"
@@ -61070,6 +60916,213 @@ msgstr "Обов'язкові колонки: {column_names}"
 #: manage.py
 msgid "Enter valid JSON"
 msgstr "Введіть коректний JSON"
+
+#~ msgid "CommCare Companion (Beta)"
+#~ msgstr "CommCare Companion (Бета)"
+
+#~ msgid ""
+#~ "\n"
+#~ "              This feature is made available as a <strong>Beta Service</strong> under\n"
+#~ "              <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
+#~ "                >Dimagi's Terms of Service</a\n"
+#~ "              >\n"
+#~ "              and\n"
+#~ "              <a href=\"https://dimagi.com/terms/latest/ba\" target=\"_blank\"\n"
+#~ "                >Business Agreement</a\n"
+#~ "              >.\n"
+#~ "            "
+#~ msgstr ""
+#~ "\n"
+#~ "              Ця функція доступна як <strong>бета-сервіс</strong> відповідно до\n"
+#~ "              <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
+#~ "                >Умов надання послуг Dimagi</a\n"
+#~ "              >\n"
+#~ "              та\n"
+#~ "              <a href=\"https://dimagi.com/terms/latest/ba\" target=\"_blank\"\n"
+#~ "                >Бізнес-угоди</a\n"
+#~ "              >.\n"
+#~ "            "
+
+#~ msgid ""
+#~ "\n"
+#~ "              <strong>Beta Services</strong> are services or features that may not be\n"
+#~ "              supported, fully reliable, or subject to service level\n"
+#~ "              commitments.\n"
+#~ "            "
+#~ msgstr ""
+#~ "\n"
+#~ "              <strong>Бета-сервіси</strong> — це сервіси або функції, які можуть бути не\n"
+#~ "              підтримані, не повністю надійні або не підпадають під гарантії рівня\n"
+#~ "              обслуговування.\n"
+#~ "            "
+
+#~ msgid ""
+#~ "\n"
+#~ "              <strong>As per Dimagi's Business Agreement</strong>, despite anything to the\n"
+#~ "              contrary in this Agreement: (a) Customer may choose to use Beta\n"
+#~ "              Services in its sole discretion; (b) Beta Services may not be\n"
+#~ "              supported by Dimagi and may be changed at any time without notice;\n"
+#~ "              (c) Beta Services may not be as reliable or available as the\n"
+#~ "              Services; (d) Beta Services have not been subjected to the same\n"
+#~ "              security measures and auditing to which the Services have been\n"
+#~ "              subjected; and (e) DIMAGI WILL HAVE NO LIABILITY ARISING OUT OF OR\n"
+#~ "              IN CONNECTION WITH CUSTOMER'S USE OF BETA SERVICES – ANY SUCH USE\n"
+#~ "              WILL BE AT CUSTOMER'S OWN RISK.\n"
+#~ "            "
+#~ msgstr ""
+#~ "\n"
+#~ "              <strong>Відповідно до Бізнес-угоди Dimagi</strong>, незалежно від будь-яких\n"
+#~ "              положень цієї Угоди: (a) Клієнт може на власний розсуд використовувати\n"
+#~ "              бета-сервіси; (b) Dimagi може не підтримувати бета-сервіси і може змінювати їх у будь-який час без попередження; (c) бета-сервіси можуть бути менш надійними або доступними, ніж основні сервіси; (d) бета-сервіси не проходили такі ж заходи безпеки та аудит, як основні сервіси; та (e) DIMAGI НЕ НЕСЕ ВІДПОВІДАЛЬНОСТІ, ЩО ВИНИКАЄ З АБО У ЗВ'ЯЗКУ З ВИКОРИСТАННЯМ КЛІЄНТОМ БЕТА-СЕРВІСІВ – ТАКЕ ВИКОРИСТАННЯ ВІДБУВАЄТЬСЯ НА ВЛАСНИЙ РИЗИК КЛІЄНТА.\n"
+#~ "            "
+
+#~ msgid "Please note:"
+#~ msgstr "Зверніть увагу:"
+
+#~ msgid ""
+#~ "\n"
+#~ "                This feature has <strong>not been technically audited</strong> and may not\n"
+#~ "                perform consistently.\n"
+#~ "              "
+#~ msgstr ""
+#~ "\n"
+#~ "                Ця функція <strong>не проходила технічного аудиту</strong> і може працювати нестабільно.\n"
+#~ "              "
+
+#~ msgid ""
+#~ "\n"
+#~ "                You should\n"
+#~ "                <strong\n"
+#~ "                  >not upload or enter any personally identifiable information\n"
+#~ "                  (PII) or protected health information (PHI)</strong\n"
+#~ "                >\n"
+#~ "                into the chatbot. If you choose to do so, you do so\n"
+#~ "                <strong>at your own risk.</strong>\n"
+#~ "              "
+#~ msgstr ""
+#~ "\n"
+#~ "                Ви не повинні\n"
+#~ "                <strong\n"
+#~ "                  >завантажувати або вводити будь-яку персональну інформацію\n"
+#~ "                  (PII) або захищену медичну інформацію (PHI)</strong\n"
+#~ "                >\n"
+#~ "                у чат-бот. Якщо ви вирішите це зробити, ви робите це\n"
+#~ "                <strong>на власний ризик.</strong>\n"
+#~ "              "
+
+#~ msgid ""
+#~ "\n"
+#~ "                By enabling this feature, you confirm that you are an\n"
+#~ "                <strong\n"
+#~ "                  >admin authorized to accept these risks on behalf of all\n"
+#~ "                  current and future users in this project space.</strong\n"
+#~ "                >\n"
+#~ "              "
+#~ msgstr ""
+#~ "\n"
+#~ "                Увімкнувши цю функцію, ви підтверджуєте, що ви\n"
+#~ "                <strong\n"
+#~ "                  >адміністратор, уповноважений приймати ці ризики від імені всіх\n"
+#~ "                  поточних і майбутніх користувачів у цьому робочому просторі.</strong\n"
+#~ "                >\n"
+#~ "              "
+
+#~ msgid ""
+#~ "\n"
+#~ "              I confirm that I have read and I accept the terms outlined above,\n"
+#~ "              including the risks associated with Beta Services.\n"
+#~ "            "
+#~ msgstr ""
+#~ "\n"
+#~ "              Я підтверджую, що прочитав(ла) і приймаю умови, викладені вище,\n"
+#~ "              включаючи ризики, пов'язані з бета-сервісами.\n"
+#~ "            "
+
+#~ msgid "Invalid 'ancestor_expression' field: '{}'"
+#~ msgstr "Недійсне поле 'ancestor_expression': '{}'"
+
+#~ msgid "CommCare Companion AI Support Bot"
+#~ msgstr "CommCare Companion AI Бот підтримки"
+
+#~ msgid ""
+#~ "This setting allows users to chat with a chatbot to get help with CommCare."
+#~ msgstr ""
+#~ "Цей параметр дозволяє користувачам спілкуватися з чат-ботом для отримання "
+#~ "допомоги з CommCare."
+
+#, python-format
+#~ msgid ""
+#~ "\n"
+#~ "        To pay by wire, find Dimagi's bank account details on your invoice.\n"
+#~ "        Please include the invoice number in your wire payment and make sure\n"
+#~ "        to send an email to %(accounts_email)s after you have made the\n"
+#~ "        payment, mentioning the date of the payment, the amount, the invoice\n"
+#~ "        number, and the project space.\n"
+#~ "      "
+#~ msgstr ""
+#~ "\n"
+#~ "        Щоб сплатити банківським переказом, знайдіть банківські реквізити Dimagi у вашому рахунку.\n"
+#~ "        Будь ласка, вкажіть номер рахунку у платіжних деталях та обов'язково\n"
+#~ "        надішліть листа на %(accounts_email)s після здійснення оплати,\n"
+#~ "        зазначивши дату платежу, суму, номер рахунку та простір проєкту.\n"
+#~ "      "
+
+#~ msgid ""
+#~ "\n"
+#~ "                Please provide an autopay card before continuing.\n"
+#~ "              "
+#~ msgstr ""
+#~ "\n"
+#~ "                Будь ласка, надайте картку автосплати перед продовженням.\n"
+#~ "              "
+
+#, python-format
+#~ msgid ""
+#~ "\n"
+#~ "                  By subscribing to this <strong>annual subscription</strong>,\n"
+#~ "                  you acknowledge that you understand an annual invoice for the\n"
+#~ "                  product cost will be generated and sent to the contact emails\n"
+#~ "                  above. This invoice must be paid within\n"
+#~ "                  %(days_date_due_annual)s days or the subscription will be\n"
+#~ "                  paused.\n"
+#~ "                "
+#~ msgstr ""
+#~ "\n"
+#~ "                  Підписуючись на цю <strong>річну підписку</strong>,\n"
+#~ "                  ви підтверджуєте, що розумієте: річний рахунок за вартість продукту буде сформовано та надіслано на контактні електронні адреси вище. Цей рахунок має бути сплачений протягом %(days_date_due_annual)s днів, інакше підписку буде призупинено.\n"
+#~ "                "
+
+#~ msgid ""
+#~ "\n"
+#~ "                    You also acknowledge that by not selecting an autopay card,\n"
+#~ "                    you must manually pay for any on-demand fees (excess users,\n"
+#~ "                    SMS) on a monthly basis or the subscription will be paused.\n"
+#~ "                  "
+#~ msgstr ""
+#~ "\n"
+#~ "                    Ви також підтверджуєте, що, не вибравши картку автосплати,\n"
+#~ "                    ви повинні вручну оплачувати всі додаткові збори (надлишкові користувачі,\n"
+#~ "                    SMS) щомісяця, інакше підписку буде призупинено.\n"
+#~ "                  "
+
+#~ msgid "Remove autopay method"
+#~ msgstr "Видалити спосіб автосплати"
+
+#~ msgid ""
+#~ "\n"
+#~ "          Autopay is not required for annual accounts at this time, but having autopay enabled reduces the risk of\n"
+#~ "          pausing your subscription due to unpaid on-demand fees.\n"
+#~ "        "
+#~ msgstr ""
+#~ "\n"
+#~ "          Автосплата наразі не є обов'язковою для річних акаунтів, але її наявність зменшує ризик\n"
+#~ "          призупинення підписки через несплачені додаткові послуги.\n"
+#~ "        "
+
+#~ msgid "Unknown error unsetting autopay method. Please contact Support."
+#~ msgstr ""
+#~ "Невідома помилка при скасуванні способу автосплати. Будь ласка, зверніться "
+#~ "до служби підтримки."
 
 #~ msgid ""
 #~ "\n"

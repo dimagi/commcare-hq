@@ -33,7 +33,6 @@ from django.template.response import TemplateResponse
 from django.urls import resolve
 from django.utils import html
 from django.utils.decorators import method_decorator
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop
 from django.views.decorators.clickjacking import xframe_options_sameorigin
@@ -71,6 +70,7 @@ from corehq.apps.domain.decorators import (
     require_superuser,
     track_domain_request,
     two_factor_exempt,
+    two_factor_required,
 )
 from corehq.apps.domain.models import Domain
 from corehq.apps.domain.utils import get_domain_from_url, normalize_domain_name
@@ -87,6 +87,7 @@ from corehq.apps.hqadmin.management.commands.deploy_in_progress import (
 )
 from corehq.apps.hqadmin.service_checks import CHECKS, run_checks
 from corehq.apps.hqwebapp.chat_access import require_chatbot_enabled
+from corehq.apps.hqwebapp.chat_metrics import record_chatbot_message
 from corehq.apps.hqwebapp.chat_quota import UNLIMITED, get_chatbot_message_quota
 from corehq.apps.hqwebapp.chat_usage import (
     fetch_chat_usage_from_ocs,
@@ -104,7 +105,7 @@ from corehq.apps.hqwebapp.forms import (
     HQAuthenticationTokenForm,
     HQBackupTokenForm,
 )
-from corehq.apps.hqwebapp.login_utils import get_custom_login_page
+from corehq.apps.hqwebapp.login_utils import get_custom_login_page, is_logged_in
 from corehq.apps.hqwebapp.models import ServerLocation
 from corehq.apps.hqwebapp.utils import get_environment_friendly_name
 from corehq.apps.hqwebapp.utils.bootstrap import (
@@ -135,7 +136,7 @@ from corehq.util.public_only_requests.public_only_requests import (
     get_public_only_session,
 )
 from corehq.util.timezones.conversions import ServerTime, UserTime
-from corehq.util.view_utils import reverse, set_language_cookie
+from corehq.util.view_utils import get_safe_redirect_url, reverse, set_language_cookie
 
 
 def is_deploy_in_progress():
@@ -231,8 +232,14 @@ def chat_quota(request, domain):
         else:
             used = get_cached_chat_usage(couch_user.user_id)
     except ChatUsageUnavailable:
-        return JsonResponse({'error': 'chat_usage_unavailable'}, status=503)
-    return JsonResponse({'limit': limit, 'used': used})
+        used = None
+        response = JsonResponse({'error': 'chat_usage_unavailable'}, status=503)
+    else:
+        response = JsonResponse({'limit': limit, 'used': used})
+
+    if request.method == 'POST':
+        record_chatbot_message(domain, couch_user, limit, used)
+    return response
 
 
 @require_GET
@@ -307,8 +314,7 @@ def _two_factor_needed(domain_name, request):
     domain_obj = Domain.get_by_name(domain_name)
     if domain_obj:
         return (
-            domain_obj.two_factor_auth
-            and not request.couch_user.two_factor_disabled
+            two_factor_required(redirect_to_default, domain_obj, request)
             and not request.user.is_verified()
         )
 
@@ -418,14 +424,12 @@ def csrf_failure(request, reason=None, template_name="csrf_failure.html"):
 @sensitive_post_parameters('auth-password')
 def _login(req, domain_name, custom_login_page, extra_context=None):
     extra_context = extra_context or {}
-    if req.user.is_authenticated and req.method == "GET":
-        redirect_to = req.GET.get('next', '')
-        if redirect_to:
-            return HttpResponseRedirect(redirect_to)
+    if is_logged_in(req) and req.method == "GET":
         if not domain_name:
-            return HttpResponseRedirect(reverse('homepage'))
+            default_url = reverse('homepage')
         else:
-            return HttpResponseRedirect(reverse('domain_homepage', args=[domain_name]))
+            default_url = reverse('domain_homepage', args=[domain_name])
+        return HttpResponseRedirect(get_safe_redirect_url(req, req.GET.get('next'), default_url))
 
     if req.method == 'POST' and domain_name and '@' not in req.POST.get('auth-username', '@'):
         with mutable_querydict(req.POST):
@@ -559,7 +563,7 @@ class HQLoginView(LoginView):
     def post(self, *args, **kwargs):
         if settings.ENFORCE_SSO_LOGIN and self.steps.current == self.AUTH_STEP:
             # catch anyone who by-passes the javascript and tries to log in directly
-            username = self.request.POST.get('auth-username')
+            username = self.request.POST.get('auth-username', '').strip().lower()
             idp = IdentityProvider.get_required_identity_provider(username) if username else None
             if idp:
                 return HttpResponseRedirect(idp.get_login_url(username=username))
@@ -628,6 +632,18 @@ def logout(req, default_domain_redirect='domain_login'):
         return HttpResponseRedirect(reverse('login'))
 
 
+def _is_new_app_version_available(domain, selected_app_id, username):
+    # Do not show popup to users who have use_latest_build_cloudcare ff enabled
+    if CLOUDCARE_LATEST_BUILD.enabled(domain) or CLOUDCARE_LATEST_BUILD.enabled(username):
+        return False
+    app = get_app_cached(domain, selected_app_id)
+    # An app id (not a build id) always resolves to the latest build in Web Apps
+    if not app['copy_of']:
+        return False
+    latest_build_id = get_latest_released_build_id(domain, app['copy_of'])
+    return bool(latest_build_id) and selected_app_id != latest_build_id
+
+
 # ping_response powers the ping_login and ping_session views, both tiny views used in user inactivity and
 # session expiration handling.ping_session extends the user's current session, while ping_login does not.
 # This difference is controlled in SelectiveSessionMiddleware, which makes ping_login bypass sessions.
@@ -636,17 +652,9 @@ def logout(req, default_domain_redirect='domain_login'):
 def ping_response(request):
     current_build_id = request.GET.get('selected_app_id', '')
     domain = request.GET.get('domain', '')
-    new_app_version_available = False
-    # Do not show popup to users who have use_latest_build_cloudcare ff enabled
-    latest_build_ff_enabled = (CLOUDCARE_LATEST_BUILD.enabled(domain)
-                or CLOUDCARE_LATEST_BUILD.enabled(request.user.username))
-    if current_build_id and domain and not latest_build_ff_enabled:
-        app = get_app_cached(domain, current_build_id)
-        app_id = app['copy_of'] if app['copy_of'] else app['_id']
-        latest_build_id = get_latest_released_build_id(domain, app_id)
-
-        if latest_build_id:
-            new_app_version_available = current_build_id != latest_build_id
+    new_app_version_available = bool(current_build_id and domain) and _is_new_app_version_available(
+        domain, current_build_id, request.user.username
+    )
 
     return JsonResponse({
         'success': request.user.is_authenticated,
@@ -678,13 +686,13 @@ def domain_login_new_window(request):
 @login_and_domain_required
 @track_domain_request(calculated_prop='cp_n_downloads_custom_exports')
 def retrieve_download(req, domain, download_id, template="hqwebapp/includes/bootstrap3/file_download.html"):
-    next_url = req.GET.get('next', reverse('my_project_settings', args=[domain]))
+    next_url = get_safe_redirect_url(req, req.GET.get('next'), reverse('my_project_settings', args=[domain]))
     return soil_views.retrieve_download(req, download_id, template,
                                         extra_context={'domain': domain, 'next_url': next_url})
 
 
 def dropbox_next_url(request, download_id):
-    return request.META.get('HTTP_REFERER', '/')
+    return get_safe_redirect_url(request, request.META.get('HTTP_REFERER'), '/')
 
 
 @login_required
@@ -722,7 +730,7 @@ def dropbox_upload(request, download_id):
             'The file is in the process of being synced to dropbox! It is {0:.2f}% '
             'complete.'.format(uploader.progress * 100)
         )
-        return HttpResponseRedirect(request.META.get('HTTP_REFERER', '/'))
+        return HttpResponseRedirect(dropbox_next_url(request, download_id))
 
     uploader.upload()
 
@@ -732,7 +740,7 @@ def dropbox_upload(request, download_id):
             " completes.".format(app=settings.DROPBOX_APP_NAME, dest=dest))
     )
 
-    return HttpResponseRedirect(request.META.get('HTTP_REFERER', '/'))
+    return HttpResponseRedirect(dropbox_next_url(request, download_id))
 
 
 @require_superuser
@@ -1552,12 +1560,8 @@ def set_language(request):
     If no http referer is available or it is not safe, just set the language.
     Based on django.views.i18n.set_language.
     """
-    next_url = request.META.get("HTTP_REFERER")
-    if next_url and url_has_allowed_host_and_scheme(
-        url=next_url,
-        allowed_hosts={request.get_host()},
-        require_https=request.is_secure(),
-    ):
+    next_url = get_safe_redirect_url(request, request.META.get("HTTP_REFERER"), None)
+    if next_url:
         response = HttpResponseRedirect(next_url)
     else:
         response = HttpResponse(status=204)

@@ -1,7 +1,9 @@
 import uuid
+from unittest.mock import patch
 
 from django.test import SimpleTestCase, TestCase, override_settings
 
+import pytest
 from sqlagg import SumWhen
 
 from casexml.apps.case.mock import CaseBlock
@@ -23,6 +25,7 @@ from corehq.apps.userreports.reports.factory import ReportColumnFactory
 from corehq.apps.userreports.reports.specs import (
     AggregateDateColumn,
     FieldColumn,
+    IntegerBucketsColumn,
     PercentageColumn,
     SumWhenColumn,
     SumWhenTemplateColumn,
@@ -523,3 +526,114 @@ class TestSumWhenColumnsRestrictedToStatic(SimpleTestCase):
         }
         with self.assertRaises(BadSpecError):
             ReportColumnFactory.from_spec(spec, is_static=False, domain='some-domain')
+
+
+def _integer_buckets_spec(field):
+    return {
+        'type': 'integer_buckets',
+        'column_id': 'age_range',
+        'field': field,
+        'ranges': {'0-6': [0, 6]},
+    }
+
+
+@pytest.mark.parametrize('field', [
+    'age',
+    'age_at_registration',
+    'count-of-visits',
+    '2nd_visit',
+    '@case_id',          # metadata columns legitimately contain '@'
+])
+def test_integer_buckets_accepts_column_name(field):
+    column = ReportColumnFactory.from_spec(_integer_buckets_spec(field), is_static=False)
+    column.validate_db_safe()
+    assert column.field == field
+
+
+NON_COLUMN_NAME_FIELDS = [
+    '',
+    '(select count(*) from auth_user)',
+    'age or (select 1) = 1',
+    'x" between 0 and 0 or (select 1) = 1 or "x',
+    'age; drop table auth_user',
+    'age -- comment',
+    'age\n',
+    'a:b',
+    'a%b',
+]
+
+
+@pytest.mark.parametrize('field', NON_COLUMN_NAME_FIELDS)
+def test_integer_buckets_rejects_non_column_name_on_validate(field):
+    # Rejected at validate (save) time, not at wrap time.
+    column = ReportColumnFactory.from_spec(_integer_buckets_spec(field), is_static=False)
+    with pytest.raises(BadSpecError):
+        column.validate_db_safe()
+
+
+@pytest.mark.parametrize('field', NON_COLUMN_NAME_FIELDS)
+def test_integer_buckets_wrap_does_not_reject(field):
+    # Wrapping must not raise, so existing non-conforming reports stay loadable
+    # and fixable in the editor.
+    column = ReportColumnFactory.from_spec(_integer_buckets_spec(field), is_static=False)
+    assert column.field == field
+
+
+def test_integer_buckets_quotes_field_as_identifier():
+    column = IntegerBucketsColumn.wrap(_integer_buckets_spec('age'))
+    [(when, _)] = column.get_whens()
+    assert when == '"age" between 0 and 6'
+
+
+def test_integer_buckets_escapes_quotes_in_field():
+    # Bypass validation to check the quoting holds on its own
+    column = IntegerBucketsColumn.wrap(_integer_buckets_spec('age'))
+    with patch.object(IntegerBucketsColumn, 'field', 'x" or (select 1) = 1 or "y'):
+        [(when, _)] = column.get_whens()
+    assert when == '"x"" or (select 1) = 1 or ""y" between 0 and 6'
+
+
+def _expanded_spec(field):
+    return {
+        'type': 'expanded',
+        'column_id': 'expanded_col',
+        'field': field,
+    }
+
+
+@pytest.mark.parametrize('field', [
+    'age',
+    'field_name_with_CAPITAL_letters',
+    'count-of-visits',
+    '@case_id',
+])
+def test_expanded_accepts_column_name(field):
+    column = ReportColumnFactory.from_spec(_expanded_spec(field), is_static=False)
+    column.validate_db_safe()
+    assert column.field == field
+
+
+@pytest.mark.parametrize('field', NON_COLUMN_NAME_FIELDS)
+def test_expanded_rejects_non_column_name_on_validate(field):
+    column = ReportColumnFactory.from_spec(_expanded_spec(field), is_static=False)
+    with pytest.raises(BadSpecError):
+        column.validate_db_safe()
+
+
+@pytest.mark.parametrize('field', NON_COLUMN_NAME_FIELDS)
+def test_expanded_wrap_does_not_reject(field):
+    column = ReportColumnFactory.from_spec(_expanded_spec(field), is_static=False)
+    assert column.field == field
+
+
+@pytest.mark.parametrize('field, expected', [
+    ('age', '"age" is NULL'),
+    ('field_name_with_CAPITAL_letters', '"field_name_with_CAPITAL_letters" is NULL'),
+    # Not a valid column name, but the quoting must hold on its own for
+    # reports saved before validation was added.
+    ('a" is NULL THEN 1 END); select 1; --', '"a"" is NULL THEN 1 END); select 1; --" is NULL'),
+])
+def test_expanded_null_value_quotes_field_as_identifier(field, expected):
+    column = ReportColumnFactory.from_spec(_expanded_spec(field), is_static=False)
+    [col] = expand_column(column, [None], 'en')
+    assert col.view.whens == [[expected, 1]]

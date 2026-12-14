@@ -5724,6 +5724,15 @@ msgid "View-Only Data Dictionary"
 msgstr "Dictionnaire de données en lecture seule"
 
 #: corehq/apps/users/static/users/js/edit_role.js
+msgid "<strong>Document Templates</strong> &mdash; manage document templates"
+msgstr ""
+"<strong>Modèles de documents</strong> &mdash; gérer les modèles de documents"
+
+#: corehq/apps/users/static/users/js/edit_role.js
+msgid "Edit & View Document Templates"
+msgstr "Modifier et afficher les modèles de documents"
+
+#: corehq/apps/users/static/users/js/edit_role.js
 msgid ""
 "<strong>Data</strong> &mdash; view, export, and edit form and case data, "
 "reassign cases"

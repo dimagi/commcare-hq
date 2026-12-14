@@ -5608,6 +5608,14 @@ msgid "View-Only Data Dictionary"
 msgstr "Tazama Tu Kamusi ya Data"
 
 #: corehq/apps/users/static/users/js/edit_role.js
+msgid "<strong>Document Templates</strong> &mdash; manage document templates"
+msgstr "<strong>Violezo vya Hati</strong> &mdash; dhibiti violezo vya hati"
+
+#: corehq/apps/users/static/users/js/edit_role.js
+msgid "Edit & View Document Templates"
+msgstr "Hariri na Utazame Violezo vya Hati"
+
+#: corehq/apps/users/static/users/js/edit_role.js
 msgid ""
 "<strong>Data</strong> &mdash; view, export, and edit form and case data, "
 "reassign cases"

@@ -62,6 +62,8 @@ jobs:
           base: master
           branch: create-pull-request/update-translations
           branch-suffix: short-commit-hash
+          # 41898282 is the GitHub user ID of github-actions[bot]
+          author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
           commit-message: |
             Update translations
           title: 'Update Translations'

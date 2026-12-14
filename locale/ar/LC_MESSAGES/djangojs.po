@@ -5598,6 +5598,20 @@ msgid "View-Only Data Dictionary"
 msgstr "عرض فقط قاموس البيانات"
 
 #: corehq/apps/users/static/users/js/edit_role.js
+#, fuzzy
+#| msgid "<strong>Groups</strong> &mdash; manage groups of mobile workers"
+msgid "<strong>Document Templates</strong> &mdash; manage document templates"
+msgstr ""
+"<strong>المجموعات</strong> &mdash; إدارة مجموعات العاملين على الأجهزة "
+"المحمولة"
+
+#: corehq/apps/users/static/users/js/edit_role.js
+#, fuzzy
+#| msgid "Document Template"
+msgid "Edit & View Document Templates"
+msgstr "قالب المستند"
+
+#: corehq/apps/users/static/users/js/edit_role.js
 msgid ""
 "<strong>Data</strong> &mdash; view, export, and edit form and case data, "
 "reassign cases"

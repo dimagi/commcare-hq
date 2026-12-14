@@ -33,7 +33,7 @@ class TestIsAvailableUpstreamDomain:
 
     def test_user_without_access_returns_false(self, mock_user):
         with patch('corehq.apps.linked_domain.dbaccessors.is_active_upstream_domain') as mock_active_upstream,\
-             patch('corehq.apps.linked_domain.util.user_has_access_in_all_domains') as mock_access:
+             patch('corehq.apps.linked_domain.util.has_linked_domains_permission_in_all_domains') as mock_access:
             mock_active_upstream.return_value = True
             mock_access.return_value = False
             result = is_available_upstream_domain('potential-upstream', 'downstream', mock_user)
@@ -42,7 +42,7 @@ class TestIsAvailableUpstreamDomain:
     def test_user_with_access_returns_true(self, mock_user):
         with patch('corehq.apps.linked_domain.dbaccessors.is_active_upstream_domain') as mock_active_upstream, \
             patch(
-                'corehq.apps.linked_domain.util.user_has_access_in_all_domains') as mock_access:
+                'corehq.apps.linked_domain.util.has_linked_domains_permission_in_all_domains') as mock_access:
             mock_active_upstream.return_value = True
             mock_access.return_value = True
             result = is_available_upstream_domain('potential-upstream', 'downstream', mock_user)
@@ -78,7 +78,7 @@ class TestIsDomainAvailableToLink:
         assert result is False
 
     def test_user_without_access_returns_false(self, mock_user):
-        with self._available_to_link_patch(user_has_access_in_all_domains=False):
+        with self._available_to_link_patch(has_linked_domains_permission_in_all_domains=False):
             result = is_domain_available_to_link('upstream', 'downstream', mock_user)
         assert result is False
 
@@ -95,12 +95,14 @@ class TestIsDomainAvailableToLink:
     def _available_to_link_patch(
             self,
             is_domain_in_active_link=False,
-            user_has_access_in_all_domains=True,
+            has_linked_domains_permission_in_all_domains=True,
             can_domain_access_linked_domains=True,
         ):
         return patch.multiple(
             'corehq.apps.linked_domain.util',
             is_domain_in_active_link=lambda *args: is_domain_in_active_link,
-            user_has_access_in_all_domains=lambda *args: user_has_access_in_all_domains,
+            has_linked_domains_permission_in_all_domains=(
+                lambda *args: has_linked_domains_permission_in_all_domains
+            ),
             can_domain_access_linked_domains=lambda *args: can_domain_access_linked_domains,
         )

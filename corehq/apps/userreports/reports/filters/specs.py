@@ -1,6 +1,3 @@
-from django.conf import settings
-from django.utils.module_loading import import_string
-
 from jsonobject.base import DefaultProperty
 
 from dimagi.ext.jsonobject import (
@@ -70,7 +67,10 @@ class FilterSpec(JsonObject):
             'village_choice_list'
         ]
     )
-    # this shows up as the ID in the filter HTML.
+    # this shows up as the ID in the filter HTML. Validated for SQL safety at
+    # save time in ReportConfiguration.validate_db_safe() and at query-build
+    # time in FilterValue, but not here, so existing reports stay loadable and
+    # fixable.
     slug = StringProperty(required=True)
     field = StringProperty(required=True)  # this is the actual column that is queried
     display = DefaultProperty()

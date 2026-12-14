@@ -137,7 +137,6 @@ from corehq.toggles import (
     EXPORTS_APPS_USE_ELASTICSEARCH,
     HIPAA_COMPLIANCE_CHECKBOX,
     MOBILE_UCR,
-    GA_OCS_CHATBOT,
     SECURE_SESSION_TIMEOUT,
     USE_LOGO_IN_SYSTEM_EMAILS,
 )
@@ -605,16 +604,12 @@ class DomainGlobalSettingsForm(forms.Form):
         else:
             self._handle_exports_use_elasticsearch_setting_value()
 
-        if not GA_OCS_CHATBOT.enabled(self.domain):
-            del self.fields['disable_chatbot']
-        else:
-            self._handle_disable_chatbot_setting_value()
+        self._handle_disable_chatbot_setting_value()
 
         checkbox_fields = [
             hqcrispy.CheckboxField('release_mode_visibility'),
+            hqcrispy.CheckboxField('disable_chatbot'),
         ]
-        if 'disable_chatbot' in self.fields:
-            checkbox_fields.append(hqcrispy.CheckboxField('disable_chatbot'))
         if 'enable_all_add_ons' in self.fields:
             checkbox_fields.append(hqcrispy.CheckboxField('enable_all_add_ons'))
         checkbox_fields.extend([
@@ -892,8 +887,7 @@ class DomainGlobalSettingsForm(forms.Form):
         self._save_opt_out_of_data_sharing_setting(domain)
         if EXPORTS_APPS_USE_ELASTICSEARCH.enabled(self.domain):
             self._save_exports_use_elasticsearch(domain)
-        if GA_OCS_CHATBOT.enabled(self.domain):
-            self._save_disable_chatbot()
+        self._save_disable_chatbot()
         domain.save()
         return True
 

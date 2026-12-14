@@ -107,7 +107,7 @@ $(function () {
     };
 
     var hideWarningModal = function (showLogin) {
-        $warningModal.hide();
+        warningModal.hide();
         if (showLogin) {
             loginModal.show();
         }
@@ -238,7 +238,7 @@ $(function () {
                         $button.text(error);
                         return null;
                     }
-                    $loginModal.hide();
+                    loginModal.hide();
                     $button.text(gettext("Done"));
                     _.delay(pollToShowModal, getDelayAndWarnIfNeeded(data.session_expiry));
                 }

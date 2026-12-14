@@ -3,7 +3,9 @@ import uuid
 from contextlib import contextmanager
 from unittest.mock import patch
 
+from django.db import connection
 from django.test import SimpleTestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils.http import urlencode
 
 from tastypie.bundle import Bundle
@@ -326,6 +328,71 @@ class TestLookupTableItemResourceV06(APIResourceTest):
             item_attributes=[]
         )
         cls.data_type.save()
+
+    def test_get_list_paginates_in_database(self):
+        for _ in range(3):
+            self._create_data_item()
+        url = f"{self.list_endpoint}?{urlencode({'limit': 1})}"
+
+        with CaptureQueriesContext(connection) as queries:
+            response = self._assert_auth_get_resource(url)
+
+        assert response.status_code == 200, response.content
+        content = json.loads(response.content)
+        assert len(content['objects']) == 1
+        assert content['meta']['total_count'] == 3
+        row_selects = [
+            q['sql'] for q in queries.captured_queries
+            if 'FROM "fixtures_lookuptablerow"' in q['sql'] and 'COUNT(' not in q['sql']
+        ]
+        assert row_selects and all('LIMIT 1' in sql for sql in row_selects), row_selects
+
+    def test_get_list_filters_by_data_type_id(self):
+        other_table = LookupTable(
+            domain=self.domain.name,
+            tag="other_table",
+            fields=[TypeField("fixture_property")],
+            item_attributes=[],
+        )
+        other_table.save()
+        row = self._create_data_item()
+        self._create_data_item(data_type=other_table)
+        url = f"{self.list_endpoint}?{urlencode({'data_type_id': self.data_type.id.hex})}"
+
+        response = self._assert_auth_get_resource(url)
+
+        assert response.status_code == 200, response.content
+        ids = [obj['id'] for obj in json.loads(response.content)['objects']]
+        assert ids == [row.id.hex]
+
+    def test_get_list_with_invalid_data_type_id(self):
+        url = f"{self.list_endpoint}?{urlencode({'data_type_id': 'not-a-uuid'})}"
+
+        response = self._assert_auth_get_resource(url)
+
+        assert response.status_code == 400, response.content
+
+    def test_get_list_with_unknown_data_type_id(self):
+        url = f"{self.list_endpoint}?{urlencode({'data_type_id': uuid.uuid4().hex})}"
+
+        response = self._assert_auth_get_resource(url)
+
+        assert response.status_code == 404, response.content
+
+    def test_get_list_with_data_type_id_from_another_domain(self):
+        other_table = LookupTable(
+            domain='other-domain',
+            tag="other_table",
+            fields=[TypeField("fixture_property")],
+            item_attributes=[],
+        )
+        other_table.save()
+        self.addCleanup(other_table.delete)
+        url = f"{self.list_endpoint}?{urlencode({'data_type_id': other_table.id.hex})}"
+
+        response = self._assert_auth_get_resource(url)
+
+        assert response.status_code == 404, response.content
 
     def _create_data_item(self, data_type=None):
         data_item = LookupTableRow(

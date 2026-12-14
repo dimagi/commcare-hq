@@ -20,17 +20,15 @@ var creditsManager = function (products, features, paymentHandler, canPurchaseCr
         _.each(features, function (feature) {
             self.features.push(creditItem('feature', feature, paymentHandler, canPurchaseCredits));
         });
-        self.prepayments(prepaymentsModel(self.products, self.features, paymentHandler));
+        self.prepayments(prepaymentsModel(paymentHandler));
     };
 
     return self;
 };
 
-var prepaymentsModel = function (products, features, paymentHandler) {
+var prepaymentsModel = function (paymentHandler) {
     var self = {};
     var prepaymentItems = paymentMethodHandler.prepaymentItems;
-    self.products = products;
-    self.features = features;
     self.paymentHandler = paymentHandler;
     self.cardPaymentCredit = ko.observable(cardPaymentCreditItem(paymentHandler));
     self.prepaymentInvoiceCredit = ko.observable(prepaymentInvoiceCreditItem(paymentHandler));
@@ -39,8 +37,6 @@ var prepaymentsModel = function (products, features, paymentHandler) {
         self.paymentHandler.reset();
         self.paymentHandler.paymentMethod(paymentMethod);
         self.paymentHandler.costItem(prepaymentItems({
-            products: self.products,
-            features: self.features,
             general_credit: self.cardPaymentCredit,
             invoice_credit: self.prepaymentInvoiceCredit,
         }));

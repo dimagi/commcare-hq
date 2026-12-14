@@ -1,21 +1,35 @@
 import pytest
 from reportlab.platypus import ListFlowable, Paragraph, Table
 
+from corehq.apps.document_templates.models import Area
 from corehq.apps.document_templates.rendering import (
     DocumentRenderError,
     MAX_AREA_LENGTH,
     MAX_RENDERED_LENGTH,
+    Document,
+    ImageContent,
+    MarkdownContent,
     _markdown_to_flowables,
     _markdown_to_html,
     _parse_variable_names,
-    _render_areas,
     get_area_names,
+    generate_document,
     get_variable_names,
     render_pdf,
-    render_preview,
 )
 
+from .utils import make_image
+
 VALUES = {'header': '', 'address': '', 'body': '', 'footer': ''}
+
+
+def _areas(values):
+    return {name: Area(value=value) for name, value in values.items()}
+
+
+def _generate(values, context):
+    document = generate_document(_areas(values), context)
+    return {name: content.text for name, content in document.areas.items()}
 
 
 def test_get_area_names():
@@ -52,21 +66,21 @@ def test_markdown_to_html_escapes_html(value, expected):
 
 def test_variable_names_lists_variables_used_in_areas():
     area_values = {**VALUES, 'address': '{{ name }}\n{{ street }}', 'body': 'Dear {{ name }}'}
-    assert get_variable_names(area_values) == ['name', 'street']
+    assert get_variable_names(_areas(area_values)) == ['name', 'street']
 
 
 def test_variable_names_is_empty_without_variables():
-    assert get_variable_names(VALUES) == []
+    assert get_variable_names(_areas(VALUES)) == []
 
 
 def test_variable_names_reports_a_syntax_error():
     with pytest.raises(DocumentRenderError, match='syntax error in body, line 1'):
-        get_variable_names({**VALUES, 'body': '{% if %}'})
+        get_variable_names(_areas({**VALUES, 'body': '{% if %}'}))
 
 
-def test_render_areas_fills_in_the_context():
+def test_generate_document_fills_in_the_context():
     area_values = {**VALUES, 'address': '{{ name }}', 'body': 'Dear {{ name }}'}
-    rendered = _render_areas(area_values, {'name': 'Ada'})
+    rendered = _generate(area_values, {'name': 'Ada'})
     assert rendered == {**VALUES, 'address': 'Ada', 'body': 'Dear Ada'}
 
 
@@ -76,44 +90,44 @@ def test_render_areas_fills_in_the_context():
     ('[a](http://b.test)', r'\[a\]\(http://b\.test\)'),
     ('# not a heading', r'\# not a heading'),
 ])
-def test_render_areas_makes_context_values_literal(value, expected):
-    rendered = _render_areas({**VALUES, 'body': '{{ name }}'}, {'name': value})
+def test_generate_document_makes_context_values_literal(value, expected):
+    rendered = _generate({**VALUES, 'body': '{{ name }}'}, {'name': value})
     assert rendered['body'] == expected
 
 
-def test_render_areas_keeps_authors_markdown():
-    rendered = _render_areas({**VALUES, 'body': '**Dear** {{ name }}'}, {'name': 'Ada'})
+def test_generate_document_keeps_authors_markdown():
+    rendered = _generate({**VALUES, 'body': '**Dear** {{ name }}'}, {'name': 'Ada'})
     assert rendered['body'] == '**Dear** Ada'
 
 
-def test_render_areas_requires_every_variable():
+def test_generate_document_requires_every_variable():
     with pytest.raises(DocumentRenderError, match="body: 'name' is undefined"):
-        _render_areas({**VALUES, 'body': '{{ name }}'}, {})
+        _generate({**VALUES, 'body': '{{ name }}'}, {})
 
 
-def test_render_areas_is_sandboxed():
+def test_generate_document_is_sandboxed():
     with pytest.raises(DocumentRenderError, match='Range too big'):
-        _render_areas({**VALUES, 'body': '{{ range(1000000) | list | length }}'}, {})
+        _generate({**VALUES, 'body': '{{ range(1000000) | list | length }}'}, {})
 
 
-def test_render_areas_rejects_a_long_area():
+def test_generate_document_rejects_a_long_area():
     with pytest.raises(DocumentRenderError, match='body is too long'):
-        _render_areas({**VALUES, 'body': 'x' * (MAX_AREA_LENGTH + 1)}, {})
+        _generate({**VALUES, 'body': 'x' * (MAX_AREA_LENGTH + 1)}, {})
 
 
-def test_render_areas_rejects_a_long_result():
+def test_generate_document_rejects_a_long_result():
     with pytest.raises(DocumentRenderError, match='too long once rendered'):
-        _render_areas({**VALUES, 'body': f"{{{{ 'x' * {MAX_RENDERED_LENGTH + 1} }}}}"}, {})
+        _generate({**VALUES, 'body': f"{{{{ 'x' * {MAX_RENDERED_LENGTH + 1} }}}}"}, {})
 
 
 def test_variable_names_rejects_a_long_area():
     with pytest.raises(DocumentRenderError, match='body is too long'):
-        get_variable_names({**VALUES, 'body': 'x' * (MAX_AREA_LENGTH + 1)})
+        get_variable_names(_areas({**VALUES, 'body': 'x' * (MAX_AREA_LENGTH + 1)}))
 
 
-def test_render_areas_reports_a_syntax_error():
+def test_generate_document_reports_a_syntax_error():
     with pytest.raises(DocumentRenderError, match='syntax error in footer, line 1'):
-        _render_areas({**VALUES, 'footer': '{% if %}'}, {})
+        _generate({**VALUES, 'footer': '{% if %}'}, {})
 
 
 def test_markdown_emphasis_mangles_dunder_names_in_values():
@@ -190,17 +204,24 @@ def test_render_pdf_lays_out_a_table():
 
 
 def _document(**areas):
-    return {area: {'type': 'markdown', 'value': areas.get(area, '')} for area in VALUES}
+    """Areas given as text are markdown"""
+    return Document({
+        name: MarkdownContent(area) if isinstance(area, str) else area
+        for name, area in {**VALUES, **areas}.items()
+    })
 
 
 def test_render_pdf_returns_a_pdf():
     assert render_pdf([_document(body='Hello')]).startswith(b'%PDF')
 
 
-def test_render_pdf_rejects_an_unknown_area_type():
-    document = {**_document(), 'body': {'type': 'image', 'value': 'x.png'}}
-    with pytest.raises(ValueError, match="Unknown area type: 'image'"):
-        render_pdf([document])
+@pytest.mark.parametrize('area', [
+    Area(type='unknown', value='x'),
+    Area(type='image', value='a-key'),  # images not loaded
+])
+def test_generate_document_rejects_an_area_it_cannot_render(area):
+    with pytest.raises(TypeError, match='body: an area of type'):
+        generate_document({**_areas(VALUES), 'body': area}, {})
 
 
 def test_render_pdf_starts_each_document_on_a_new_page():
@@ -227,6 +248,81 @@ def test_render_pdf_flows_the_body_over_pages():
     assert long.count(b'/Type /Page\n') > short.count(b'/Type /Page\n')
 
 
-def test_render_preview_returns_a_pdf():
-    pdf = render_preview({**VALUES, 'body': 'Dear {{ name }}'}, {'name': 'Ada'})
-    assert pdf.startswith(b'%PDF')
+def test_generate_document_keeps_images():
+    image = _image(make_image())
+    document = generate_document({**_areas(VALUES), 'body': image}, {})
+    assert document.areas['body'] is image
+
+
+@pytest.mark.parametrize('area', [
+    Area(type='image', value='{{ name }}'),
+    ImageContent(b'{{ name }}', (1, 1)),
+])
+def test_variable_names_ignores_other_area_types(area):
+    assert get_variable_names({**_areas(VALUES), 'body': area}) == []
+
+
+def _image(data):
+    return ImageContent.from_data(data)
+
+
+def _image_flowable(data, width, height, alignment):
+    [flowable] = _image(data).flowables(width, height, alignment)
+    return flowable
+
+
+def test_image_content_reads_the_size():
+    assert _image(make_image(size=(10, 20))).size == (10, 20)
+
+
+def test_image_content_rejects_an_image_that_cannot_be_read():
+    with pytest.raises(DocumentRenderError, match='The image cannot be read'):
+        _image(b'not an image')
+
+
+@pytest.mark.parametrize('image_size, frame, expected', [
+    ((100, 50), (504, 72), (100, 50)),  # never scaled up
+    ((2000, 100), (504, 72), (504, 25.2)),  # too wide
+    ((100, 1000), (504, 72), (7.2, 72)),  # too tall
+    ((4000, 4000), (504, 612), (504, 504)),
+])
+def test_image_is_scaled_down_to_fit_keeping_its_ratio(image_size, frame, expected):
+    flowable = _image_flowable(make_image(size=image_size), *frame, 'LEFT')
+    assert (round(flowable.drawWidth, 1), round(flowable.drawHeight, 1)) == expected
+
+
+@pytest.mark.parametrize('alignment', ['LEFT', 'CENTER'])
+def test_image_is_aligned(alignment):
+    assert _image_flowable(make_image(), 504, 72, alignment).hAlign == alignment
+
+
+@pytest.mark.parametrize('area_name', list(VALUES))
+def test_render_pdf_draws_an_image_in_any_area(area_name):
+    pdf = render_pdf([_document(**{area_name: _image(make_image())})])
+    assert b'/Subtype /Image' in pdf
+
+
+@pytest.mark.parametrize('area_name', list(VALUES))
+def test_render_pdf_fits_an_image_that_is_larger_than_the_area(area_name):
+    render_pdf([_document(**{area_name: _image(make_image(size=(4000, 4000)))})])
+
+
+def test_render_pdf_moves_a_body_image_that_does_not_fit_below_the_address_to_the_next_page():
+    small = render_pdf([_document(body=_image(make_image(size=(100, 50))))])
+    tall = render_pdf([_document(body=_image(make_image(size=(100, 4000))))])
+    assert small.count(b'/Type /Page\n') == 1
+    assert tall.count(b'/Type /Page\n') == 2
+
+
+def test_generate_document_renders_markdown_around_an_image():
+    areas = {**_areas(VALUES), 'header': _image(make_image()), 'body': Area(value='Dear {{ name }}')}
+    document = generate_document(areas, {'name': 'Ada'})
+    assert document.areas['header'] is areas['header']
+    assert document.areas['body'] == MarkdownContent('Dear Ada')
+    assert b'/Subtype /Image' in render_pdf([document])
+
+
+def test_render_pdf_leaves_a_missing_area_blank():
+    document = _document()
+    del document.areas['header']
+    assert render_pdf([document]).startswith(b'%PDF')

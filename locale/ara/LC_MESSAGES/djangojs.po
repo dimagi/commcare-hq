@@ -5529,6 +5529,14 @@ msgid "View-Only Data Dictionary"
 msgstr "عرض فقط قاموس البيانات"
 
 #: corehq/apps/users/static/users/js/edit_role.js
+msgid "<strong>Document Templates</strong> &mdash; manage document templates"
+msgstr "<strong>قوالب المستندات</strong> &mdash; إدارة قوالب المستندات"
+
+#: corehq/apps/users/static/users/js/edit_role.js
+msgid "Edit & View Document Templates"
+msgstr "تحرير قوالب المستندات وعرضها"
+
+#: corehq/apps/users/static/users/js/edit_role.js
 msgid ""
 "<strong>Data</strong> &mdash; view, export, and edit form and case data, "
 "reassign cases"
