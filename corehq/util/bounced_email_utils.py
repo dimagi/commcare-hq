@@ -84,7 +84,7 @@ def get_email_statuses(emails):
     complaint_bounced_emails = _get_complaint_bounced_emails(bounced_emails)
     legacy_bounced_emails = _get_legacy_bounced_emails(emails)
     emails_over_limit = _get_emails_over_limit(emails)
-    whitelisted_emails = set(get_emails_to_never_bounce()).union(set(emails))
+    whitelisted_emails = set(get_emails_to_never_bounce())
     for email in emails:
         statuses_for_email = {
             'blocked': email in blocked_emails,
