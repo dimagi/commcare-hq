@@ -155,8 +155,15 @@
                      $button.text(error);
                  } else {
                      // Keeps the input value in the outer window in sync with newest token generated in
-@@ -226,12 +235,12 @@
-                         // Forms render their own token with {% csrf_token %}, which takes precedence over the header
+@@ -220,18 +229,18 @@
+                     var outerCSRFInput = $('#csrfTokenContainer');
+                     var iframeInputValue;
+                     try {
+-                        var iframe = $modal.find('iframe').get(0).contentWindow.document;
++                        var iframe = $loginModal.find('iframe').get(0).contentWindow.document;
+                         iframeInputValue = iframe.getElementById('csrfTokenContainer').value;
+                         outerCSRFInput.val(iframeInputValue);
+                         // Update all {% csrf_token %} inputs on the page
                          $("input[name=csrfmiddlewaretoken]").val(iframeInputValue);
                      } catch {
 -                        $button.removeClass("btn-default").addClass("btn-danger");
