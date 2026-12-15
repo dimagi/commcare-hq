@@ -1,6 +1,8 @@
 Importing cases from a remote FHIR service
 ==========================================
 
+.. note:: Deprecated. Not for new projects. See :doc:`index`.
+
 Overview
 --------
 
