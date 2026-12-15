@@ -72,6 +72,13 @@ module.exports = function (grunt) {
                 visible: false,
                 timeout: 120000,
                 reporter: reporter,
+                // Tests only need the test server. Without these, Chrome
+                // fetches component updates and calls other Google services,
+                // which CI's egress allowlist would otherwise have to allow.
+                args: [
+                    'disable-component-update',
+                    'host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE ' + BASE_ADDRESS,
+                ],
             };
 
         // For running in docker

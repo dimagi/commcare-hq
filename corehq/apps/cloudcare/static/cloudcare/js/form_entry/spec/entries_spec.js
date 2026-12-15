@@ -51,7 +51,12 @@ describe('Entries', function () {
         };
         spy = sinon.spy();
         $.subscribe('formplayer.' + constants.ANSWER, spy);
-        this.clock = sinon.useFakeTimers(new Date("2020-03-15 15:41").getTime());
+        // Leave requestAnimationFrame real: the test runner polls for results with
+        // it, and never sees them if a fake clock swallows its callback.
+        this.clock = sinon.useFakeTimers({
+            now: new Date("2020-03-15 15:41").getTime(),
+            toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+        });
     });
 
     afterEach(function () {

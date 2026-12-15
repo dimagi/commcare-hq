@@ -53,7 +53,6 @@ jobs:
         # storage.googleapis.com, the sentry.io host: Codecov CLI (scheduled runs)
         # stripe, geolite.info, infobip: tests that call real services
         # google.com, dimagi.com: tests that resolve real hostnames
-        # other Google hosts: Chrome background traffic during JS tests
         # api.snapcraft.io: snapd on the runner image
         allowed-endpoints: >-
           github.com:443 *.githubapp.com:443 raw.githubusercontent.com:443
@@ -65,7 +64,6 @@ jobs:
           cli.codecov.io:443 ingest.codecov.io:443 storage.googleapis.com:443 o26192.ingest.us.sentry.io:443
           api.stripe.com:443 geolite.info:443 none.api.infobip.com:443
           google.com:443 dimagi.com:443 www.dimagi.com:443
-          www.google.com:443 accounts.google.com:443 www.gstatic.com:443 content-autofill.googleapis.com:443 update.googleapis.com:443 update.googleapis.com:80 clients2.google.com:80 edgedl.me.gvt1.com:80
           api.snapcraft.io:443
 
     - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
