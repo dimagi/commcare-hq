@@ -7,6 +7,8 @@ If you do not make a payment before tomorrow, your subscription will automatical
 
 To see the full list of unpaid invoices you can follow this link: {{ statements_url }}
 
+For more information on Subscription Management & Billing, please visit https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing
+
 If you have any questions, please don’t hesitate to contact {{ contact_email }}. Thank you for using CommCare.
 
 Best regards,
