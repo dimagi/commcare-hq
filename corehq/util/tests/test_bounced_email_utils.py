@@ -4,12 +4,14 @@ from django.test import TestCase, override_settings
 
 from corehq.util.bounced_email_utils import (
     BounceKind,
+    get_block_status,
     get_bounce_details,
     get_email_statuses,
 )
 from corehq.util.models import (
     BOUNCE_EVENT_THRESHOLD,
     HOURS_UNTIL_TRANSIENT_BOUNCES_EXPIRE,
+    LEGACY_BOUNCE_MANAGER_DATE,
     BouncedEmail,
     BounceSubType,
     ComplaintBounceMeta,
@@ -27,6 +29,66 @@ class TestGetEmailStatuses(TestCase):
         statuses = get_email_statuses(['someone@example.com', SYSTEM_EMAIL])
         assert statuses['someone@example.com']['whitelisted'] is False
         assert statuses[SYSTEM_EMAIL]['whitelisted'] is True
+
+
+class TestGetBlockStatus(TestCase):
+    def test_not_blocked(self):
+        status = _block_status(EMAIL)
+        assert status.is_blocked is False
+        assert status.reasons == []
+        assert status.whitelisted is False
+
+    def test_invalid_format(self):
+        status = _block_status('no-tld@example')
+        assert status.is_blocked is True
+        assert status.reasons == ['invalid_format']
+
+    def test_legacy_bounce_without_events(self):
+        bounced = BouncedEmail.objects.create(email=EMAIL)
+        BouncedEmail.objects.filter(pk=bounced.pk).update(
+            created=LEGACY_BOUNCE_MANAGER_DATE - timedelta(days=1)
+        )
+
+        status = _block_status(EMAIL)
+
+        assert status.is_blocked is True
+        assert status.reasons == ['legacy_bounced']
+        assert get_bounce_details(EMAIL).events == []
+
+    def test_multiple_reasons(self):
+        bounced = BouncedEmail.objects.create(email=EMAIL)
+        now = datetime.utcnow()
+        _create_permanent(bounced, now, BounceSubType.SUPPRESSED)
+        for _ in range(BOUNCE_EVENT_THRESHOLD + 1):
+            _create_permanent(bounced, now, BounceSubType.GENERAL)
+
+        status = _block_status(EMAIL)
+
+        assert status.is_blocked is True
+        assert status.reasons == ['permanently_bounced', 'over_limits']
+
+    def test_general_bounces_under_threshold_not_blocked(self):
+        bounced = BouncedEmail.objects.create(email=EMAIL)
+        for _ in range(BOUNCE_EVENT_THRESHOLD):
+            _create_permanent(
+                bounced, datetime.utcnow(), BounceSubType.GENERAL
+            )
+
+        status = _block_status(EMAIL)
+
+        assert status.is_blocked is False
+        assert status.reasons == []
+
+    @override_settings(SOFT_ASSERT_EMAIL=SYSTEM_EMAIL)
+    def test_whitelist_overrides_reasons(self):
+        bounced = BouncedEmail.objects.create(email=SYSTEM_EMAIL)
+        _create_permanent(bounced, datetime.utcnow(), BounceSubType.SUPPRESSED)
+
+        status = _block_status(SYSTEM_EMAIL)
+
+        assert status.is_blocked is False
+        assert status.reasons == ['permanently_bounced']
+        assert status.whitelisted is True
 
 
 class TestGetBounceDetails(TestCase):
@@ -154,3 +216,7 @@ def _create_transient(email, timestamp, created=None):
     TransientBounceEmail.objects.filter(pk=bounce.pk).update(
         created=created or timestamp
     )
+
+
+def _block_status(email):
+    return get_block_status(email, get_email_statuses([email])[email])

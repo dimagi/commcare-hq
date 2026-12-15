@@ -122,6 +122,43 @@ def get_email_statuses(emails):
     return statuses_by_email
 
 
+# The statuses from ``get_email_statuses`` that stop email being sent
+BLOCKING_STATUSES = (
+    'blocked',
+    'invalid_format',
+    'permanently_bounced',
+    'complaint_bounced',
+    'legacy_bounced',
+    'over_limits',
+)
+
+
+@dataclass
+class BlockStatus:
+    """
+    Whether an email is blocked from being sent to, and the statuses
+    responsible. ``reasons`` lists the blocking statuses even when the
+    email is whitelisted, so that support can see what the whitelist is
+    overriding.
+    """
+
+    is_blocked: bool
+    reasons: list[str]
+    whitelisted: bool
+
+
+def get_block_status(email, statuses):
+    """
+    :param statuses: the statuses of ``email`` from ``get_email_statuses``
+    """
+    return BlockStatus(
+        # Use the same check as sending email, so that this can't drift
+        is_blocked=email in BouncedEmail.get_hard_bounced_emails([email]),
+        reasons=[status for status in BLOCKING_STATUSES if statuses[status]],
+        whitelisted=statuses['whitelisted'],
+    )
+
+
 class BounceKind:
     PERMANENT = 'Permanent'
     COMPLAINT = 'Complaint'
