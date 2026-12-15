@@ -31,6 +31,30 @@
       >
       for more information.
     </p>
+    {% with reasons=block_status.reasons|join:", " %}
+      {% if block_status.is_blocked %}
+        <div class="alert alert-danger">
+          <strong>{% trans "Blocked:" %}</strong>
+          {% if reasons %}
+            {% blocktrans trimmed %}yes, because {{ reasons }}{% endblocktrans %}
+          {% else %}
+            {% trans "yes" %}
+          {% endif %}
+        </div>
+      {% elif block_status.whitelisted and reasons %}
+        <div class="alert alert-warning">
+          <strong>{% trans "Blocked:" %}</strong>
+          {% blocktrans trimmed %}
+            no, because it is whitelisted as a system email. It would otherwise
+            be blocked because {{ reasons }}.
+          {% endblocktrans %}
+        </div>
+      {% else %}
+        <div class="alert alert-success">
+          <strong>{% trans "Blocked:" %}</strong> {% trans "no" %}
+        </div>
+      {% endif %}
+    {% endwith %}
     <table class="table table-striped table-bordered">
       <tr>
         <th class="col-sm-4">{% trans "Type" %}</th>
@@ -87,6 +111,9 @@
             No bounce events recorded (transient bounces older than {{ hours }}
             hours are not shown).
           {% endblocktrans %}
+          {% if block_status.is_blocked %}
+            {% trans "The block does not come from bounce events." %}
+          {% endif %}
         </p>
       {% endif %}
     {% endwith %}

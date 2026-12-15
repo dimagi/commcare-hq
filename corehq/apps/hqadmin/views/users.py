@@ -71,6 +71,7 @@ from corehq.toggles import ALL_TAGS, IS_CONTRACTOR
 from corehq.toggles.sql_models import ToggleEditPermission
 from corehq.util import reverse
 from corehq.util.bounced_email_utils import (
+    get_block_status,
     get_bounce_details,
     get_email_statuses,
 )
@@ -952,6 +953,7 @@ def email_status(request):
             context.update({
                 'email': email,
                 'statuses': statuses,
+                'block_status': get_block_status(email, statuses),
                 'bounce_details': get_bounce_details(email),
             })
 

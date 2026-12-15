@@ -1,10 +1,11 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.test import TestCase
 from django.urls import reverse
 
 from corehq.apps.users.models import WebUser
 from corehq.util.models import (
+    LEGACY_BOUNCE_MANAGER_DATE,
     BouncedEmail,
     BounceSubType,
     PermanentBounceMeta,
@@ -58,3 +59,16 @@ class TestEmailStatusView(TestCase):
         assert response.status_code == 200
         assert response.context['bounce_details'].events == []
         assert 'No bounce events recorded' in response.content.decode()
+
+    def test_blocked_without_bounce_events(self):
+        bounced = BouncedEmail.objects.create(email=EMAIL)
+        BouncedEmail.objects.filter(pk=bounced.pk).update(
+            created=LEGACY_BOUNCE_MANAGER_DATE - timedelta(days=1)
+        )
+
+        response = self.client.get(reverse('email_status'), {'q': EMAIL})
+
+        assert response.context['block_status'].is_blocked is True
+        content = ' '.join(response.content.decode().split())
+        assert 'yes, because legacy_bounced' in content
+        assert 'The block does not come from bounce events.' in content
