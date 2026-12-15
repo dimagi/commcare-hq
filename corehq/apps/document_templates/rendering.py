@@ -21,13 +21,16 @@ of an image. Rendering takes three steps:
 The layout lives in a single function (:func:`_us_letter`) so that another
 can be added next to it.
 """
+import functools
 import html
 import re
 from io import BytesIO
+from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
 import attrs
 import markdown
+from markdown.inlinepatterns import SimpleTagInlineProcessor
 from attrs import define
 from bs4 import BeautifulSoup
 from django.utils.translation import gettext as _
@@ -44,6 +47,8 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.lib.utils import ImageReader
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import (
     BaseDocTemplate,
@@ -70,16 +75,62 @@ _BODY_TOP = 3.5 * inch
 _FOOTER_HEIGHT = 1 * inch
 _BODY_HEIGHT = _PAGE_HEIGHT - 2 * _MARGIN - _FOOTER_HEIGHT  # on the pages after the first
 
+# Nunito Sans sets Latin text. It has no Burmese, so Burmese runs
+# are set in Noto Sans Myanmar, which needs shaping (uharfbuzz).
+# Burmese has no italic, so italic Burmese is set upright.
+_FONTS_DIR = Path(__file__).parent / 'fonts'
+FONT = 'NunitoSans'
+FONT_SIZE = 12
+BOLD_FONT = 'NunitoSans-Bold'
+MYANMAR_FONT = 'NotoSansMyanmar'
+MYANMAR_BOLD_FONT = 'NotoSansMyanmar-Bold'
+
+# Myanmar, Myanmar Extended-B and Extended-A, with the zero-width space that
+# marks word breaks in Burmese and the joiners
+MYANMAR_RE = re.compile('[\u1000-\u109f\ua9e0-\ua9ff\uaa60-\uaa7f\u200b-\u200d]+')
+
+
+@functools.cache
+def _register_fonts():
+    # Lazily, to keep it out of Django startup
+    for name, file, shaped in [
+        (FONT, 'NunitoSans-Regular.ttf', False),
+        (BOLD_FONT, 'NunitoSans-Bold.ttf', False),
+        ('NunitoSans-Italic', 'NunitoSans-Italic.ttf', False),
+        ('NunitoSans-BoldItalic', 'NunitoSans-BoldItalic.ttf', False),
+        (MYANMAR_FONT, 'NotoSansMyanmar-Regular.ttf', True),
+        (MYANMAR_BOLD_FONT, 'NotoSansMyanmar-Bold.ttf', True),
+    ]:
+        pdfmetrics.registerFont(TTFont(name, _FONTS_DIR / file, shaped=shaped))
+    pdfmetrics.registerFontFamily(
+        FONT, normal=FONT, bold=BOLD_FONT, italic='NunitoSans-Italic', boldItalic='NunitoSans-BoldItalic',
+    )
+    pdfmetrics.registerFontFamily(
+        MYANMAR_FONT, normal=MYANMAR_FONT, bold=MYANMAR_BOLD_FONT,
+        italic=MYANMAR_FONT, boldItalic=MYANMAR_BOLD_FONT,
+    )
+
+
 _sheet = getSampleStyleSheet()
-BODY = _sheet['BodyText']
-QUOTE = ParagraphStyle(
-    'quote', parent=BODY, fontName='Helvetica-Oblique', leftIndent=18, textColor=colors.HexColor('#555555'),
-)
-TABLE_HEADER = ParagraphStyle('table_header', parent=BODY, fontName='Helvetica-Bold')
-HEADINGS = {f'h{n}': _sheet[f'Heading{min(n, 3)}'] for n in range(1, 7)}
+BODY = ParagraphStyle('BodyText', parent=_sheet['BodyText'], fontName=FONT, fontSize=FONT_SIZE,
+                      leading=FONT_SIZE * 1.5)
+QUOTE = ParagraphStyle('quote', parent=BODY, leftIndent=18, textColor=colors.HexColor('#555555'))
+TABLE_HEADER = ParagraphStyle('table_header', parent=BODY, fontName=BOLD_FONT)
+HEADINGS = {
+    f'h{n}': ParagraphStyle(name, parent=_sheet[name], fontName=BOLD_FONT)
+    for n in range(1, 7)
+    for name in [f'Heading{min(n, 3)}']
+}
 
 # HTML tag -> reportlab paragraph markup tag
-INLINE_TAGS = {'strong': 'b', 'em': 'i'}
+INLINE_TAGS = {'strong': 'b', 'em': 'i', 'u': 'u', 'strike': 'strike'}
+
+# HTML tags whose text is bold, by tag or by paragraph style
+BOLD_TAGS = {'strong', 'th', *HEADINGS}
+
+# Markdown inline patterns: ``__underline__``, not inside words, and ``~~strike~~``
+UNDERLINE_RE = r'(?<!\w)(__)(?!_)(.+?)(?<!_)__(?!\w)'
+STRIKE_RE = r'(~~)(?!~)(.+?)(?<!~)~~'
 
 # Links in the PDF can only open these
 LINK_SCHEME_RE = re.compile(r'(https?|mailto):', re.IGNORECASE)
@@ -88,6 +139,9 @@ LINK_SCHEME_RE = re.compile(r'(https?|mailto):', re.IGNORECASE)
 BLANK_RE = re.compile(r'\[\[blank(?::(\d{1,3}))?\]\]')
 DEFAULT_BLANK_LENGTH = 20
 MAX_BLANK_LENGTH = 100
+
+# ``[[page break]]`` on a line of its own: the body continues on the next page
+PAGE_BREAK_RE = re.compile(r'^[ \t]*\[\[page break\]\][ \t]*$', re.MULTILINE)
 
 # Limits on author-written Jinja, in characters, before and after rendering
 MAX_AREA_LENGTH = 50_000
@@ -183,10 +237,16 @@ def _parse_variable_names(text):
 
 
 def _markdown_to_html(value):
-    """HTML for markdown ``value``; HTML in ``value`` is escaped, not passed through"""
-    md = markdown.Markdown(extensions=['nl2br', 'tables'])
+    """HTML for markdown ``value``; HTML in ``value`` is escaped, not passed through
+
+    ``__text__`` is underlined, not bold, and ``~~text~~`` is struck through.
+    """
+    md = markdown.Markdown(extensions=['nl2br', 'tables', 'sane_lists'])
     md.preprocessors.deregister('html_block')
     md.inlinePatterns.deregister('html')
+    # Priority 55 runs before the underscore emphasis (50), so __ is not bold
+    md.inlinePatterns.register(SimpleTagInlineProcessor(UNDERLINE_RE, 'u'), 'underline', 55)
+    md.inlinePatterns.register(SimpleTagInlineProcessor(STRIKE_RE, 'strike'), 'strike', 55)
     return md.convert(value)
 
 
@@ -299,6 +359,8 @@ def _check_fixed_areas(document):
         if not area.is_fixed:
             continue
         flowables = _area_flowables(document, area, area.height)
+        if any(isinstance(flowable, PageBreak) for flowable in flowables):
+            raise DocumentRenderError(f'{area.name} cannot have a page break; only the body flows over pages')
         # draws what fits, leaves the rest
         _frame(area.top, area.height).addFromList(flowables, Canvas(BytesIO()))
         if flowables:
@@ -378,9 +440,15 @@ def _area_flowables(document, area, height):
 
 
 def _markdown_to_flowables(text):
-    """:returns: reportlab flowables for markdown ``text``"""
-    soup = BeautifulSoup(_markdown_to_html(text), 'html.parser')
-    return _children_to_flowables(soup.children, BODY)
+    """:returns: reportlab flowables for markdown ``text``, with a page break for each ``[[page break]]``"""
+    _register_fonts()
+    flowables = []
+    for n, chunk in enumerate(PAGE_BREAK_RE.split(text)):
+        if n:
+            flowables.append(PageBreak())
+        soup = BeautifulSoup(_markdown_to_html(chunk), 'html.parser')
+        flowables.extend(_children_to_flowables(soup.children, BODY))
+    return flowables
 
 
 def _children_to_flowables(children, style):
@@ -459,10 +527,21 @@ def _blank(match):
     return f'<u>{"&nbsp;" * length}</u>'
 
 
+def _set_myanmar_font(markup, bold):
+    """Burmese runs in ``markup`` set in the Myanmar font
+
+    A ``<font>`` tag names the exact font, so bold, from ``<b>`` or the
+    paragraph style, is chosen here.
+    """
+    font = MYANMAR_BOLD_FONT if bold else MYANMAR_FONT
+    return MYANMAR_RE.sub(lambda match: f'<font name="{font}">{match[0]}</font>', markup)
+
+
 def _inline(child):
     """Paragraph markup for an inline element or text; user text is escaped, the tags are ours"""
     if isinstance(child, str):
-        return BLANK_RE.sub(_blank, escape(child))
+        bold = any(parent.name in BOLD_TAGS for parent in child.parents)
+        return BLANK_RE.sub(_blank, _set_myanmar_font(escape(child), bold))
     if child.name == 'br':
         return '<br/>'
     inner = _inline_children(child)
