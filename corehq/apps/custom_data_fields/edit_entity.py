@@ -8,13 +8,18 @@ from django.core.validators import RegexValidator
 from django.forms.widgets import Select
 from django.urls import reverse
 from django.utils.translation import gettext as _
-from django.utils.html import escape
+from django.utils.html import escape, format_html
 from corehq.apps.accounting.utils import domain_has_privilege
 
 from crispy_forms.layout import HTML, Div, Field, Fieldset, Layout
 from memoized import memoized
 
-from corehq.apps.hqwebapp.crispy import FieldsetAccordionGroup, HQFormHelper, HQModalFormHelper
+from corehq.apps.hqwebapp.crispy import (
+    FieldsetAccordionGroup,
+    HQFormHelper,
+    HQModalFormHelper,
+    SafeHTML,
+)
 from corehq import privileges
 
 from .models import (
@@ -297,11 +302,10 @@ class CustomDataEditor(object):
     def uncategorized_form(self):
 
         def FakeInput(val):
-            return HTML('<p class="form-control-static">{}</p>'
-                        .format(val))
+            return SafeHTML(format_html('<p class="form-control-static">{}</p>', val))
 
         def Label(val):
-            return HTML('<label class="control-label col-sm-3 col-md-2">{}</label>'.format(val))
+            return SafeHTML(format_html('<label class="control-label col-sm-3 col-md-2">{}</label>', val))
 
         def _make_field_div(slug, val):
             return Div(
