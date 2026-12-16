@@ -12,8 +12,8 @@ from corehq.apps.app_manager.models import TemplateAppSector
 from corehq.apps.domain.decorators import require_superuser
 from corehq.apps.hqadmin.manage_template_apps.forms import TemplateAppForm, TemplateAppSectorForm
 from corehq.apps.hqadmin.manage_template_apps.helpers import (
-    TemplateAppSourceDomainMissing,
     get_released_source_applications,
+    source_domain_exists,
 )
 from corehq.apps.hqadmin.views.utils import BaseAdminSectionView
 from corehq.apps.hqwebapp.decorators import use_bootstrap5
@@ -34,12 +34,10 @@ class ManageTemplateAppsView(BaseAdminSectionView):
 
     @property
     def page_context(self):
-        try:
-            get_released_source_applications()
-        except TemplateAppSourceDomainMissing:
-            message = SOURCE_MISSING_MESSAGE.format(domain=TEMPLATE_APP_SOURCE_DOMAIN)
-            return {'source_missing': True, 'source_missing_message': message}
-        return {'source_missing': False}
+        if source_domain_exists():
+            return {'source_missing': False}
+        message = SOURCE_MISSING_MESSAGE.format(domain=TEMPLATE_APP_SOURCE_DOMAIN)
+        return {'source_missing': True, 'source_missing_message': message}
 
 
 @method_decorator([require_superuser, use_bootstrap5], name='dispatch')

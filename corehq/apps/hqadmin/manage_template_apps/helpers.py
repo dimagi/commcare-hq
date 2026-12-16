@@ -7,8 +7,12 @@ class TemplateAppSourceDomainMissing(Exception):
     """The template app source domain does not exist in this environment."""
 
 
+def source_domain_exists():
+    return Domain.get_by_name(TEMPLATE_APP_SOURCE_DOMAIN) is not None
+
+
 def get_released_source_applications():
-    if Domain.get_by_name(TEMPLATE_APP_SOURCE_DOMAIN, strict=True) is None:
+    if not source_domain_exists():
         raise TemplateAppSourceDomainMissing
     apps = (
         AppES()
