@@ -49,7 +49,7 @@ dependencies = [
     "django-transfer",
     "django-two-factor-auth",
     "django-user-agents",
-    "django~=5.2.17",
+    "django~=5.2.20",
     "djangorestframework",
     "dropbox",
     "elasticsearch6>=6.0.0,<7.0.0",
@@ -116,6 +116,7 @@ dependencies = [
     "tropo-webapi-python",
     "turn-python",
     "twilio",
+    "uharfbuzz>=0.57.0",
     "xlrd",
     "xlwt",
 ]

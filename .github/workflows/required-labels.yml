@@ -18,3 +18,15 @@ jobs:
         run: |
           echo "::error title=Missing product label::This PR requires a product/ label before it can be merged."
           exit 1
+
+  check_not_wip:
+    name: 🚧 Not marked work in progress
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail while a work-in-progress label is present
+        if: >-
+          contains(github.event.pull_request.labels.*.name, 'Open for review: do not merge')
+          || contains(github.event.pull_request.labels.*.name, 'awaiting QA')
+        run: |
+          echo "::error title=Work in progress::Remove the 'Open for review: do not merge' or 'awaiting QA' label before merging."
+          exit 1

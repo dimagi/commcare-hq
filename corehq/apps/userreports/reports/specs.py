@@ -93,8 +93,9 @@ class BaseReportColumn(JsonObject):
     def validate_db_safe(self):
         """Raise ``BadSpecError`` if the column would build unsafe SQL.
 
-        Called from ``ReportConfiguration.validate()`` (save time), not at wrap
-        time, so existing non-conforming reports can still be loaded and fixed.
+        Called from ``ReportConfiguration.validate_db_safe()`` on save, not at
+        wrap time or from ``validate()``, so existing non-conforming reports can
+        still be loaded, fixed and deleted.
         """
 
     @classmethod
@@ -258,6 +259,9 @@ class ExpandedColumn(ReportColumn):
     type = TypeProperty('expanded')
     field = StringProperty(required=True)
     max_expansion = IntegerProperty(default=DEFAULT_MAXIMUM_EXPANSION)
+
+    def validate_db_safe(self):
+        validate_column_name(self.field)
 
     @classmethod
     def wrap(cls, obj):

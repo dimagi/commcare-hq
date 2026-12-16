@@ -240,6 +240,7 @@ builds
  0001_initial
  0002_populate_commcaremobilebuild
  0003_remove_commcaremobilebuild_couch_id
+ 0004_remove_couch_id_from_database
 campaign
  0001_initial
  0002_dashboardmap_dashboardreport
@@ -474,6 +475,7 @@ document_templates
  0001_initial
  0002_template_deleted
  0003_rename_variables_to_areas
+ 0004_template_is_linked
 domain
  0001_initial
  0002_auto_20171020_1428
@@ -790,6 +792,7 @@ linked_domain
  0024_alter_domainlinkhistory_model
  0025_alter_domainlinkhistory_model_choices
  0026_domainlinkhistory_case_search_endpoint
+ 0027_domainlinkhistory_document_template
 locations
  0001_initial
  0002_auto_20160420_2105
