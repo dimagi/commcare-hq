@@ -167,8 +167,13 @@ class BounceKind:
 
 @dataclass
 class BounceEvent:
+    """
+    ``recorded`` is when HQ stored the bounce. That is what decides
+    whether a transient bounce is still active.
+    """
+
     kind: str
-    timestamp: datetime
+    recorded: datetime
     sub_type: str | None = None
     reason: str | None = None
     feedback_type: str | None = None
@@ -199,14 +204,14 @@ class BounceDetails:
 
     @property
     def last_bounce_at(self):
-        return self.events[0].timestamp if self.events else None
+        return self.events[0].recorded if self.events else None
 
 
 def get_bounce_details(email):
     permanent = [
         BounceEvent(
             kind=BounceKind.PERMANENT,
-            timestamp=meta.timestamp,
+            recorded=meta.created,
             sub_type=meta.sub_type,
             reason=meta.reason,
             destination=meta.destination or [],
@@ -218,7 +223,7 @@ def get_bounce_details(email):
     complaints = [
         BounceEvent(
             kind=BounceKind.COMPLAINT,
-            timestamp=meta.timestamp,
+            recorded=meta.created,
             sub_type=meta.sub_type,
             feedback_type=meta.feedback_type,
             destination=meta.destination or [],
@@ -228,14 +233,14 @@ def get_bounce_details(email):
         ).defer('headers')
     ]
     transient = [
-        BounceEvent(kind=BounceKind.TRANSIENT, timestamp=timestamp)
-        for timestamp in TransientBounceEmail.get_active_query()
+        BounceEvent(kind=BounceKind.TRANSIENT, recorded=created)
+        for created in TransientBounceEmail.get_active_query()
         .filter(email=email)
-        .values_list('timestamp', flat=True)
+        .values_list('created', flat=True)
     ]
     events = sorted(
         permanent + complaints + transient,
-        key=lambda e: e.timestamp,
+        key=lambda e: e.recorded,
         reverse=True,
     )
     return BounceDetails(

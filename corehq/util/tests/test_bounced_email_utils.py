@@ -2,6 +2,8 @@ from datetime import datetime, timedelta
 
 from django.test import TestCase, override_settings
 
+import time_machine
+
 from corehq.util.bounced_email_utils import (
     BounceKind,
     get_block_status,
@@ -124,9 +126,9 @@ class TestGetBounceDetails(TestCase):
         _create_permanent(
             bounced, now - timedelta(days=1), BounceSubType.SUPPRESSED
         )
-        ComplaintBounceMeta.objects.create(
-            bounced_email=bounced,
-            timestamp=now - timedelta(days=2),
+        _create_complaint(
+            bounced,
+            now - timedelta(days=2),
             feedback_type='abuse',
             sub_type='OnAccountSuppressionList',
             destination=[EMAIL],
@@ -197,25 +199,28 @@ class TestGetBounceDetails(TestCase):
 
 
 def _create_permanent(
-    bounced_email, timestamp, sub_type, reason=None, destination=()
+    bounced_email, recorded, sub_type, reason=None, destination=()
 ):
-    PermanentBounceMeta.objects.create(
-        bounced_email=bounced_email,
-        timestamp=timestamp,
-        sub_type=sub_type,
-        reason=reason,
-        destination=list(destination) if destination is not None else None,
-    )
+    with time_machine.travel(recorded, tick=False):
+        PermanentBounceMeta.objects.create(
+            bounced_email=bounced_email,
+            timestamp=recorded,
+            sub_type=sub_type,
+            reason=reason,
+            destination=list(destination) if destination is not None else None,
+        )
 
 
-def _create_transient(email, timestamp, created=None):
-    bounce = TransientBounceEmail.objects.create(
-        email=email, timestamp=timestamp
-    )
-    # `created` is auto_now_add, and it's what decides whether a bounce is active
-    TransientBounceEmail.objects.filter(pk=bounce.pk).update(
-        created=created or timestamp
-    )
+def _create_complaint(bounced_email, recorded, **kwargs):
+    with time_machine.travel(recorded, tick=False):
+        ComplaintBounceMeta.objects.create(
+            bounced_email=bounced_email, timestamp=recorded, **kwargs
+        )
+
+
+def _create_transient(email, recorded):
+    with time_machine.travel(recorded, tick=False):
+        TransientBounceEmail.objects.create(email=email, timestamp=recorded)
 
 
 def _block_status(email):

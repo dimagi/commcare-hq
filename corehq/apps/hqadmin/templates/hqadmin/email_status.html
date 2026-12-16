@@ -73,7 +73,7 @@
         <p>
           {% blocktrans trimmed with count=details.limit_count general=details.general_bounce_count transient=details.transient_bounce_count hours=details.transient_window_hours threshold=details.threshold %}
             Bounces counted toward the limit: {{ count }} ({{ general }} General
-            permanent, all time + {{ transient }} transient in the last
+            permanent, all time + {{ transient }} transient recorded in the last
             {{ hours }} hours). The email is blocked as over_limits when this is
             more than {{ threshold }}.
           {% endblocktrans %}
@@ -84,7 +84,7 @@
         <table class="table table-striped table-bordered">
           <thead>
             <tr>
-              <th class="col-sm-2">{% trans "Timestamp (UTC)" %}</th>
+              <th class="col-sm-2">{% trans "Recorded (UTC)" %}</th>
               <th class="col-sm-1">{% trans "Kind" %}</th>
               <th class="col-sm-2">{% trans "Sub type" %}</th>
               <th class="col-sm-1">{% trans "Feedback type" %}</th>
@@ -95,7 +95,7 @@
           <tbody>
             {% for event in details.events %}
               <tr>
-                <td>{{ event.timestamp|date:"Y-m-d H:i:s" }}</td>
+                <td>{{ event.recorded|date:"Y-m-d H:i:s" }}</td>
                 <td>{{ event.kind }}</td>
                 <td>{{ event.sub_type|default:"" }}</td>
                 <td>{{ event.feedback_type|default:"" }}</td>
