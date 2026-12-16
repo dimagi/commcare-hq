@@ -2993,6 +2993,10 @@ msgstr ""
 msgid "Could not load map. Please try again later."
 msgstr ""
 
+#: corehq/apps/cloudcare/static/cloudcare/js/form_entry/entries.js
+msgid "Generation Failed"
+msgstr ""
+
 #: corehq/apps/cloudcare/static/cloudcare/js/form_entry/errors.js
 msgid ""
 "Something unexpected went wrong on that request. If you have problems "

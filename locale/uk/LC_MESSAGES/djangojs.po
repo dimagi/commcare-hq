@@ -3259,6 +3259,12 @@ msgstr "Шар карти не налаштовано."
 msgid "Could not load map. Please try again later."
 msgstr "Не вдалося завантажити карту. Будь ласка, спробуйте пізніше."
 
+#: corehq/apps/cloudcare/static/cloudcare/js/form_entry/entries.js
+#, fuzzy
+#| msgid "Validation Failed"
+msgid "Generation Failed"
+msgstr "Перевірка не пройшла"
+
 #: corehq/apps/cloudcare/static/cloudcare/js/form_entry/errors.js
 msgid ""
 "Something unexpected went wrong on that request. If you have problems "
