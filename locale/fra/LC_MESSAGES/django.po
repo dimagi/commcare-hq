@@ -5970,7 +5970,6 @@ msgid "Copy"
 msgstr "Copier"
 
 #: corehq/apps/app_manager/forms.py
-#| msgid "Delete this application"
 msgid "Select a version of this application."
 msgstr "Sélectionnez une version de cette application."
 
@@ -8159,6 +8158,7 @@ msgstr ""
 #: corehq/apps/app_manager/templates/app_manager/bootstrap5/odk_install.html
 #: corehq/apps/app_manager/templates/app_manager/partials/forms/form_tab_advanced.html
 #: corehq/apps/app_manager/templates/app_manager/partials/releases/releases_deploy_modal.html
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
 #: corehq/apps/domain/templates/domain/bootstrap3/billing_statements.html
 #: corehq/apps/domain/templates/domain/bootstrap5/billing_statements.html
 #: corehq/apps/export/templates/export/partials/export_download_progress.html
@@ -8216,6 +8216,7 @@ msgstr "Installer CommCare"
 #: corehq/apps/app_manager/templates/app_manager/partials/releases/releases_table.html
 #: corehq/apps/case_search/templates/case_search/csql_modal_form.html
 #: corehq/apps/case_search/templates/case_search/endpoint_list.html
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
 #: corehq/apps/cloudcare/templates/cloudcare/partials/query/list.html
 #: corehq/apps/data_cleaning/templates/data_cleaning/forms/edit_selected_records_form.html
 #: corehq/apps/data_cleaning/templates/data_cleaning/modals/base_confirm.html
@@ -16896,6 +16897,7 @@ msgid "Updated By"
 msgstr "Mis à jour par"
 
 #: corehq/apps/case_search/templates/case_search/endpoint_list.html
+#: corehq/apps/document_templates/templates/document_templates/template_list.html
 msgid "Linked from an upstream project space"
 msgstr "Lié depuis un espace projet en amont"
 
@@ -17469,8 +17471,16 @@ msgid "Clear"
 msgstr "Effacer"
 
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
-msgid "Generation Failed"
-msgstr "Échec de la génération"
+msgid "Some documents cannot be generated"
+msgstr "Certains documents ne peuvent pas être générés"
+
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
+#| msgid ""
+#| "\n"
+#| "    Content for training users\n"
+#| "  "
+msgid "Generate for remaining cases"
+msgstr "Générer pour les cas restants"
 
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_geo.html
 msgid "Clear map"
@@ -21707,29 +21717,198 @@ msgid "At most {max} cases can be rendered at once"
 msgstr "Au maximum {max} dossiers peuvent être affichés à la fois"
 
 #: corehq/apps/document_templates/case_documents.py
-#, python-brace-format
-msgid "Case {case_id}: {error}"
-msgstr "Dossier {case_id} : {error}"
+#| msgid "User not found"
+msgid "Case not found"
+msgstr "Cas introuvable"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-msgid "Cases not found: {ids}"
-msgstr "Dossiers introuvables : {ids}"
+#| msgid "Case property does not exist."
+msgid "Case property \"{property}\" is not set"
+msgstr "La propriété « {property} » du cas n’est pas définie"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-msgid "Cases without a known \"{property}\": {ids}"
-msgstr "Dossiers sans propriété « {property} » connue : {ids}"
+#| msgid "Filter {} not found!"
+msgid "Template \"{slug}\" not found"
+msgstr "Modèle « {slug} » introuvable"
+
+#: corehq/apps/document_templates/case_documents.py
+#, python-brace-format
+#| msgid "Case {case_id}: {error}"
+msgid "Template {slug}: {error}"
+msgstr "Modèle {slug} : {error}"
+
+#: corehq/apps/document_templates/case_documents.py
+#, python-brace-format
+#| msgid "At most {max} cases can be rendered at once"
+msgid "{count} of {total} cases cannot be rendered"
+msgstr "{count} cas sur {total} ne peuvent pas être générés"
+
+#: corehq/apps/document_templates/images.py
+#| msgid "Select a file to upload"
+msgid "Choose an image to upload."
+msgstr "Choisissez une image à téléverser."
+
+#: corehq/apps/document_templates/images.py
+#, python-brace-format
+msgid "The image is too large. The limit is {size} MB."
+msgstr "L’image est trop volumineuse. La limite est de {size} Mo."
+
+#: corehq/apps/document_templates/images.py corehq/apps/hqmedia/models.py
+msgid "Upload is not a valid image file."
+msgstr "Le fichier téléchargé n’est pas une image valide."
+
+#: corehq/apps/document_templates/images.py
+#, python-brace-format
+msgid "Only {formats} images can be used."
+msgstr "Seules les images {formats} peuvent être utilisées."
+
+#: corehq/apps/document_templates/images.py
+#, python-brace-format
+msgid "The image has too many pixels. The limit is {limit} million."
+msgstr "L’image contient trop de pixels. La limite est de {limit} millions."
+
+#: corehq/apps/document_templates/images.py
+msgid "The image file is damaged."
+msgstr "Le fichier image est endommagé."
+
+#: corehq/apps/document_templates/images.py
+#| msgid "The role '{}' does not exist"
+msgid "The image does not exist."
+msgstr "L’image n’existe pas."
+
+#: corehq/apps/document_templates/models.py
+msgid "Markdown"
+msgstr "Markdown"
+
+#: corehq/apps/document_templates/models.py corehq/apps/hqmedia/models.py
+#: corehq/ex-submodules/casexml/apps/case/templates/case/partials/case_attachments.html
+msgid "Image"
+msgstr "Image"
+
+#: corehq/apps/document_templates/rendering.py
+#, python-brace-format
+msgid "{width:g} x {height:g} in"
+msgstr "{width:g} × {height:g} po"
+
+#: corehq/apps/document_templates/rendering.py
+#, python-brace-format
+msgid "{width:g} in wide"
+msgstr "{width:g} po de largeur"
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "An answer is required."
+msgid "An image is centered."
+msgstr "Une image est centrée."
+
+#: corehq/apps/document_templates/rendering.py
+msgid "An image is left-aligned."
+msgstr "Une image est alignée à gauche."
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "header"
+msgid "Header"
+msgstr "En-tête"
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "The type of the case"
+msgid "at the top of the first page."
+msgstr "en haut de la première page."
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "IP Address"
+msgid "Address"
+msgstr "Adresse"
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "Disables the email field on the sign up page"
+msgid "below the header on the first page."
+msgstr "sous l’en-tête de la première page."
+
+#: corehq/apps/document_templates/rendering.py
+#: corehq/apps/sms/templates/sms/whatsapp_templates.html
+msgid "Body"
+msgstr "Corps"
+
+#: corehq/apps/document_templates/rendering.py
+msgid "below the address and over the pages that follow."
+msgstr "sous l’adresse et sur les pages suivantes."
+
+#: corehq/apps/document_templates/rendering.py
+msgid "Footer"
+msgstr "Pied de page"
+
+#: corehq/apps/document_templates/rendering.py
+msgid "at the bottom of every page."
+msgstr "en bas de chaque page."
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "This email is managed by {} and cannot be edited."
+msgid "The image cannot be read."
+msgstr "L’image ne peut pas être lue."
+
+#: corehq/apps/document_templates/rendering.py
+#, python-brace-format
+msgid "{area} does not fit its area"
+msgstr "{area} ne tient pas dans sa zone"
+
+#: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
+#| msgid "The name of this form"
+msgid "The image of this area"
+msgstr "L’image de cette zone"
+
+#: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
+#| msgid "Upload Icon Image"
+msgid "Upload an image"
+msgstr "Téléverser une image"
+
+#: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
+msgid "PNG or JPEG"
+msgstr "PNG ou JPEG"
 
 #: corehq/apps/document_templates/templates/document_templates/partials/preview_modal_body.html
 msgid "The template does not use any variables."
 msgstr "Le modèle n’utilise aucune variable."
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
+msgid ""
+"\n"
+"          This template is linked from an upstream project space. Changes made\n"
+"          here are overwritten the next time it is pushed or pulled.\n"
+"        "
+msgstr ""
+"\n"
+"          Ce modèle est lié à un espace de projet en amont. Les modifications apportées\n"
+"          ici seront écrasées lors de la prochaine opération d’envoi ou de récupération.\n"
+"        "
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
 #: corehq/apps/document_templates/templates/document_templates/template_list.html
 #: corehq/apps/sso/forms.py
 msgid "Slug"
 msgstr "Slug"
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#| msgid "The label couldn't be translated."
+msgid "The preview could not be generated."
+msgstr "L’aperçu n’a pas pu être généré."
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#| msgid "Could not find download. Please refresh page and try again."
+msgid "Your session has expired. Please refresh the page and log in again."
+msgstr ""
+"Votre session a expiré. Veuillez actualiser la page et vous reconnecter."
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#| msgid "Generate Tokens"
+msgid "Generate PDF"
+msgstr "Générer le PDF"
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#| msgid "Update previews"
+msgid "Open preview"
+msgstr "Ouvrir l’aperçu"
 
 #: corehq/apps/document_templates/templates/document_templates/template_list.html
 #: corehq/apps/document_templates/views.py corehq/tabs/tabclasses.py
@@ -21762,6 +21941,12 @@ msgid "No document templates configured."
 msgstr "Aucun modèle de document n’est configuré."
 
 #: corehq/apps/document_templates/views.py
+#, python-brace-format
+#| msgid "Type of Report"
+msgid "Type of {area}"
+msgstr "Type de {area}"
+
+#: corehq/apps/document_templates/views.py
 msgid "A template with this slug already exists."
 msgstr "Un modèle portant ce slug existe déjà."
 
@@ -21772,10 +21957,6 @@ msgstr "Nouveau modèle"
 #: corehq/apps/document_templates/views.py
 msgid "Edit Document Template"
 msgstr "Modifier le modèle de document"
-
-#: corehq/apps/document_templates/views.py
-msgid "Unable to render document."
-msgstr "Impossible de générer le document."
 
 #: corehq/apps/domain/calculations.py corehq/apps/users/views/mobile/users.py
 msgid "yes"
@@ -26680,17 +26861,14 @@ msgstr ""
 "nous excuser pour cette inconvenance. "
 
 #: corehq/apps/domain/views/accounting.py
-#| msgid "Please enter a valid email address."
 msgid "Please enter a valid amount."
 msgstr "Veuillez saisir un montant valide."
 
 #: corehq/apps/domain/views/accounting.py
-#| msgid "Please enter a number of days"
 msgid "Please enter an amount of at least $0.50."
 msgstr "Veuillez saisir un montant d’au moins 0,50 $."
 
 #: corehq/apps/domain/views/accounting.py
-#| msgid "Please enter a valid email address."
 msgid "Please enter an amount in whole cents."
 msgstr "Veuillez saisir un montant en centimes entiers."
 
@@ -33526,15 +33704,6 @@ msgid "Generic Multimedia"
 msgstr "Multimédia générique"
 
 #: corehq/apps/hqmedia/models.py
-msgid "Upload is not a valid image file."
-msgstr "Le fichier téléchargé n’est pas une image valide."
-
-#: corehq/apps/hqmedia/models.py
-#: corehq/ex-submodules/casexml/apps/case/templates/case/partials/case_attachments.html
-msgid "Image"
-msgstr "Image"
-
-#: corehq/apps/hqmedia/models.py
 msgid "Video"
 msgstr "Vidéo"
 
@@ -37210,6 +37379,11 @@ msgid "Automatic Update Rule"
 msgstr "Règle de mise à jour automatique"
 
 #: corehq/apps/linked_domain/const.py
+#| msgid "Document Templates"
+msgid "Document Template"
+msgstr "Modèle de document"
+
+#: corehq/apps/linked_domain/const.py
 msgid "Custom User Data Fields"
 msgstr "Champs de données utilisateur personnalisés"
 
@@ -37236,6 +37410,34 @@ msgstr "Serveur Tableau et visualisations"
 #: corehq/apps/linked_domain/const.py
 msgid "Custom Product Data Fields"
 msgstr "Champs de données produit personnalisés"
+
+#: corehq/apps/linked_domain/document_templates.py
+#| msgid ""
+#| "Linking expressions to a remote link is not currently supported"
+msgid "Linking document templates to a remote link is not currently supported"
+msgstr ""
+"La liaison de modèles de document à un lien distant n’est actuellement pas "
+"prise en charge"
+
+#: corehq/apps/linked_domain/document_templates.py
+#| msgid ""
+#| "Endpoint does not exist in the upstream domain. Maybe it has been deleted?"
+msgid ""
+"Document template does not exist in the upstream domain. Maybe it has been "
+"deleted?"
+msgstr ""
+"Le modèle de document n’existe pas dans le domaine en amont. A-t-il été "
+"supprimé ?"
+
+#: corehq/apps/linked_domain/document_templates.py
+#, python-brace-format
+#| msgid ""
+#| "Endpoint {name} conflicts with an existing endpoint in {domain}"
+msgid ""
+"Document template {slug} conflicts with an existing template in {domain}"
+msgstr ""
+"Le modèle de document {slug} entre en conflit avec un modèle existant dans "
+"{domain}"
 
 #: corehq/apps/linked_domain/filters.py
 msgid "Project Space Link"
@@ -39859,7 +40061,6 @@ msgstr ""
 "  > de Dimagi.\n"
 
 #: corehq/apps/public_webforms/templates/public_webforms/public/webform_busy.html
-#| msgid "Error exporting data. Please try again later."
 msgid ""
 "\n"
 "      Sorry, this form is temporarily unavailable. Please try again later.\n"
@@ -47611,10 +47812,6 @@ msgstr ""
 #: corehq/apps/sms/templates/sms/whatsapp_templates.html
 msgid "Template Name"
 msgstr "Nom du modèle"
-
-#: corehq/apps/sms/templates/sms/whatsapp_templates.html
-msgid "Body"
-msgstr "Corps"
 
 #: corehq/apps/sms/templates/sms/whatsapp_templates.html
 msgid "Category"
@@ -61621,6 +61818,20 @@ msgstr "Les colonnes requises sont {column_names}"
 msgid "Enter valid JSON"
 msgstr "Saisir un JSON valide"
 
+#~ msgid "Generation Failed"
+#~ msgstr "Échec de la génération"
+
+#, python-brace-format
+#~ msgid "Cases not found: {ids}"
+#~ msgstr "Dossiers introuvables : {ids}"
+
+#, python-brace-format
+#~ msgid "Cases without a known \"{property}\": {ids}"
+#~ msgstr "Dossiers sans propriété « {property} » connue : {ids}"
+
+#~ msgid "Unable to render document."
+#~ msgstr "Impossible de générer le document."
+
 #~ msgid "CommCare Companion (Beta)"
 #~ msgstr "Compagnon CommCare (Bêta)"
 
@@ -62420,9 +62631,6 @@ msgstr "Saisir un JSON valide"
 
 #~ msgid "Populate workflow from HAR file"
 #~ msgstr "Remplir le workflow à partir d'un fichier HAR"
-
-#~ msgid "User not found"
-#~ msgstr "Utilisateur non trouvé"
 
 #, python-brace-format
 #~ msgid "App not found in domain: {domain}:{app_id}"

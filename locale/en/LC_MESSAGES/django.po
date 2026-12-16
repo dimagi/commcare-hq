@@ -6793,6 +6793,7 @@ msgstr ""
 #: corehq/apps/app_manager/templates/app_manager/bootstrap5/odk_install.html
 #: corehq/apps/app_manager/templates/app_manager/partials/forms/form_tab_advanced.html
 #: corehq/apps/app_manager/templates/app_manager/partials/releases/releases_deploy_modal.html
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
 #: corehq/apps/domain/templates/domain/bootstrap3/billing_statements.html
 #: corehq/apps/domain/templates/domain/bootstrap5/billing_statements.html
 #: corehq/apps/export/templates/export/partials/export_download_progress.html
@@ -6843,6 +6844,7 @@ msgstr ""
 #: corehq/apps/app_manager/templates/app_manager/partials/releases/releases_table.html
 #: corehq/apps/case_search/templates/case_search/csql_modal_form.html
 #: corehq/apps/case_search/templates/case_search/endpoint_list.html
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
 #: corehq/apps/cloudcare/templates/cloudcare/partials/query/list.html
 #: corehq/apps/data_cleaning/templates/data_cleaning/forms/edit_selected_records_form.html
 #: corehq/apps/data_cleaning/templates/data_cleaning/modals/base_confirm.html
@@ -14363,6 +14365,7 @@ msgid "Updated By"
 msgstr ""
 
 #: corehq/apps/case_search/templates/case_search/endpoint_list.html
+#: corehq/apps/document_templates/templates/document_templates/template_list.html
 msgid "Linked from an upstream project space"
 msgstr ""
 
@@ -14874,7 +14877,11 @@ msgid "Clear"
 msgstr ""
 
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
-msgid "Generation Failed"
+msgid "Some documents cannot be generated"
+msgstr ""
+
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
+msgid "Generate for remaining cases"
 msgstr ""
 
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_geo.html
@@ -18634,18 +18641,139 @@ msgid "At most {max} cases can be rendered at once"
 msgstr ""
 
 #: corehq/apps/document_templates/case_documents.py
-#, python-brace-format
-msgid "Case {case_id}: {error}"
+msgid "Case not found"
 msgstr ""
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-msgid "Cases not found: {ids}"
+msgid "Case property \"{property}\" is not set"
 msgstr ""
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-msgid "Cases without a known \"{property}\": {ids}"
+msgid "Template \"{slug}\" not found"
+msgstr ""
+
+#: corehq/apps/document_templates/case_documents.py
+#, python-brace-format
+msgid "Template {slug}: {error}"
+msgstr ""
+
+#: corehq/apps/document_templates/case_documents.py
+#, python-brace-format
+msgid "{count} of {total} cases cannot be rendered"
+msgstr ""
+
+#: corehq/apps/document_templates/images.py
+msgid "Choose an image to upload."
+msgstr ""
+
+#: corehq/apps/document_templates/images.py
+#, python-brace-format
+msgid "The image is too large. The limit is {size} MB."
+msgstr ""
+
+#: corehq/apps/document_templates/images.py corehq/apps/hqmedia/models.py
+msgid "Upload is not a valid image file."
+msgstr ""
+
+#: corehq/apps/document_templates/images.py
+#, python-brace-format
+msgid "Only {formats} images can be used."
+msgstr ""
+
+#: corehq/apps/document_templates/images.py
+#, python-brace-format
+msgid "The image has too many pixels. The limit is {limit} million."
+msgstr ""
+
+#: corehq/apps/document_templates/images.py
+msgid "The image file is damaged."
+msgstr ""
+
+#: corehq/apps/document_templates/images.py
+msgid "The image does not exist."
+msgstr ""
+
+#: corehq/apps/document_templates/models.py
+msgid "Markdown"
+msgstr ""
+
+#: corehq/apps/document_templates/models.py corehq/apps/hqmedia/models.py
+#: corehq/ex-submodules/casexml/apps/case/templates/case/partials/case_attachments.html
+msgid "Image"
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+#, python-brace-format
+msgid "{width:g} x {height:g} in"
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+#, python-brace-format
+msgid "{width:g} in wide"
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+msgid "An image is centered."
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+msgid "An image is left-aligned."
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+msgid "Header"
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+msgid "at the top of the first page."
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+msgid "Address"
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+msgid "below the header on the first page."
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+#: corehq/apps/sms/templates/sms/whatsapp_templates.html
+msgid "Body"
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+msgid "below the address and over the pages that follow."
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+msgid "Footer"
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+msgid "at the bottom of every page."
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+msgid "The image cannot be read."
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+#, python-brace-format
+msgid "{area} does not fit its area"
+msgstr ""
+
+#: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
+msgid "The image of this area"
+msgstr ""
+
+#: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
+msgid "Upload an image"
+msgstr ""
+
+#: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
+msgid "PNG or JPEG"
 msgstr ""
 
 #: corehq/apps/document_templates/templates/document_templates/partials/preview_modal_body.html
@@ -18653,9 +18781,34 @@ msgid "The template does not use any variables."
 msgstr ""
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
+msgid ""
+"\n"
+"          This template is linked from an upstream project space. Changes "
+"made\n"
+"          here are overwritten the next time it is pushed or pulled.\n"
+"        "
+msgstr ""
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
 #: corehq/apps/document_templates/templates/document_templates/template_list.html
 #: corehq/apps/sso/forms.py
 msgid "Slug"
+msgstr ""
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+msgid "The preview could not be generated."
+msgstr ""
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+msgid "Your session has expired. Please refresh the page and log in again."
+msgstr ""
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+msgid "Generate PDF"
+msgstr ""
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+msgid "Open preview"
 msgstr ""
 
 #: corehq/apps/document_templates/templates/document_templates/template_list.html
@@ -18685,6 +18838,11 @@ msgid "No document templates configured."
 msgstr ""
 
 #: corehq/apps/document_templates/views.py
+#, python-brace-format
+msgid "Type of {area}"
+msgstr ""
+
+#: corehq/apps/document_templates/views.py
 msgid "A template with this slug already exists."
 msgstr ""
 
@@ -18694,10 +18852,6 @@ msgstr ""
 
 #: corehq/apps/document_templates/views.py
 msgid "Edit Document Template"
-msgstr ""
-
-#: corehq/apps/document_templates/views.py
-msgid "Unable to render document."
 msgstr ""
 
 #: corehq/apps/domain/calculations.py corehq/apps/users/views/mobile/users.py
@@ -28699,15 +28853,6 @@ msgid "Generic Multimedia"
 msgstr ""
 
 #: corehq/apps/hqmedia/models.py
-msgid "Upload is not a valid image file."
-msgstr ""
-
-#: corehq/apps/hqmedia/models.py
-#: corehq/ex-submodules/casexml/apps/case/templates/case/partials/case_attachments.html
-msgid "Image"
-msgstr ""
-
-#: corehq/apps/hqmedia/models.py
 msgid "Video"
 msgstr ""
 
@@ -31861,6 +32006,10 @@ msgid "Automatic Update Rule"
 msgstr ""
 
 #: corehq/apps/linked_domain/const.py
+msgid "Document Template"
+msgstr ""
+
+#: corehq/apps/linked_domain/const.py
 msgid "Custom User Data Fields"
 msgstr ""
 
@@ -31886,6 +32035,22 @@ msgstr ""
 
 #: corehq/apps/linked_domain/const.py
 msgid "Custom Product Data Fields"
+msgstr ""
+
+#: corehq/apps/linked_domain/document_templates.py
+msgid "Linking document templates to a remote link is not currently supported"
+msgstr ""
+
+#: corehq/apps/linked_domain/document_templates.py
+msgid ""
+"Document template does not exist in the upstream domain. Maybe it has been "
+"deleted?"
+msgstr ""
+
+#: corehq/apps/linked_domain/document_templates.py
+#, python-brace-format
+msgid ""
+"Document template {slug} conflicts with an existing template in {domain}"
 msgstr ""
 
 #: corehq/apps/linked_domain/filters.py
@@ -41061,10 +41226,6 @@ msgstr ""
 
 #: corehq/apps/sms/templates/sms/whatsapp_templates.html
 msgid "Template Name"
-msgstr ""
-
-#: corehq/apps/sms/templates/sms/whatsapp_templates.html
-msgid "Body"
 msgstr ""
 
 #: corehq/apps/sms/templates/sms/whatsapp_templates.html

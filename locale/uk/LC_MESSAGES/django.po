@@ -8815,6 +8815,7 @@ msgstr ""
 #: corehq/apps/app_manager/templates/app_manager/bootstrap5/odk_install.html
 #: corehq/apps/app_manager/templates/app_manager/partials/forms/form_tab_advanced.html
 #: corehq/apps/app_manager/templates/app_manager/partials/releases/releases_deploy_modal.html
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
 #: corehq/apps/domain/templates/domain/bootstrap3/billing_statements.html
 #: corehq/apps/domain/templates/domain/bootstrap5/billing_statements.html
 #: corehq/apps/export/templates/export/partials/export_download_progress.html
@@ -8874,6 +8875,7 @@ msgstr "Встановити CommCare"
 #: corehq/apps/app_manager/templates/app_manager/partials/releases/releases_table.html
 #: corehq/apps/case_search/templates/case_search/csql_modal_form.html
 #: corehq/apps/case_search/templates/case_search/endpoint_list.html
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
 #: corehq/apps/cloudcare/templates/cloudcare/partials/query/list.html
 #: corehq/apps/data_cleaning/templates/data_cleaning/forms/edit_selected_records_form.html
 #: corehq/apps/data_cleaning/templates/data_cleaning/modals/base_confirm.html
@@ -18754,6 +18756,7 @@ msgid "Updated By"
 msgstr "Оновлено"
 
 #: corehq/apps/case_search/templates/case_search/endpoint_list.html
+#: corehq/apps/document_templates/templates/document_templates/template_list.html
 #, fuzzy
 #| msgid "Pull content from an upstream project space"
 msgid "Linked from an upstream project space"
@@ -19396,10 +19399,20 @@ msgid "Clear"
 msgstr "Очистити"
 
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
+msgid "Some documents cannot be generated"
+msgstr ""
+
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
 #, fuzzy
-#| msgid "Validation Failed"
-msgid "Generation Failed"
-msgstr "Перевірка не пройшла"
+#| msgid ""
+#| "\n"
+#| "    Content for training users\n"
+#| "  "
+msgid "Generate for remaining cases"
+msgstr ""
+"\n"
+"    Контент для навчання користувачів\n"
+"  "
 
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_geo.html
 msgid "Clear map"
@@ -24137,19 +24150,163 @@ msgid "At most {max} cases can be rendered at once"
 msgstr ""
 
 #: corehq/apps/document_templates/case_documents.py
-#, python-brace-format
-msgid "Case {case_id}: {error}"
-msgstr ""
+#, fuzzy
+#| msgid "User not found"
+msgid "Case not found"
+msgstr "Користувача не знайдено"
 
 #: corehq/apps/document_templates/case_documents.py
 #, fuzzy, python-brace-format
-#| msgid "{} not found"
-msgid "Cases not found: {ids}"
-msgstr "{} не знайдено"
+#| msgid "Case property does not exist."
+msgid "Case property \"{property}\" is not set"
+msgstr "Властивість справи не існує."
+
+#: corehq/apps/document_templates/case_documents.py
+#, fuzzy, python-brace-format
+#| msgid "Filter {} not found!"
+msgid "Template \"{slug}\" not found"
+msgstr "Фільтр {} не знайдено!"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-msgid "Cases without a known \"{property}\": {ids}"
+msgid "Template {slug}: {error}"
+msgstr ""
+
+#: corehq/apps/document_templates/case_documents.py
+#, python-brace-format
+msgid "{count} of {total} cases cannot be rendered"
+msgstr ""
+
+#: corehq/apps/document_templates/images.py
+#, fuzzy
+#| msgid "Select a file to upload"
+msgid "Choose an image to upload."
+msgstr "Виберіть файл для завантаження"
+
+#: corehq/apps/document_templates/images.py
+#, python-brace-format
+msgid "The image is too large. The limit is {size} MB."
+msgstr ""
+
+#: corehq/apps/document_templates/images.py corehq/apps/hqmedia/models.py
+msgid "Upload is not a valid image file."
+msgstr "Завантаження не є дійсним файлом зображення."
+
+#: corehq/apps/document_templates/images.py
+#, python-brace-format
+msgid "Only {formats} images can be used."
+msgstr ""
+
+#: corehq/apps/document_templates/images.py
+#, python-brace-format
+msgid "The image has too many pixels. The limit is {limit} million."
+msgstr ""
+
+#: corehq/apps/document_templates/images.py
+msgid "The image file is damaged."
+msgstr ""
+
+#: corehq/apps/document_templates/images.py
+#, fuzzy
+#| msgid "The role '{}' does not exist"
+msgid "The image does not exist."
+msgstr "Роль '{}' не існує"
+
+#: corehq/apps/document_templates/models.py
+msgid "Markdown"
+msgstr ""
+
+#: corehq/apps/document_templates/models.py corehq/apps/hqmedia/models.py
+#: corehq/ex-submodules/casexml/apps/case/templates/case/partials/case_attachments.html
+msgid "Image"
+msgstr "Зображення"
+
+#: corehq/apps/document_templates/rendering.py
+#, python-brace-format
+msgid "{width:g} x {height:g} in"
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+#, python-brace-format
+msgid "{width:g} in wide"
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+#, fuzzy
+#| msgid "An answer is required."
+msgid "An image is centered."
+msgstr "Потрібна відповідь."
+
+#: corehq/apps/document_templates/rendering.py
+msgid "An image is left-aligned."
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+#, fuzzy
+#| msgid "header"
+msgid "Header"
+msgstr "заголовок"
+
+#: corehq/apps/document_templates/rendering.py
+#, fuzzy
+#| msgid "The type of the case"
+msgid "at the top of the first page."
+msgstr "Тип справи"
+
+#: corehq/apps/document_templates/rendering.py
+#, fuzzy
+#| msgid "IP Address"
+msgid "Address"
+msgstr "IP-адреса"
+
+#: corehq/apps/document_templates/rendering.py
+#, fuzzy
+#| msgid "Disables the email field on the sign up page"
+msgid "below the header on the first page."
+msgstr "Вимикає поле електронної пошти на сторінці реєстрації"
+
+#: corehq/apps/document_templates/rendering.py
+#: corehq/apps/sms/templates/sms/whatsapp_templates.html
+msgid "Body"
+msgstr "Тіло"
+
+#: corehq/apps/document_templates/rendering.py
+msgid "below the address and over the pages that follow."
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+msgid "Footer"
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+msgid "at the bottom of every page."
+msgstr ""
+
+#: corehq/apps/document_templates/rendering.py
+#, fuzzy
+#| msgid "This email is managed by {} and cannot be edited."
+msgid "The image cannot be read."
+msgstr "Ця електронна пошта керується {} і не може бути відредагована."
+
+#: corehq/apps/document_templates/rendering.py
+#, python-brace-format
+msgid "{area} does not fit its area"
+msgstr ""
+
+#: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
+#, fuzzy
+#| msgid "The name of this form"
+msgid "The image of this area"
+msgstr "Назва цієї форми"
+
+#: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
+#, fuzzy
+#| msgid "Upload Icon Image"
+msgid "Upload an image"
+msgstr "Завантажити зображення іконки"
+
+#: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
+msgid "PNG or JPEG"
 msgstr ""
 
 #: corehq/apps/document_templates/templates/document_templates/partials/preview_modal_body.html
@@ -24157,10 +24314,45 @@ msgid "The template does not use any variables."
 msgstr ""
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
+msgid ""
+"\n"
+"          This template is linked from an upstream project space. Changes "
+"made\n"
+"          here are overwritten the next time it is pushed or pulled.\n"
+"        "
+msgstr ""
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
 #: corehq/apps/document_templates/templates/document_templates/template_list.html
 #: corehq/apps/sso/forms.py
 msgid "Slug"
 msgstr "Слаг"
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#, fuzzy
+#| msgid "No app could be found"
+msgid "The preview could not be generated."
+msgstr "Не вдалося знайти застосунок"
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#, fuzzy
+#| msgid "Could not find download. Please refresh page and try again."
+msgid "Your session has expired. Please refresh the page and log in again."
+msgstr ""
+"Не вдалося знайти завантаження. Будь ласка, оновіть сторінку і спробуйте ще "
+"раз."
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#, fuzzy
+#| msgid "Generate Tokens"
+msgid "Generate PDF"
+msgstr "Згенерувати токени"
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#, fuzzy
+#| msgid "Update previews"
+msgid "Open preview"
+msgstr "Оновити попередній перегляд"
 
 #: corehq/apps/document_templates/templates/document_templates/template_list.html
 #: corehq/apps/document_templates/views.py corehq/tabs/tabclasses.py
@@ -24206,6 +24398,12 @@ msgid "No document templates configured."
 msgstr "Секрет кінцевої точки SNS"
 
 #: corehq/apps/document_templates/views.py
+#, fuzzy, python-brace-format
+#| msgid "Type of Report"
+msgid "Type of {area}"
+msgstr "Тип звіту"
+
+#: corehq/apps/document_templates/views.py
 #, fuzzy
 #| msgid "A case type with this name already exists."
 msgid "A template with this slug already exists."
@@ -24222,12 +24420,6 @@ msgstr "Шаблон чату"
 #| msgid "Document Template"
 msgid "Edit Document Template"
 msgstr "Шаблон документа"
-
-#: corehq/apps/document_templates/views.py
-#, fuzzy
-#| msgid "Unable to retrieve details"
-msgid "Unable to render document."
-msgstr "Не вдалося отримати деталі"
 
 #: corehq/apps/domain/calculations.py corehq/apps/users/views/mobile/users.py
 msgid "yes"
@@ -36901,15 +37093,6 @@ msgid "Generic Multimedia"
 msgstr "Загальний мультимедійний файл"
 
 #: corehq/apps/hqmedia/models.py
-msgid "Upload is not a valid image file."
-msgstr "Завантаження не є дійсним файлом зображення."
-
-#: corehq/apps/hqmedia/models.py
-#: corehq/ex-submodules/casexml/apps/case/templates/case/partials/case_attachments.html
-msgid "Image"
-msgstr "Зображення"
-
-#: corehq/apps/hqmedia/models.py
 msgid "Video"
 msgstr "Відео"
 
@@ -40902,6 +41085,12 @@ msgid "Automatic Update Rule"
 msgstr "Правило автоматичного оновлення"
 
 #: corehq/apps/linked_domain/const.py
+#, fuzzy
+#| msgid "Document Template"
+msgid "Document Template"
+msgstr "Шаблон документа"
+
+#: corehq/apps/linked_domain/const.py
 msgid "Custom User Data Fields"
 msgstr "Користувацькі поля даних користувача"
 
@@ -40928,6 +41117,27 @@ msgstr "Сервер Tableau та візуалізації"
 #: corehq/apps/linked_domain/const.py
 msgid "Custom Product Data Fields"
 msgstr "Користувацькі поля даних продукту"
+
+#: corehq/apps/linked_domain/document_templates.py
+#, fuzzy
+#| msgid "Linking expressions to a remote link is not currently supported"
+msgid "Linking document templates to a remote link is not currently supported"
+msgstr "Пов’язування виразів із віддаленим посиланням наразі не підтримується"
+
+#: corehq/apps/linked_domain/document_templates.py
+#, fuzzy
+#| msgid "Expression does not exist in the upstream domain"
+msgid ""
+"Document template does not exist in the upstream domain. Maybe it has been "
+"deleted?"
+msgstr "Вираз не існує в домені-джерелі"
+
+#: corehq/apps/linked_domain/document_templates.py
+#, fuzzy, python-brace-format
+#| msgid "Profile conflicts with existing data"
+msgid ""
+"Document template {slug} conflicts with an existing template in {domain}"
+msgstr "Профіль конфліктує з наявними даними"
 
 #: corehq/apps/linked_domain/filters.py
 msgid "Project Space Link"
@@ -51957,10 +52167,6 @@ msgstr ""
 #: corehq/apps/sms/templates/sms/whatsapp_templates.html
 msgid "Template Name"
 msgstr "Назва шаблону"
-
-#: corehq/apps/sms/templates/sms/whatsapp_templates.html
-msgid "Body"
-msgstr "Тіло"
 
 #: corehq/apps/sms/templates/sms/whatsapp_templates.html
 msgid "Category"
@@ -66903,6 +67109,21 @@ msgid "Enter valid JSON"
 msgstr "Введіть коректний JSON"
 
 #, fuzzy
+#~| msgid "Validation Failed"
+#~ msgid "Generation Failed"
+#~ msgstr "Перевірка не пройшла"
+
+#, fuzzy, python-brace-format
+#~| msgid "{} not found"
+#~ msgid "Cases not found: {ids}"
+#~ msgstr "{} не знайдено"
+
+#, fuzzy
+#~| msgid "Unable to retrieve details"
+#~ msgid "Unable to render document."
+#~ msgstr "Не вдалося отримати деталі"
+
+#, fuzzy
 #~| msgid "CommCare Version Compliance"
 #~ msgid "CommCare Companion (Beta)"
 #~ msgstr "Відповідність версії CommCare"
@@ -67487,9 +67708,6 @@ msgstr "Введіть коректний JSON"
 
 #~ msgid "Populate workflow from HAR file"
 #~ msgstr "Заповнити робочий процес з HAR-файлу"
-
-#~ msgid "User not found"
-#~ msgstr "Користувача не знайдено"
 
 #, python-brace-format
 #~ msgid "App not found in domain: {domain}:{app_id}"

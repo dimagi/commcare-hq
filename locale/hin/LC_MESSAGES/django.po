@@ -5795,7 +5795,6 @@ msgid "Copy"
 msgstr "कॉपी करें"
 
 #: corehq/apps/app_manager/forms.py
-#| msgid "Delete this application"
 msgid "Select a version of this application."
 msgstr "इस एप्लिकेशन का एक संस्करण चुनें।"
 
@@ -7907,6 +7906,7 @@ msgstr "अपने फ़ोन पर नीचे दी गई छवि �
 #: corehq/apps/app_manager/templates/app_manager/bootstrap5/odk_install.html
 #: corehq/apps/app_manager/templates/app_manager/partials/forms/form_tab_advanced.html
 #: corehq/apps/app_manager/templates/app_manager/partials/releases/releases_deploy_modal.html
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
 #: corehq/apps/domain/templates/domain/bootstrap3/billing_statements.html
 #: corehq/apps/domain/templates/domain/bootstrap5/billing_statements.html
 #: corehq/apps/export/templates/export/partials/export_download_progress.html
@@ -7964,6 +7964,7 @@ msgstr "CommCare इंस्टॉल करें"
 #: corehq/apps/app_manager/templates/app_manager/partials/releases/releases_table.html
 #: corehq/apps/case_search/templates/case_search/csql_modal_form.html
 #: corehq/apps/case_search/templates/case_search/endpoint_list.html
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
 #: corehq/apps/cloudcare/templates/cloudcare/partials/query/list.html
 #: corehq/apps/data_cleaning/templates/data_cleaning/forms/edit_selected_records_form.html
 #: corehq/apps/data_cleaning/templates/data_cleaning/modals/base_confirm.html
@@ -16450,6 +16451,7 @@ msgid "Updated By"
 msgstr "द्वारा अपडेट किया गया"
 
 #: corehq/apps/case_search/templates/case_search/endpoint_list.html
+#: corehq/apps/document_templates/templates/document_templates/template_list.html
 msgid "Linked from an upstream project space"
 msgstr "एक अपस्ट्रीम प्रोजेक्ट स्पेस से लिंक किया गया"
 
@@ -17006,8 +17008,16 @@ msgid "Clear"
 msgstr "साफ़ करें"
 
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
-msgid "Generation Failed"
-msgstr "जनरेशन विफल"
+msgid "Some documents cannot be generated"
+msgstr "कुछ दस्तावेज़ जनरेट नहीं किए जा सकते"
+
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
+#| msgid ""
+#| "\n"
+#| "    Content for training users\n"
+#| "  "
+msgid "Generate for remaining cases"
+msgstr "बाकी मामलों के लिए जनरेट करें"
 
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_geo.html
 msgid "Clear map"
@@ -21177,29 +21187,198 @@ msgid "At most {max} cases can be rendered at once"
 msgstr "एक बार में अधिकतम {max} केस रेंडर किए जा सकते हैं"
 
 #: corehq/apps/document_templates/case_documents.py
-#, python-brace-format
-msgid "Case {case_id}: {error}"
-msgstr "केस {case_id}: {error}"
+#| msgid "User not found"
+msgid "Case not found"
+msgstr "मामला नहीं मिला"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-msgid "Cases not found: {ids}"
-msgstr "केस नहीं मिले: {ids}"
+#| msgid "Case property does not exist."
+msgid "Case property \"{property}\" is not set"
+msgstr "मामले की प्रॉपर्टी \"{property}\" सेट नहीं है"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-msgid "Cases without a known \"{property}\": {ids}"
-msgstr "ज्ञात \"{property}\" के बिना केस: {ids}"
+#| msgid "Filter {} not found!"
+msgid "Template \"{slug}\" not found"
+msgstr "टेम्पलेट \"{slug}\" नहीं मिला"
+
+#: corehq/apps/document_templates/case_documents.py
+#, python-brace-format
+#| msgid "Case {case_id}: {error}"
+msgid "Template {slug}: {error}"
+msgstr "टेम्पलेट {slug}: {error}"
+
+#: corehq/apps/document_templates/case_documents.py
+#, python-brace-format
+#| msgid "At most {max} cases can be rendered at once"
+msgid "{count} of {total} cases cannot be rendered"
+msgstr "{total} में से {count} मामलों को रेंडर नहीं किया जा सकता"
+
+#: corehq/apps/document_templates/images.py
+#| msgid "Select a file to upload"
+msgid "Choose an image to upload."
+msgstr "अपलोड करने के लिए कोई छवि चुनें।"
+
+#: corehq/apps/document_templates/images.py
+#, python-brace-format
+msgid "The image is too large. The limit is {size} MB."
+msgstr "छवि बहुत बड़ी है। अधिकतम सीमा {size} MB है।"
+
+#: corehq/apps/document_templates/images.py corehq/apps/hqmedia/models.py
+msgid "Upload is not a valid image file."
+msgstr "अपलोड मान्य छवि फ़ाइल नहीं है।"
+
+#: corehq/apps/document_templates/images.py
+#, python-brace-format
+msgid "Only {formats} images can be used."
+msgstr "केवल {formats} छवियों का उपयोग किया जा सकता है।"
+
+#: corehq/apps/document_templates/images.py
+#, python-brace-format
+msgid "The image has too many pixels. The limit is {limit} million."
+msgstr "छवि में बहुत अधिक पिक्सेल हैं। अधिकतम सीमा {limit} मिलियन है।"
+
+#: corehq/apps/document_templates/images.py
+msgid "The image file is damaged."
+msgstr "छवि फ़ाइल क्षतिग्रस्त है।"
+
+#: corehq/apps/document_templates/images.py
+#| msgid "The role '{}' does not exist"
+msgid "The image does not exist."
+msgstr "छवि मौजूद नहीं है।"
+
+#: corehq/apps/document_templates/models.py
+msgid "Markdown"
+msgstr "मार्कडाउन"
+
+#: corehq/apps/document_templates/models.py corehq/apps/hqmedia/models.py
+#: corehq/ex-submodules/casexml/apps/case/templates/case/partials/case_attachments.html
+msgid "Image"
+msgstr "छवि"
+
+#: corehq/apps/document_templates/rendering.py
+#, python-brace-format
+msgid "{width:g} x {height:g} in"
+msgstr "{width:g} x {height:g} इंच"
+
+#: corehq/apps/document_templates/rendering.py
+#, python-brace-format
+msgid "{width:g} in wide"
+msgstr "{width:g} इंच चौड़ी"
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "An answer is required."
+msgid "An image is centered."
+msgstr "छवि बीच में संरेखित है।"
+
+#: corehq/apps/document_templates/rendering.py
+msgid "An image is left-aligned."
+msgstr "छवि बाईं ओर संरेखित है।"
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "header"
+msgid "Header"
+msgstr "शीर्षलेख"
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "The type of the case"
+msgid "at the top of the first page."
+msgstr "पहले पृष्ठ के सबसे ऊपर।"
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "IP Address"
+msgid "Address"
+msgstr "पता"
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "Disables the email field on the sign up page"
+msgid "below the header on the first page."
+msgstr "पहले पृष्ठ पर शीर्षलेख के नीचे।"
+
+#: corehq/apps/document_templates/rendering.py
+#: corehq/apps/sms/templates/sms/whatsapp_templates.html
+msgid "Body"
+msgstr "मुख्य भाग"
+
+#: corehq/apps/document_templates/rendering.py
+msgid "below the address and over the pages that follow."
+msgstr "पते के नीचे और आगे के पृष्ठों पर।"
+
+#: corehq/apps/document_templates/rendering.py
+msgid "Footer"
+msgstr "पादलेख"
+
+#: corehq/apps/document_templates/rendering.py
+msgid "at the bottom of every page."
+msgstr "हर पृष्ठ के सबसे नीचे।"
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "This email is managed by {} and cannot be edited."
+msgid "The image cannot be read."
+msgstr "छवि पढ़ी नहीं जा सकती।"
+
+#: corehq/apps/document_templates/rendering.py
+#, python-brace-format
+msgid "{area} does not fit its area"
+msgstr "{area} अपने क्षेत्र में फ़िट नहीं होता"
+
+#: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
+#| msgid "The name of this form"
+msgid "The image of this area"
+msgstr "इस क्षेत्र की छवि"
+
+#: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
+#| msgid "Upload Icon Image"
+msgid "Upload an image"
+msgstr "छवि अपलोड करें"
+
+#: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
+msgid "PNG or JPEG"
+msgstr "PNG या JPEG"
 
 #: corehq/apps/document_templates/templates/document_templates/partials/preview_modal_body.html
 msgid "The template does not use any variables."
 msgstr "टेम्पलेट में किसी भी वेरिएबल का उपयोग नहीं किया गया है।"
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
+msgid ""
+"\n"
+"          This template is linked from an upstream project space. Changes made\n"
+"          here are overwritten the next time it is pushed or pulled.\n"
+"        "
+msgstr ""
+"\n"
+"          यह टेम्पलेट किसी अपस्ट्रीम प्रोजेक्ट स्पेस से लिंक है। यहाँ किए गए बदलाव\n"
+"          अगली बार पुश या पुल किए जाने पर ओवरराइट हो जाएंगे।\n"
+"        "
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
 #: corehq/apps/document_templates/templates/document_templates/template_list.html
 #: corehq/apps/sso/forms.py
 msgid "Slug"
 msgstr "स्लग"
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#| msgid "The label couldn't be translated."
+msgid "The preview could not be generated."
+msgstr "पूर्वावलोकन जनरेट नहीं किया जा सका।"
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#| msgid "Could not find download. Please refresh page and try again."
+msgid "Your session has expired. Please refresh the page and log in again."
+msgstr ""
+"आपका सत्र समाप्त हो गया है। कृपया पृष्ठ रीफ़्रेश करें और फिर से लॉग इन करें।"
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#| msgid "Generate Tokens"
+msgid "Generate PDF"
+msgstr "PDF जनरेट करें"
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#| msgid "Update previews"
+msgid "Open preview"
+msgstr "पूर्वावलोकन खोलें"
 
 #: corehq/apps/document_templates/templates/document_templates/template_list.html
 #: corehq/apps/document_templates/views.py corehq/tabs/tabclasses.py
@@ -21232,6 +21411,12 @@ msgid "No document templates configured."
 msgstr "कोई दस्तावेज़ टेम्पलेट कॉन्फ़िगर नहीं किया गया है।"
 
 #: corehq/apps/document_templates/views.py
+#, python-brace-format
+#| msgid "Type of Report"
+msgid "Type of {area}"
+msgstr "{area} का प्रकार"
+
+#: corehq/apps/document_templates/views.py
 msgid "A template with this slug already exists."
 msgstr "इस स्लग वाला टेम्पलेट पहले से मौजूद है।"
 
@@ -21242,10 +21427,6 @@ msgstr "नया टेम्पलेट"
 #: corehq/apps/document_templates/views.py
 msgid "Edit Document Template"
 msgstr "दस्तावेज़ टेम्पलेट संपादित करें"
-
-#: corehq/apps/document_templates/views.py
-msgid "Unable to render document."
-msgstr "दस्तावेज़ रेंडर नहीं किया जा सका।"
 
 #: corehq/apps/domain/calculations.py corehq/apps/users/views/mobile/users.py
 msgid "yes"
@@ -26011,17 +26192,14 @@ msgstr ""
 "समस्या को जल्द से जल्द देख रहे हैं। असुविधा के लिए क्षमा करें।"
 
 #: corehq/apps/domain/views/accounting.py
-#| msgid "Please enter a valid email address."
 msgid "Please enter a valid amount."
 msgstr "कृपया एक मान्य राशि दर्ज करें।"
 
 #: corehq/apps/domain/views/accounting.py
-#| msgid "Please enter a number of days"
 msgid "Please enter an amount of at least $0.50."
 msgstr "कृपया कम से कम $0.50 की राशि दर्ज करें।"
 
 #: corehq/apps/domain/views/accounting.py
-#| msgid "Please enter a valid email address."
 msgid "Please enter an amount in whole cents."
 msgstr "कृपया पूरी सेंट में राशि दर्ज करें।"
 
@@ -32700,15 +32878,6 @@ msgid "Generic Multimedia"
 msgstr "सामान्य मल्टीमीडिया"
 
 #: corehq/apps/hqmedia/models.py
-msgid "Upload is not a valid image file."
-msgstr "अपलोड मान्य छवि फ़ाइल नहीं है।"
-
-#: corehq/apps/hqmedia/models.py
-#: corehq/ex-submodules/casexml/apps/case/templates/case/partials/case_attachments.html
-msgid "Image"
-msgstr "छवि"
-
-#: corehq/apps/hqmedia/models.py
 msgid "Video"
 msgstr "वीडियो"
 
@@ -36290,6 +36459,11 @@ msgid "Automatic Update Rule"
 msgstr "स्वचालित अपडेट नियम"
 
 #: corehq/apps/linked_domain/const.py
+#| msgid "Document Templates"
+msgid "Document Template"
+msgstr "दस्तावेज़ टेम्पलेट"
+
+#: corehq/apps/linked_domain/const.py
 msgid "Custom User Data Fields"
 msgstr "कस्टम उपयोगकर्ता डेटा फ़ील्ड्स"
 
@@ -36316,6 +36490,32 @@ msgstr "Tableau सर्वर और विज़ुअलाइज़ेश�
 #: corehq/apps/linked_domain/const.py
 msgid "Custom Product Data Fields"
 msgstr "कस्टम उत्पाद डेटा फ़ील्ड्स"
+
+#: corehq/apps/linked_domain/document_templates.py
+#| msgid ""
+#| "Linking expressions to a remote link is not currently supported"
+msgid "Linking document templates to a remote link is not currently supported"
+msgstr ""
+"दस्तावेज़ टेम्पलेट को किसी रिमोट लिंक से लिंक करने की सुविधा अभी उपलब्ध नहीं"
+" है"
+
+#: corehq/apps/linked_domain/document_templates.py
+#| msgid ""
+#| "Endpoint does not exist in the upstream domain. Maybe it has been deleted?"
+msgid ""
+"Document template does not exist in the upstream domain. Maybe it has been "
+"deleted?"
+msgstr ""
+"अपस्ट्रीम डोमेन में दस्तावेज़ टेम्पलेट मौजूद नहीं है। शायद इसे हटा दिया गया "
+"है?"
+
+#: corehq/apps/linked_domain/document_templates.py
+#, python-brace-format
+#| msgid ""
+#| "Endpoint {name} conflicts with an existing endpoint in {domain}"
+msgid ""
+"Document template {slug} conflicts with an existing template in {domain}"
+msgstr "दस्तावेज़ टेम्पलेट {slug}, {domain} में मौजूद टेम्पलेट से टकराता है"
 
 #: corehq/apps/linked_domain/filters.py
 msgid "Project Space Link"
@@ -38876,7 +39076,6 @@ msgstr ""
 "  > के अनुसार किया जाएगा।\n"
 
 #: corehq/apps/public_webforms/templates/public_webforms/public/webform_busy.html
-#| msgid "Error exporting data. Please try again later."
 msgid ""
 "\n"
 "      Sorry, this form is temporarily unavailable. Please try again later.\n"
@@ -46544,10 +46743,6 @@ msgstr ""
 #: corehq/apps/sms/templates/sms/whatsapp_templates.html
 msgid "Template Name"
 msgstr "टेम्पलेट नाम"
-
-#: corehq/apps/sms/templates/sms/whatsapp_templates.html
-msgid "Body"
-msgstr "मुख्य भाग"
 
 #: corehq/apps/sms/templates/sms/whatsapp_templates.html
 msgid "Category"
@@ -60243,6 +60438,20 @@ msgstr "आवश्यक कॉलम हैं {column_names}"
 msgid "Enter valid JSON"
 msgstr "मान्य JSON दर्ज करें"
 
+#~ msgid "Generation Failed"
+#~ msgstr "जनरेशन विफल"
+
+#, python-brace-format
+#~ msgid "Cases not found: {ids}"
+#~ msgstr "केस नहीं मिले: {ids}"
+
+#, python-brace-format
+#~ msgid "Cases without a known \"{property}\": {ids}"
+#~ msgstr "ज्ञात \"{property}\" के बिना केस: {ids}"
+
+#~ msgid "Unable to render document."
+#~ msgstr "दस्तावेज़ रेंडर नहीं किया जा सका।"
+
 #~ msgid "CommCare Companion (Beta)"
 #~ msgstr "CommCare कंपेनियन (बीटा)"
 
@@ -61004,9 +61213,6 @@ msgstr "मान्य JSON दर्ज करें"
 
 #~ msgid "Populate workflow from HAR file"
 #~ msgstr "HAR फ़ाइल से वर्कफ़्लो भरें"
-
-#~ msgid "User not found"
-#~ msgstr "उपयोगकर्ता नहीं मिला"
 
 #, python-brace-format
 #~ msgid "App not found in domain: {domain}:{app_id}"

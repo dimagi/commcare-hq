@@ -5861,7 +5861,6 @@ msgid "Copy"
 msgstr "Nakili"
 
 #: corehq/apps/app_manager/forms.py
-#| msgid "Delete this application"
 msgid "Select a version of this application."
 msgstr "Chagua toleo la programu hii."
 
@@ -7998,6 +7997,7 @@ msgstr ""
 #: corehq/apps/app_manager/templates/app_manager/bootstrap5/odk_install.html
 #: corehq/apps/app_manager/templates/app_manager/partials/forms/form_tab_advanced.html
 #: corehq/apps/app_manager/templates/app_manager/partials/releases/releases_deploy_modal.html
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
 #: corehq/apps/domain/templates/domain/bootstrap3/billing_statements.html
 #: corehq/apps/domain/templates/domain/bootstrap5/billing_statements.html
 #: corehq/apps/export/templates/export/partials/export_download_progress.html
@@ -8055,6 +8055,7 @@ msgstr "Sakinisha CommCare"
 #: corehq/apps/app_manager/templates/app_manager/partials/releases/releases_table.html
 #: corehq/apps/case_search/templates/case_search/csql_modal_form.html
 #: corehq/apps/case_search/templates/case_search/endpoint_list.html
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
 #: corehq/apps/cloudcare/templates/cloudcare/partials/query/list.html
 #: corehq/apps/data_cleaning/templates/data_cleaning/forms/edit_selected_records_form.html
 #: corehq/apps/data_cleaning/templates/data_cleaning/modals/base_confirm.html
@@ -16628,6 +16629,7 @@ msgid "Updated By"
 msgstr "Imesasishwa Na"
 
 #: corehq/apps/case_search/templates/case_search/endpoint_list.html
+#: corehq/apps/document_templates/templates/document_templates/template_list.html
 msgid "Linked from an upstream project space"
 msgstr "Imeunganishwa kutoka kwenye mradi wa juu"
 
@@ -17187,8 +17189,16 @@ msgid "Clear"
 msgstr "Futa"
 
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
-msgid "Generation Failed"
-msgstr "Uzalishaji Umeshindwa"
+msgid "Some documents cannot be generated"
+msgstr "Baadhi ya hati haziwezi kuzalishwa"
+
+#: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
+#| msgid ""
+#| "\n"
+#| "    Content for training users\n"
+#| "  "
+msgid "Generate for remaining cases"
+msgstr "Zalisha kwa kesi zilizosalia"
 
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_geo.html
 msgid "Clear map"
@@ -21387,29 +21397,198 @@ msgid "At most {max} cases can be rendered at once"
 msgstr "Kesi zisizozidi {max} zinaweza kuonyeshwa kwa wakati mmoja"
 
 #: corehq/apps/document_templates/case_documents.py
-#, python-brace-format
-msgid "Case {case_id}: {error}"
-msgstr "Kesi {case_id}: {error}"
+#| msgid "User not found"
+msgid "Case not found"
+msgstr "Kesi haijapatikana"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-msgid "Cases not found: {ids}"
-msgstr "Kesi hazikupatikana: {ids}"
+#| msgid "Case property does not exist."
+msgid "Case property \"{property}\" is not set"
+msgstr "Sifa ya kesi \"{property}\" haijawekwa"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-msgid "Cases without a known \"{property}\": {ids}"
-msgstr "Kesi zisizo na \"{property}\" inayojulikana: {ids}"
+#| msgid "Filter {} not found!"
+msgid "Template \"{slug}\" not found"
+msgstr "Kiolezo \"{slug}\" hakijapatikana"
+
+#: corehq/apps/document_templates/case_documents.py
+#, python-brace-format
+#| msgid "Case {case_id}: {error}"
+msgid "Template {slug}: {error}"
+msgstr "Kiolezo {slug}: {error}"
+
+#: corehq/apps/document_templates/case_documents.py
+#, python-brace-format
+#| msgid "At most {max} cases can be rendered at once"
+msgid "{count} of {total} cases cannot be rendered"
+msgstr "Kesi {count} kati ya {total} haziwezi kuwasilishwa"
+
+#: corehq/apps/document_templates/images.py
+#| msgid "Select a file to upload"
+msgid "Choose an image to upload."
+msgstr "Chagua picha ya kupakia."
+
+#: corehq/apps/document_templates/images.py
+#, python-brace-format
+msgid "The image is too large. The limit is {size} MB."
+msgstr "Picha ni kubwa mno. Kikomo ni MB {size}."
+
+#: corehq/apps/document_templates/images.py corehq/apps/hqmedia/models.py
+msgid "Upload is not a valid image file."
+msgstr "Faili iliyopakiwa si faili halali ya picha."
+
+#: corehq/apps/document_templates/images.py
+#, python-brace-format
+msgid "Only {formats} images can be used."
+msgstr "Picha za {formats} pekee ndizo zinazoweza kutumika."
+
+#: corehq/apps/document_templates/images.py
+#, python-brace-format
+msgid "The image has too many pixels. The limit is {limit} million."
+msgstr "Picha ina pikseli nyingi mno. Kikomo ni milioni {limit}."
+
+#: corehq/apps/document_templates/images.py
+msgid "The image file is damaged."
+msgstr "Faili ya picha imeharibika."
+
+#: corehq/apps/document_templates/images.py
+#| msgid "The role '{}' does not exist"
+msgid "The image does not exist."
+msgstr "Picha haipo."
+
+#: corehq/apps/document_templates/models.py
+msgid "Markdown"
+msgstr "Markdown"
+
+#: corehq/apps/document_templates/models.py corehq/apps/hqmedia/models.py
+#: corehq/ex-submodules/casexml/apps/case/templates/case/partials/case_attachments.html
+msgid "Image"
+msgstr "Picha"
+
+#: corehq/apps/document_templates/rendering.py
+#, python-brace-format
+msgid "{width:g} x {height:g} in"
+msgstr "{width:g} x {height:g} in"
+
+#: corehq/apps/document_templates/rendering.py
+#, python-brace-format
+msgid "{width:g} in wide"
+msgstr "Upana wa {width:g} in"
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "An answer is required."
+msgid "An image is centered."
+msgstr "Picha imewekwa katikati."
+
+#: corehq/apps/document_templates/rendering.py
+msgid "An image is left-aligned."
+msgstr "Picha imepangiliwa kushoto."
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "header"
+msgid "Header"
+msgstr "Kichwa"
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "The type of the case"
+msgid "at the top of the first page."
+msgstr "juu ya ukurasa wa kwanza."
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "IP Address"
+msgid "Address"
+msgstr "Anwani"
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "Disables the email field on the sign up page"
+msgid "below the header on the first page."
+msgstr "chini ya kichwa kwenye ukurasa wa kwanza."
+
+#: corehq/apps/document_templates/rendering.py
+#: corehq/apps/sms/templates/sms/whatsapp_templates.html
+msgid "Body"
+msgstr "Mwili"
+
+#: corehq/apps/document_templates/rendering.py
+msgid "below the address and over the pages that follow."
+msgstr "chini ya anwani na kwenye kurasa zinazofuata."
+
+#: corehq/apps/document_templates/rendering.py
+msgid "Footer"
+msgstr "Kijachini"
+
+#: corehq/apps/document_templates/rendering.py
+msgid "at the bottom of every page."
+msgstr "chini ya kila ukurasa."
+
+#: corehq/apps/document_templates/rendering.py
+#| msgid "This email is managed by {} and cannot be edited."
+msgid "The image cannot be read."
+msgstr "Picha haiwezi kusomwa."
+
+#: corehq/apps/document_templates/rendering.py
+#, python-brace-format
+msgid "{area} does not fit its area"
+msgstr "{area} haitoshei katika eneo lake"
+
+#: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
+#| msgid "The name of this form"
+msgid "The image of this area"
+msgstr "Picha ya eneo hili"
+
+#: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
+#| msgid "Upload Icon Image"
+msgid "Upload an image"
+msgstr "Pakia picha"
+
+#: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
+msgid "PNG or JPEG"
+msgstr "PNG au JPEG"
 
 #: corehq/apps/document_templates/templates/document_templates/partials/preview_modal_body.html
 msgid "The template does not use any variables."
 msgstr "Kiolezo hakitumii vigeu vyovyote."
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
+msgid ""
+"\n"
+"          This template is linked from an upstream project space. Changes made\n"
+"          here are overwritten the next time it is pushed or pulled.\n"
+"        "
+msgstr ""
+"\n"
+"          Kiolezo hiki kimeunganishwa kutoka kwenye nafasi ya mradi wa chanzo. Mabadiliko yaliyofanywa\n"
+"          hapa yataandikwa juu wakati kitakaposukumwa au kuvutwa tena.\n"
+"        "
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
 #: corehq/apps/document_templates/templates/document_templates/template_list.html
 #: corehq/apps/sso/forms.py
 msgid "Slug"
 msgstr "Slug"
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#| msgid "The label couldn't be translated."
+msgid "The preview could not be generated."
+msgstr "Onyesho la kukagua halikuweza kuzalishwa."
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#| msgid "Could not find download. Please refresh page and try again."
+msgid "Your session has expired. Please refresh the page and log in again."
+msgstr ""
+"Kipindi chako kimeisha. Tafadhali onyesha upya ukurasa na uingie tena."
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#| msgid "Generate Tokens"
+msgid "Generate PDF"
+msgstr "Zalisha PDF"
+
+#: corehq/apps/document_templates/templates/document_templates/template_form.html
+#| msgid "Update previews"
+msgid "Open preview"
+msgstr "Fungua onyesho la kukagua"
 
 #: corehq/apps/document_templates/templates/document_templates/template_list.html
 #: corehq/apps/document_templates/views.py corehq/tabs/tabclasses.py
@@ -21442,6 +21621,12 @@ msgid "No document templates configured."
 msgstr "Hakuna violezo vya hati vilivyosanidiwa."
 
 #: corehq/apps/document_templates/views.py
+#, python-brace-format
+#| msgid "Type of Report"
+msgid "Type of {area}"
+msgstr "Aina ya {area}"
+
+#: corehq/apps/document_templates/views.py
 msgid "A template with this slug already exists."
 msgstr "Kiolezo chenye slug hii tayari kipo."
 
@@ -21452,10 +21637,6 @@ msgstr "Kiolezo Kipya"
 #: corehq/apps/document_templates/views.py
 msgid "Edit Document Template"
 msgstr "Hariri Kiolezo cha Hati"
-
-#: corehq/apps/document_templates/views.py
-msgid "Unable to render document."
-msgstr "Imeshindwa kuonyesha hati."
 
 #: corehq/apps/domain/calculations.py corehq/apps/users/views/mobile/users.py
 msgid "yes"
@@ -26308,17 +26489,14 @@ msgstr ""
 "usumbufu."
 
 #: corehq/apps/domain/views/accounting.py
-#| msgid "Please enter a valid email address."
 msgid "Please enter a valid amount."
 msgstr "Tafadhali weka kiasi halali."
 
 #: corehq/apps/domain/views/accounting.py
-#| msgid "Please enter a number of days"
 msgid "Please enter an amount of at least $0.50."
 msgstr "Tafadhali weka kiasi kisichopungua $0.50."
 
 #: corehq/apps/domain/views/accounting.py
-#| msgid "Please enter a valid email address."
 msgid "Please enter an amount in whole cents."
 msgstr "Tafadhali weka kiasi kwa senti kamili."
 
@@ -33047,15 +33225,6 @@ msgid "Generic Multimedia"
 msgstr "Multimedia ya Kawaida"
 
 #: corehq/apps/hqmedia/models.py
-msgid "Upload is not a valid image file."
-msgstr "Faili iliyopakiwa si faili halali ya picha."
-
-#: corehq/apps/hqmedia/models.py
-#: corehq/ex-submodules/casexml/apps/case/templates/case/partials/case_attachments.html
-msgid "Image"
-msgstr "Picha"
-
-#: corehq/apps/hqmedia/models.py
 msgid "Video"
 msgstr "Video"
 
@@ -36674,6 +36843,11 @@ msgid "Automatic Update Rule"
 msgstr "Sheria ya Usasishaji Otomatiki"
 
 #: corehq/apps/linked_domain/const.py
+#| msgid "Document Templates"
+msgid "Document Template"
+msgstr "Kiolezo cha Hati"
+
+#: corehq/apps/linked_domain/const.py
 msgid "Custom User Data Fields"
 msgstr "Sehemu Maalum za Data za Mtumiaji"
 
@@ -36700,6 +36874,30 @@ msgstr "Seva ya Tableau na Taswira"
 #: corehq/apps/linked_domain/const.py
 msgid "Custom Product Data Fields"
 msgstr "Sehemu Maalum za Data za Bidhaa"
+
+#: corehq/apps/linked_domain/document_templates.py
+#| msgid ""
+#| "Linking expressions to a remote link is not currently supported"
+msgid "Linking document templates to a remote link is not currently supported"
+msgstr ""
+"Kuunganisha violezo vya hati kwenye kiungo cha mbali hakutumiki kwa sasa"
+
+#: corehq/apps/linked_domain/document_templates.py
+#| msgid ""
+#| "Endpoint does not exist in the upstream domain. Maybe it has been deleted?"
+msgid ""
+"Document template does not exist in the upstream domain. Maybe it has been "
+"deleted?"
+msgstr "Kiolezo cha hati hakipo katika kikoa cha chanzo. Huenda kimefutwa?"
+
+#: corehq/apps/linked_domain/document_templates.py
+#, python-brace-format
+#| msgid ""
+#| "Endpoint {name} conflicts with an existing endpoint in {domain}"
+msgid ""
+"Document template {slug} conflicts with an existing template in {domain}"
+msgstr ""
+"Kiolezo cha hati {slug} kinakinzana na kiolezo kilichopo katika {domain}"
 
 #: corehq/apps/linked_domain/filters.py
 msgid "Project Space Link"
@@ -39297,7 +39495,6 @@ msgstr ""
 "  > wa Dimagi.\n"
 
 #: corehq/apps/public_webforms/templates/public_webforms/public/webform_busy.html
-#| msgid "Error exporting data. Please try again later."
 msgid ""
 "\n"
 "      Sorry, this form is temporarily unavailable. Please try again later.\n"
@@ -46981,10 +47178,6 @@ msgstr ""
 #: corehq/apps/sms/templates/sms/whatsapp_templates.html
 msgid "Template Name"
 msgstr "Jina la Kiolezo"
-
-#: corehq/apps/sms/templates/sms/whatsapp_templates.html
-msgid "Body"
-msgstr "Mwili"
 
 #: corehq/apps/sms/templates/sms/whatsapp_templates.html
 msgid "Category"
@@ -60796,6 +60989,20 @@ msgstr "Safu zinazohitajika ni {column_names}"
 msgid "Enter valid JSON"
 msgstr "Weka JSON halali"
 
+#~ msgid "Generation Failed"
+#~ msgstr "Uzalishaji Umeshindwa"
+
+#, python-brace-format
+#~ msgid "Cases not found: {ids}"
+#~ msgstr "Kesi hazikupatikana: {ids}"
+
+#, python-brace-format
+#~ msgid "Cases without a known \"{property}\": {ids}"
+#~ msgstr "Kesi zisizo na \"{property}\" inayojulikana: {ids}"
+
+#~ msgid "Unable to render document."
+#~ msgstr "Imeshindwa kuonyesha hati."
+
 #~ msgid "CommCare Companion (Beta)"
 #~ msgstr "CommCare Companion (Beta)"
 
@@ -61579,9 +61786,6 @@ msgstr "Weka JSON halali"
 
 #~ msgid "Populate workflow from HAR file"
 #~ msgstr "Jaza mtiririko wa kazi kutoka faili ya HAR"
-
-#~ msgid "User not found"
-#~ msgstr "Mtumiaji hakupatikana"
 
 #, python-brace-format
 #~ msgid "App not found in domain: {domain}:{app_id}"
