@@ -5,8 +5,9 @@ A template's areas (``{name: Area}``) hold author-written Jinja or the key
 of an image. Rendering takes three steps:
 
 1. :func:`~corehq.apps.document_templates.images.load_images` replaces each
-   image area with an :class:`ImageContent`. It is done once per template,
-   however many documents are rendered from it.
+   image area with an :class:`ImageContent`.
+   :attr:`~corehq.apps.document_templates.models.Template.loaded_areas` does it
+   once per template, however many documents are rendered from it.
 2. :func:`generate_document` renders the Jinja variables (``{{ first_name }}``)
    in the markdown areas with a context of values for those variables, giving
    a :class:`Document` of :class:`MarkdownContent` and :class:`ImageContent`.
@@ -20,16 +21,19 @@ of an image. Rendering takes three steps:
 The layout lives in a single function (:func:`_us_letter`) so that another
 can be added next to it.
 """
+import functools
 import html
 import re
 from io import BytesIO
+from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
 import attrs
 import markdown
+from markdown.inlinepatterns import SimpleTagInlineProcessor
 from attrs import define
 from bs4 import BeautifulSoup
-from django.utils.translation import gettext
+from django.utils.translation import gettext as _
 from jinja2 import (
     StrictUndefined,
     TemplateError,
@@ -43,6 +47,9 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.lib.utils import ImageReader
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import (
     BaseDocTemplate,
     Frame,
@@ -67,18 +74,63 @@ _ADDRESS_TOP = 2.25 * inch
 _BODY_TOP = 3.5 * inch
 _FOOTER_HEIGHT = 1 * inch
 _BODY_HEIGHT = _PAGE_HEIGHT - 2 * _MARGIN - _FOOTER_HEIGHT  # on the pages after the first
-_ALIGNMENT = {'header': 'CENTER', 'address': 'LEFT', 'body': 'LEFT', 'footer': 'CENTER'}
+
+# Nunito Sans sets Latin text. It has no Burmese, so Burmese runs
+# are set in Noto Sans Myanmar, which needs shaping (uharfbuzz).
+# Burmese has no italic, so italic Burmese is set upright.
+_FONTS_DIR = Path(__file__).parent / 'fonts'
+FONT = 'NunitoSans'
+FONT_SIZE = 12
+BOLD_FONT = 'NunitoSans-Bold'
+MYANMAR_FONT = 'NotoSansMyanmar'
+MYANMAR_BOLD_FONT = 'NotoSansMyanmar-Bold'
+
+# Myanmar, Myanmar Extended-B and Extended-A, with the zero-width space that
+# marks word breaks in Burmese and the joiners
+MYANMAR_RE = re.compile('[\u1000-\u109f\ua9e0-\ua9ff\uaa60-\uaa7f\u200b-\u200d]+')
+
+
+@functools.cache
+def _register_fonts():
+    # Lazily, to keep it out of Django startup
+    for name, file, shaped in [
+        (FONT, 'NunitoSans-Regular.ttf', False),
+        (BOLD_FONT, 'NunitoSans-Bold.ttf', False),
+        ('NunitoSans-Italic', 'NunitoSans-Italic.ttf', False),
+        ('NunitoSans-BoldItalic', 'NunitoSans-BoldItalic.ttf', False),
+        (MYANMAR_FONT, 'NotoSansMyanmar-Regular.ttf', True),
+        (MYANMAR_BOLD_FONT, 'NotoSansMyanmar-Bold.ttf', True),
+    ]:
+        pdfmetrics.registerFont(TTFont(name, _FONTS_DIR / file, shaped=shaped))
+    pdfmetrics.registerFontFamily(
+        FONT, normal=FONT, bold=BOLD_FONT, italic='NunitoSans-Italic', boldItalic='NunitoSans-BoldItalic',
+    )
+    pdfmetrics.registerFontFamily(
+        MYANMAR_FONT, normal=MYANMAR_FONT, bold=MYANMAR_BOLD_FONT,
+        italic=MYANMAR_FONT, boldItalic=MYANMAR_BOLD_FONT,
+    )
+
 
 _sheet = getSampleStyleSheet()
-BODY = _sheet['BodyText']
-QUOTE = ParagraphStyle(
-    'quote', parent=BODY, fontName='Helvetica-Oblique', leftIndent=18, textColor=colors.HexColor('#555555'),
-)
-TABLE_HEADER = ParagraphStyle('table_header', parent=BODY, fontName='Helvetica-Bold')
-HEADINGS = {f'h{n}': _sheet[f'Heading{min(n, 3)}'] for n in range(1, 7)}
+BODY = ParagraphStyle('BodyText', parent=_sheet['BodyText'], fontName=FONT, fontSize=FONT_SIZE,
+                      leading=FONT_SIZE * 1.5)
+QUOTE = ParagraphStyle('quote', parent=BODY, leftIndent=18, textColor=colors.HexColor('#555555'))
+TABLE_HEADER = ParagraphStyle('table_header', parent=BODY, fontName=BOLD_FONT)
+HEADINGS = {
+    f'h{n}': ParagraphStyle(name, parent=_sheet[name], fontName=BOLD_FONT)
+    for n in range(1, 7)
+    for name in [f'Heading{min(n, 3)}']
+}
 
 # HTML tag -> reportlab paragraph markup tag
-INLINE_TAGS = {'strong': 'b', 'em': 'i'}
+INLINE_TAGS = {'strong': 'b', 'em': 'i', 'u': 'u', 'strike': 'strike'}
+
+# HTML tags whose text is bold, by tag or by paragraph style
+BOLD_TAGS = {'strong', 'th', *HEADINGS}
+
+# Markdown inline patterns: ``__underline__``, not inside words, and ``~~strike~~``
+UNDERLINE_RE = r'(?<!\w)(__)(?!_)(.+?)(?<!_)__(?!\w)'
+STRIKE_RE = r'(~~)(?!~)(.+?)(?<!~)~~'
 
 # Links in the PDF can only open these
 LINK_SCHEME_RE = re.compile(r'(https?|mailto):', re.IGNORECASE)
@@ -87,6 +139,9 @@ LINK_SCHEME_RE = re.compile(r'(https?|mailto):', re.IGNORECASE)
 BLANK_RE = re.compile(r'\[\[blank(?::(\d{1,3}))?\]\]')
 DEFAULT_BLANK_LENGTH = 20
 MAX_BLANK_LENGTH = 100
+
+# ``[[page break]]`` on a line of its own: the body continues on the next page
+PAGE_BREAK_RE = re.compile(r'^[ \t]*\[\[page break\]\][ \t]*$', re.MULTILINE)
 
 # Limits on author-written Jinja, in characters, before and after rendering
 MAX_AREA_LENGTH = 50_000
@@ -106,7 +161,11 @@ _render_env = SandboxedEnvironment(undefined=StrictUndefined, finalize=_escape_v
 
 
 class DocumentRenderError(Exception):
-    pass
+    """The message is meant for the user"""
+
+    def __init__(self, message):
+        super().__init__(message)
+        self.message = message
 
 
 @define(frozen=True)
@@ -114,33 +173,54 @@ class AreaDefinition:
     """An area of a document template, and where it is on the page
 
     :param description: its size and position, for the author
+    :param alignment: ``'LEFT'`` or ``'CENTER'``, for an image
+    :param top: distance from the top edge of the page, in points; of the
+        first page for an area that flows over pages
+    :param height: in points; ``None`` for an area that flows over pages
     """
     name: str
     label: str
     description: str
+    alignment: str
+    top: float
+    height: float | None = None
+
+    @property
+    def is_fixed(self):
+        """Whether the content must fit the area; a flowing area continues on the next page"""
+        return self.height is not None
 
 
 def get_area_definitions():
-    def area(name, label, where, height=None):
+    def area(name, label, where, alignment, top, height=None):
         width = _AREA_WIDTH / inch
         if height:
-            size = gettext('{width:g} x {height:g} in').format(width=width, height=height / inch)
+            size = _('{width:g} x {height:g} in').format(width=width, height=height / inch)
         else:
-            size = gettext('{width:g} in wide').format(width=width)
-        if _ALIGNMENT[name] == 'CENTER':
-            image = gettext('An image is centered.')
+            size = _('{width:g} in wide').format(width=width)
+        if alignment == 'CENTER':
+            image = _('An image is centered.')
         else:
-            image = gettext('An image is left-aligned.')
-        return AreaDefinition(name, label, f'{size}, {where} {image}')
+            image = _('An image is left-aligned.')
+        return AreaDefinition(name, label, f'{size}, {where} {image}', alignment, top, height)
 
     return [
-        area('header', gettext('Header'), gettext('at the top of the first page.'), _HEADER_HEIGHT),
         area(
-            'address', gettext('Address'), gettext('below the header on the first page.'),
-            _BODY_TOP - _ADDRESS_TOP,
+            'header', _('Header'), _('at the top of the first page.'),
+            'CENTER', _MARGIN, _HEADER_HEIGHT,
         ),
-        area('body', gettext('Body'), gettext('below the address and over the pages that follow.')),
-        area('footer', gettext('Footer'), gettext('at the bottom of every page.'), _FOOTER_HEIGHT),
+        area(
+            'address', _('Address'), _('below the header on the first page.'),
+            'LEFT', _ADDRESS_TOP, _BODY_TOP - _ADDRESS_TOP,
+        ),
+        area(
+            'body', _('Body'), _('below the address and over the pages that follow.'),
+            'LEFT', _BODY_TOP,
+        ),
+        area(
+            'footer', _('Footer'), _('at the bottom of every page.'),
+            'CENTER', _PAGE_HEIGHT - _MARGIN - _FOOTER_HEIGHT, _FOOTER_HEIGHT,
+        ),
     ]
 
 
@@ -157,10 +237,16 @@ def _parse_variable_names(text):
 
 
 def _markdown_to_html(value):
-    """HTML for markdown ``value``; HTML in ``value`` is escaped, not passed through"""
-    md = markdown.Markdown(extensions=['nl2br', 'tables'])
+    """HTML for markdown ``value``; HTML in ``value`` is escaped, not passed through
+
+    ``__text__`` is underlined, not bold, and ``~~text~~`` is struck through.
+    """
+    md = markdown.Markdown(extensions=['nl2br', 'tables', 'sane_lists'])
     md.preprocessors.deregister('html_block')
     md.inlinePatterns.deregister('html')
+    # Priority 55 runs before the underscore emphasis (50), so __ is not bold
+    md.inlinePatterns.register(SimpleTagInlineProcessor(UNDERLINE_RE, 'u'), 'underline', 55)
+    md.inlinePatterns.register(SimpleTagInlineProcessor(STRIKE_RE, 'strike'), 'strike', 55)
     return md.convert(value)
 
 
@@ -205,7 +291,7 @@ class ImageContent:
         try:
             size = ImageReader(BytesIO(data)).getSize()
         except Exception:
-            raise DocumentRenderError(gettext('The image cannot be read.'))
+            raise DocumentRenderError(_('The image cannot be read.'))
         return cls(data, size)
 
     def flowables(self, width, height, alignment):
@@ -231,7 +317,9 @@ def generate_document(areas, context):
     :returns: a :class:`Document`
     :raises DocumentRenderError: if an area is invalid or fails to render
     """
-    return Document({name: _generate_area(name, area, context) for name, area in areas.items()})
+    document = Document({name: _generate_area(name, area, context) for name, area in areas.items()})
+    _check_fixed_areas(document)
+    return document
 
 
 def _generate_area(name, area, context):
@@ -266,6 +354,19 @@ def _syntax_error_message(area_name, error):
     return f'Template syntax error in {area_name}, line {error.lineno}: {error.message}'
 
 
+def _check_fixed_areas(document):
+    for area in get_area_definitions():
+        if not area.is_fixed:
+            continue
+        flowables = _area_flowables(document, area, area.height)
+        if any(isinstance(flowable, PageBreak) for flowable in flowables):
+            raise DocumentRenderError(f'{area.name} cannot have a page break; only the body flows over pages')
+        # draws what fits, leaves the rest
+        _frame(area.top, area.height).addFromList(flowables, Canvas(BytesIO()))
+        if flowables:
+            raise DocumentRenderError(_('{area} does not fit its area').format(area=area.name))
+
+
 def render_pdf(documents):
     """One PDF with each document starting on a new page
 
@@ -288,52 +389,66 @@ def render_pdf(documents):
 def _us_letter(n, document):
     """The US letter layout: header and address on the first page, footer on every page
 
-    Header, address and footer are clipped to their area. The body flows
-    between the address (first page) or the top margin and the footer.
+    Header, address and footer must fit their area, see
+    :func:`_check_fixed_areas`. The body flows between the address (first page) or the top margin and the footer.
 
     An image is scaled down to fit its area, never up. It is centered in the
     header and footer and left-aligned in the address and body.
 
     :returns: ``(page templates, flowables)`` for ``document``, the ``n``-th in the PDF
     """
-    def frame(top, height, **kwargs):
-        return Frame(
-            _MARGIN, _PAGE_HEIGHT - top - height, _AREA_WIDTH, height,
-            leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0, **kwargs,
-        )
+    areas = {area.name: area for area in get_area_definitions()}
 
     def flowables(area_name, height):
-        content = document.areas.get(area_name)
-        return content.flowables(_AREA_WIDTH, height, _ALIGNMENT[area_name]) if content else []
+        return _area_flowables(document, areas[area_name], height)
 
-    def draw(canvas, area_name, top, height):
-        frame(top, height).addFromList(flowables(area_name, height), canvas)
-
-    def draw_footer(canvas):
-        draw(canvas, 'footer', top=_PAGE_HEIGHT - _MARGIN - _FOOTER_HEIGHT, height=_FOOTER_HEIGHT)
+    def draw(canvas, area_name):
+        area = areas[area_name]
+        _frame(area.top, area.height).addFromList(flowables(area_name, area.height), canvas)
 
     def draw_first_page(canvas, doc):
-        draw(canvas, 'header', top=_MARGIN, height=_HEADER_HEIGHT)
-        draw(canvas, 'address', top=_ADDRESS_TOP, height=_BODY_TOP - _ADDRESS_TOP)
-        draw_footer(canvas)
+        draw(canvas, 'header')
+        draw(canvas, 'address')
+        draw(canvas, 'footer')
 
     def draw_later_page(canvas, doc):
-        draw_footer(canvas)
+        draw(canvas, 'footer')
 
     def body_frame(top):
-        return frame(top, _PAGE_HEIGHT - top - _MARGIN - _FOOTER_HEIGHT, id='body')
+        return _frame(top, _PAGE_HEIGHT - top - _MARGIN - _FOOTER_HEIGHT, id='body')
 
     templates = [
-        PageTemplate(id=f'{n}-first', frames=[body_frame(_BODY_TOP)], onPage=draw_first_page),
+        PageTemplate(id=f'{n}-first', frames=[body_frame(areas['body'].top)], onPage=draw_first_page),
         PageTemplate(id=f'{n}-later', frames=[body_frame(_MARGIN)], onPage=draw_later_page),
     ]
     return templates, [NextPageTemplate(f'{n}-later'), *flowables('body', _BODY_HEIGHT)]
 
 
+def _frame(top, height, **kwargs):
+    return Frame(
+        _MARGIN, _PAGE_HEIGHT - top - height, _AREA_WIDTH, height,
+        leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0, **kwargs,
+    )
+
+
+def _area_flowables(document, area, height):
+    """:param area: an :class:`AreaDefinition`
+    :param height: available to the area, in points
+    """
+    content = document.areas.get(area.name)
+    return content.flowables(_AREA_WIDTH, height, area.alignment) if content else []
+
+
 def _markdown_to_flowables(text):
-    """:returns: reportlab flowables for markdown ``text``"""
-    soup = BeautifulSoup(_markdown_to_html(text), 'html.parser')
-    return _children_to_flowables(soup.children, BODY)
+    """:returns: reportlab flowables for markdown ``text``, with a page break for each ``[[page break]]``"""
+    _register_fonts()
+    flowables = []
+    for n, chunk in enumerate(PAGE_BREAK_RE.split(text)):
+        if n:
+            flowables.append(PageBreak())
+        soup = BeautifulSoup(_markdown_to_html(chunk), 'html.parser')
+        flowables.extend(_children_to_flowables(soup.children, BODY))
+    return flowables
 
 
 def _children_to_flowables(children, style):
@@ -412,10 +527,21 @@ def _blank(match):
     return f'<u>{"&nbsp;" * length}</u>'
 
 
+def _set_myanmar_font(markup, bold):
+    """Burmese runs in ``markup`` set in the Myanmar font
+
+    A ``<font>`` tag names the exact font, so bold, from ``<b>`` or the
+    paragraph style, is chosen here.
+    """
+    font = MYANMAR_BOLD_FONT if bold else MYANMAR_FONT
+    return MYANMAR_RE.sub(lambda match: f'<font name="{font}">{match[0]}</font>', markup)
+
+
 def _inline(child):
     """Paragraph markup for an inline element or text; user text is escaped, the tags are ours"""
     if isinstance(child, str):
-        return BLANK_RE.sub(_blank, escape(child))
+        bold = any(parent.name in BOLD_TAGS for parent in child.parents)
+        return BLANK_RE.sub(_blank, _set_myanmar_font(escape(child), bold))
     if child.name == 'br':
         return '<br/>'
     inner = _inline_children(child)

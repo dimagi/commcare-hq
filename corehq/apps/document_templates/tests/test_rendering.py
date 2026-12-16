@@ -1,15 +1,21 @@
 import pytest
-from reportlab.platypus import ListFlowable, Paragraph, Table
+from reportlab.pdfbase import pdfmetrics
+from reportlab.platypus import ListFlowable, PageBreak, Paragraph, Table
 
 from corehq.apps.document_templates.models import Area
 from corehq.apps.document_templates.rendering import (
+    FONT,
+    MYANMAR_BOLD_FONT,
+    MYANMAR_FONT,
     DocumentRenderError,
     MAX_AREA_LENGTH,
     MAX_RENDERED_LENGTH,
     Document,
     ImageContent,
     MarkdownContent,
+    get_area_definitions,
     _markdown_to_flowables,
+    _register_fonts,
     _markdown_to_html,
     _parse_variable_names,
     get_area_names,
@@ -34,6 +40,10 @@ def _generate(values, context):
 
 def test_get_area_names():
     assert get_area_names() == ['header', 'address', 'body', 'footer']
+
+
+def test_only_the_body_flows_over_pages():
+    assert [area.name for area in get_area_definitions() if not area.is_fixed] == ['body']
 
 
 @pytest.mark.parametrize('text, expected', [
@@ -130,10 +140,25 @@ def test_generate_document_reports_a_syntax_error():
         _generate({**VALUES, 'footer': '{% if %}'}, {})
 
 
-def test_markdown_emphasis_mangles_dunder_names_in_values():
-    # Python-Markdown turns __word__ into <strong>, so such names cannot be used in a value
+@pytest.mark.parametrize('value, expected', [
+    ('__underlined__', '<p><u>underlined</u></p>'),
+    ('~~struck~~', '<p><strike>struck</strike></p>'),
+    ('**bold** and *italic*', '<p><strong>bold</strong> and <em>italic</em></p>'),
+    ('__a *b* c__', '<p><u>a <em>b</em> c</u></p>'),
+    ('**__both__**', '<p><strong><u>both</u></strong></p>'),
+    ('~~__both__~~', '<p><strike><u>both</u></strike></p>'),
+    ('snake__case__name', '<p>snake__case__name</p>'),
+    ('`__code__`', '<p><code>__code__</code></p>'),
+    ('a\\__b__', '<p>a__b__</p>'),
+])
+def test_markdown_underline_and_strike(value, expected):
+    assert _markdown_to_html(value) == expected
+
+
+def test_markdown_underline_mangles_dunder_names_in_values():
+    # __word__ is underlined, so such names cannot be used in a value
     html = _markdown_to_html("{{ ''.__class__.__mro__ }}")
-    assert html == "<p>{{ ''.<strong>class</strong>.<strong>mro</strong> }}</p>"
+    assert html == "<p>{{ ''.<u>class</u>.<u>mro</u> }}</p>"
 
 
 def _markups(flowables):
@@ -143,6 +168,7 @@ def _markups(flowables):
 @pytest.mark.parametrize('markdown_text, expected', [
     ('plain', ['plain']),
     ('**b** *i*', ['<b>b</b> <i>i</i>']),
+    ('__u__ ~~s~~', ['<u>u</u> <strike>s</strike>']),
     ('line one\nline two', ['line one<br/> line two']),
     ('a < b & c', ['a &lt; b &amp; c']),
     ('`code`', ['<font name="Courier">code</font>']),
@@ -215,6 +241,48 @@ def test_render_pdf_returns_a_pdf():
     assert render_pdf([_document(body='Hello')]).startswith(b'%PDF')
 
 
+def test_render_pdf_embeds_latin_and_myanmar_fonts():
+    pdf = render_pdf([_document(header='# ¡Hola, señor!', body='**မင်္ဂလာပါ** _ok_')])
+    for font in [b'NunitoSans-Bold', b'NunitoSans-Italic', b'NotoSansMyanmar-Bold']:
+        assert b'+' + font in pdf
+
+
+@pytest.mark.parametrize('markdown_text, expected', [
+    ('plain *it* **bo** ***bi***', [
+        ('NunitoSans', 'plain '), ('NunitoSans-Italic', 'it'), ('NunitoSans', ' '),
+        ('NunitoSans-Bold', 'bo'), ('NunitoSans', ' '), ('NunitoSans-BoldItalic', 'bi'),
+    ]),
+    ('ok မြန်မာ ok', [('NunitoSans', 'ok '), ('NotoSansMyanmar', 'မြန်မာ'), ('NunitoSans', ' ok')]),
+    ('*မြန်မာ*', [('NotoSansMyanmar', 'မြန်မာ')]),  # no italic Burmese
+    ('**မြန်မာ**', [('NotoSansMyanmar-Bold', 'မြန်မာ')]),
+    ('# မြန်မာ ok', [('NotoSansMyanmar-Bold', 'မြန်မာ'), ('NunitoSans-Bold', ' ok')]),
+    ('`မြန်မာ`', [('NotoSansMyanmar', 'မြန်မာ')]),
+    ('မြန်\u200bမာ', [('NotoSansMyanmar', 'မြန်\u200bမာ')]),
+])
+def test_paragraph_fonts(markdown_text, expected):
+    [paragraph] = _markdown_to_flowables(markdown_text)
+    assert [(frag.fontName, frag.text) for frag in paragraph.frags] == expected
+
+
+def test_table_header_myanmar_is_bold():
+    [table] = _markdown_to_flowables('| မြန်မာ |\n|---|\n| မြန်မာ |')
+    assert [row[0].frags[0].fontName for row in table._cellvalues] == [MYANMAR_BOLD_FONT, MYANMAR_FONT]
+
+
+@pytest.mark.parametrize('font', [FONT, 'NunitoSans-Bold', 'NunitoSans-Italic', 'NunitoSans-BoldItalic'])
+def test_latin_fonts_cover_spanish_and_haitian_creole(font):
+    _register_fonts()
+    glyphs = pdfmetrics.getFont(font).face.charToGlyph
+    assert [char for char in 'áéíóúüñÁÉÍÓÚÜÑ¿¡èòàÈÒÀ‘’“”–—€' if ord(char) not in glyphs] == []
+
+
+def test_myanmar_fonts_are_shaped():
+    # ReportLab silently renders unshaped text if uharfbuzz cannot be imported
+    _register_fonts()
+    assert pdfmetrics.getFont(MYANMAR_FONT).isShaped
+    assert pdfmetrics.getFont(MYANMAR_BOLD_FONT).isShaped
+
+
 @pytest.mark.parametrize('area', [
     Area(type='unknown', value='x'),
     Area(type='image', value='a-key'),  # images not loaded
@@ -237,14 +305,64 @@ def test_blank_is_underlined():
     assert [frag.text for frag in frags if frag.us_lines] == ['\xa0'] * 5
 
 
-def test_render_pdf_clips_overflowing_areas():
-    long_text = '\n\n'.join(['paragraph'] * 200)
-    render_pdf([_document(header=long_text, address=long_text, footer=long_text)])
+@pytest.mark.parametrize('markdown_text, expected', [
+    ('a\n\n[[page break]]\n\nb', [Paragraph, PageBreak, Paragraph]),
+    ('a\n[[page break]]\nb', [Paragraph, PageBreak, Paragraph]),
+    ('a\n  [[page break]]  \nb', [Paragraph, PageBreak, Paragraph]),
+    ('a\n[[page break]]\n[[page break]]\nb', [Paragraph, PageBreak, PageBreak, Paragraph]),
+    ('[[page break]]\nb', [PageBreak, Paragraph]),
+    ('a [[page break]] b', [Paragraph]),
+    ('a\n[[Page Break]]\nb', [Paragraph]),
+])
+def test_markdown_to_flowables_page_break(markdown_text, expected):
+    assert [type(flowable) for flowable in _markdown_to_flowables(markdown_text)] == expected
+
+
+def test_page_break_in_a_context_value_is_text():
+    document = generate_document(_areas({**VALUES, 'body': 'a\n{{ value }}\nb'}), {'value': '[[page break]]'})
+    flowables = document.areas['body'].flowables(400, 400, 'LEFT')
+    assert [type(flowable) for flowable in flowables] == [Paragraph]
+    assert '[[page break]]' in flowables[0].text
+
+
+@pytest.mark.parametrize('breaks, pages', [(1, 2), (2, 3)])
+def test_render_pdf_breaks_the_body_onto_a_new_page(breaks, pages):
+    body = '\n'.join(['a', *['[[page break]]'] * breaks, 'b'])
+    assert render_pdf([_document(body=body)]).count(b'/Type /Page\n') == pages
+
+
+@pytest.mark.parametrize('area_name', ['header', 'address', 'footer'])
+def test_generate_document_rejects_a_page_break_in_a_fixed_area(area_name):
+    with pytest.raises(DocumentRenderError, match=f'{area_name} cannot have a page break'):
+        _generate({**VALUES, area_name: 'a\n[[page break]]\nb'}, {})
+
+
+LONG_TEXT = '\n\n'.join(['paragraph'] * 200)
+
+
+@pytest.mark.parametrize('area_name', ['header', 'address', 'footer'])
+def test_generate_document_rejects_an_overflowing_fixed_area(area_name):
+    with pytest.raises(DocumentRenderError, match=f'{area_name} does not fit its area'):
+        _generate({**VALUES, area_name: LONG_TEXT}, {})
+
+
+@pytest.mark.parametrize('area_name', ['header', 'address', 'footer'])
+def test_generate_document_rejects_a_single_paragraph_taller_than_a_fixed_area(area_name):
+    with pytest.raises(DocumentRenderError, match=f'{area_name} does not fit its area'):
+        _generate({**VALUES, area_name: 'word ' * 2000}, {})
+
+
+def test_generate_document_accepts_fixed_areas_that_fit():
+    _generate({**VALUES, 'header': 'Clinic', 'address': 'Ada\n1 Main St\nTown', 'footer': 'Page'}, {})
+
+
+def test_generate_document_accepts_a_long_body():
+    _generate({**VALUES, 'body': LONG_TEXT}, {})
 
 
 def test_render_pdf_flows_the_body_over_pages():
     short = render_pdf([_document(body='paragraph')])
-    long = render_pdf([_document(body='\n\n'.join(['paragraph'] * 200))])
+    long = render_pdf([_document(body=LONG_TEXT)])
     assert long.count(b'/Type /Page\n') > short.count(b'/Type /Page\n')
 
 
@@ -305,6 +423,12 @@ def test_render_pdf_draws_an_image_in_any_area(area_name):
 @pytest.mark.parametrize('area_name', list(VALUES))
 def test_render_pdf_fits_an_image_that_is_larger_than_the_area(area_name):
     render_pdf([_document(**{area_name: _image(make_image(size=(4000, 4000)))})])
+
+
+@pytest.mark.parametrize('area_name', ['header', 'address', 'footer'])
+@pytest.mark.parametrize('image_size', [(504, 72), (504, 90), (4000, 4000)])
+def test_generate_document_accepts_an_image_as_large_as_or_larger_than_a_fixed_area(area_name, image_size):
+    generate_document({**_areas(VALUES), area_name: _image(make_image(size=image_size))}, {})
 
 
 def test_render_pdf_moves_a_body_image_that_does_not_fit_below_the_address_to_the_next_page():
