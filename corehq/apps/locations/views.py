@@ -1162,6 +1162,7 @@ def count_locations(request, domain):
 @csrf_exempt
 @require_POST
 @api_auth()
+@require_can_edit_locations
 def bulk_location_upload_api(request, domain, **kwargs):
     try:
         return _bulk_location_upload_api(request, domain)
