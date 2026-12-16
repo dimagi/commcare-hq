@@ -1407,7 +1407,12 @@ CUSTOM_APP_BASE_URL = StaticToggle(
     'Allow specifying a custom base URL for an application.',
     TAG_INTERNAL,
     [NAMESPACE_DOMAIN],
-    description="Main use case is to allow migrating projects to a new cluster."
+    description=(
+        "Main use case is to allow migrating projects to a new cluster. "
+        "Turning this off makes the next build of the project's apps use the "
+        "default URL again. Mobile devices that update to that build will "
+        "submit forms to this server, not the custom URL."
+    ),
 )
 
 PHONE_NUMBERS_REPORT = StaticToggle(
