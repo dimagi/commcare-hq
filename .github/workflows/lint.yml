@@ -15,12 +15,19 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # Audit-only: records egress from the runner, never fails the build.
-      # Tighten to egress-policy: block once audit logs confirm the endpoint list.
+      # Only listed endpoints are reachable. Before allowlisting a blocked
+      # call, check the run's StepSecurity insights page for what made it.
       - name: Harden runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a  # v2.22.4
         with:
-          egress-policy: audit
+          egress-policy: block
+          # github.com, *.githubapp.com: implicit, but only if harden-runner's
+          #   fetch of GitHub's domain list succeeds
+          # release-assets.githubusercontent.com: ruff binary for ruff-action
+          # api.snapcraft.io: snapd on the runner image
+          allowed-endpoints: >-
+            github.com:443 api.github.com:443 *.githubapp.com:443 release-assets.githubusercontent.com:443
+            api.snapcraft.io:443
 
       - name: Check out Git repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
@@ -47,12 +54,19 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # Audit-only: records egress from the runner, never fails the build.
-      # Tighten to egress-policy: block once audit logs confirm the endpoint list.
+      # Only listed endpoints are reachable. Before allowlisting a blocked
+      # call, check the run's StepSecurity insights page for what made it.
       - name: Harden runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a  # v2.22.4
         with:
-          egress-policy: audit
+          egress-policy: block
+          # github.com, *.githubapp.com: see lint-python
+          # codeload.github.com: yarn.lock's GitHub-hosted dependencies
+          # api.snapcraft.io: snapd on the runner image
+          allowed-endpoints: >-
+            github.com:443 api.github.com:443 *.githubapp.com:443 codeload.github.com:443
+            registry.yarnpkg.com:443 registry.npmjs.org:443
+            api.snapcraft.io:443
 
       - name: Check out Git repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0

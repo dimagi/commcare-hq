@@ -1422,7 +1422,6 @@ msgstr ""
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
 #: corehq/apps/document_templates/templates/document_templates/template_list.html
 #: corehq/apps/domain/forms.py
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
 #: corehq/apps/domain/templates/domain/confirm_billing_info.html
 #: corehq/apps/domain/templates/domain/partials/bootstrap3/auto_renew_modal.html
 #: corehq/apps/domain/templates/domain/partials/bootstrap3/new_stripe_card_template.html
@@ -3352,15 +3351,6 @@ msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/email/invoice_reminder.html
 #, python-format
-#| msgid ""
-#| "\n"
-#| "      Our records indicate that you have not added an autopay card to your\n"
-#| "      account. Providing an autopay method is a requirement for all monthly\n"
-#| "      subscriptions. If an autopay card is not added by\n"
-#| "      %(overdue_invoice_limit_days)s days beyond %(date_due)s and the\n"
-#| "      Billing Statement remains unpaid, we will automatically pause your\n"
-#| "      subscription.\n"
-#| "    "
 msgid ""
 "\n"
 "      Our records indicate that you have not added an autopay card to your\n"
@@ -3423,14 +3413,6 @@ msgstr "Unaweza pia kulipa bili hii mapema kwa kadi ya mkopo:"
 
 #: corehq/apps/accounting/templates/accounting/email/invoice_reminder.html
 #, python-format
-#| msgid ""
-#| "\n"
-#| "      To pay by credit card, please go to your\n"
-#| "      <a href=\"%(statements_url)s\">Billing Statements</a> page, click on\n"
-#| "      the green \"Make Payment\" button in front of your unpaid invoice(s),\n"
-#| "      and fill in the amount you want to pay as well as your credit card\n"
-#| "      details.\n"
-#| "    "
 msgid ""
 "\n"
 "      To pay by credit card, please go to your\n"
@@ -3448,14 +3430,6 @@ msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/email/invoice_reminder.html
 #, python-format
-#| msgid ""
-#| "\n"
-#| "        - To pay by wire, find Dimagi's bank account details on your invoice.\n"
-#| "          Please include the invoice number in your wire payment and make sure to\n"
-#| "          send an email to %(accounts_email)s after you have made the payment,\n"
-#| "          mentioning the date of the payment, the amount, the invoice number, and\n"
-#| "          the project space.\n"
-#| "      "
 msgid ""
 "\n"
 "        To pay by wire, find Dimagi's bank account details on your invoice.\n"
@@ -3520,13 +3494,6 @@ msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/email/invoice_reminder.txt
 #, python-format
-#| msgid ""
-#| "\n"
-#| "  Our records indicate that you have not added an autopay card to your\n"
-#| "  account. Providing an autopay method is a requirement for all monthly\n"
-#| "  subscriptions. If an autopay card is not added by\n"
-#| "  %(overdue_invoice_limit_days)s days beyond %(date_due)s and the Billing\n"
-#| "  Statement remains unpaid, we will automatically pause your subscription.\n"
 msgid ""
 "\n"
 "  Our records indicate that you have not added an autopay card to your\n"
@@ -4604,16 +4571,6 @@ msgstr ""
 "        "
 
 #: corehq/apps/accounting/templates/accounting/partials/confirm_plan_summary.html
-#| msgid ""
-#| "\n"
-#| "        In case you incur any on-demand fees for excess users or SMS, you\n"
-#| "        will receive invoices for these charges on a monthly basis. See\n"
-#| "        <a\n"
-#| "          href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Pay-Annually-Subscription\"\n"
-#| "          >here</a\n"
-#| "        >\n"
-#| "        for more information about payment, cancellation, and refunds.\n"
-#| "      "
 msgid ""
 "\n"
 "        In case you incur any on-demand fees for excess users or SMS, you will\n"
@@ -5904,6 +5861,11 @@ msgid "Copy"
 msgstr "Nakili"
 
 #: corehq/apps/app_manager/forms.py
+#| msgid "Delete this application"
+msgid "Select a version of this application."
+msgstr "Chagua toleo la programu hii."
+
+#: corehq/apps/app_manager/forms.py
 msgid "Prompt Updates to App"
 msgstr "Sasisha Programu kwa Hiari"
 
@@ -6794,7 +6756,6 @@ msgstr "Washa Mipangilio ya Onyesho la Menyu kwa Kila Moduli"
 
 #: corehq/apps/app_manager/static_strings.py
 #: corehq/apps/domain/templates/domain/admin/feature_previews.html
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
 #: corehq/apps/enterprise/templates/enterprise/partials/enterprise_permissions_table.html
 #: corehq/apps/export/templates/export/partials/table.html
 #: corehq/apps/hqadmin/forms.py
@@ -14472,12 +14433,10 @@ msgid "Not set"
 msgstr "Haijawekwa"
 
 #: corehq/apps/app_manager/views/apps.py
-#| msgid "U\\u200BI translation"
 msgid "U​I translation"
 msgstr "Tafsiri ya U​I"
 
 #: corehq/apps/app_manager/views/apps.py
-#| msgid "U\\u200BI translations"
 msgid "U​I translations"
 msgstr "Tafsiri za U​I"
 
@@ -14496,6 +14455,13 @@ msgid ""
 msgstr ""
 "Huwezi kuunda programu iliyounganishwa katika nafasi ya mradi sawa na "
 "programu ya juu."
+
+#: corehq/apps/app_manager/views/apps.py corehq/apps/linked_domain/views.py
+msgid ""
+"You do not have adequate permissions in both project spaces to create a "
+"link."
+msgstr ""
+"Huna ruhusa za kutosha kwenye nafasi zote mbili za mradi ili kuunda kiungo."
 
 #: corehq/apps/app_manager/views/apps.py
 msgid "Make sure the version you are copying from is released."
@@ -17221,7 +17187,6 @@ msgid "Clear"
 msgstr "Futa"
 
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
-#| msgid "Validation Failed"
 msgid "Generation Failed"
 msgstr "Uzalishaji Umeshindwa"
 
@@ -21428,7 +21393,6 @@ msgstr "Kesi {case_id}: {error}"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-#| msgid "Case {} is not found"
 msgid "Cases not found: {ids}"
 msgstr "Kesi hazikupatikana: {ids}"
 
@@ -21490,7 +21454,6 @@ msgid "Edit Document Template"
 msgstr "Hariri Kiolezo cha Hati"
 
 #: corehq/apps/document_templates/views.py
-#| msgid "Unable to retrieve details"
 msgid "Unable to render document."
 msgstr "Imeshindwa kuonyesha hati."
 
@@ -22913,133 +22876,6 @@ msgstr "Neno Muhimu la SMS"
 #: corehq/apps/domain/templates/domain/admin/partials/commtrack_action_table.html
 msgid "Action Type"
 msgstr "Aina ya Kitendo"
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid "CommCare Companion (Beta)"
-msgstr "CommCare Companion (Beta)"
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"              This feature is made available as a <strong>Beta Service</strong> under\n"
-"              <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
-"                >Dimagi's Terms of Service</a\n"
-"              >\n"
-"              and\n"
-"              <a href=\"https://dimagi.com/terms/latest/ba\" target=\"_blank\"\n"
-"                >Business Agreement</a\n"
-"              >.\n"
-"            "
-msgstr ""
-"\n"
-"              Kipengele hiki kinapatikana kama <strong>Huduma ya Beta</strong> chini ya\n"
-"              <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
-"                >Masharti ya Huduma ya Dimagi</a\n"
-"              >\n"
-"              na\n"
-"              <a href=\"https://dimagi.com/terms/latest/ba\" target=\"_blank\"\n"
-"                >Makubaliano ya Biashara</a\n"
-"              >.\n"
-"            "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"              <strong>Beta Services</strong> are services or features that may not be\n"
-"              supported, fully reliable, or subject to service level\n"
-"              commitments.\n"
-"            "
-msgstr ""
-"\n"
-"              <strong>Huduma za Beta</strong> ni huduma au vipengele ambavyo huenda\n"
-"              visiwe na msaada, visiwe thabiti, au visiwe na ahadi za viwango vya huduma.\n"
-"            "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"              <strong>As per Dimagi's Business Agreement</strong>, despite anything to the\n"
-"              contrary in this Agreement: (a) Customer may choose to use Beta\n"
-"              Services in its sole discretion; (b) Beta Services may not be\n"
-"              supported by Dimagi and may be changed at any time without notice;\n"
-"              (c) Beta Services may not be as reliable or available as the\n"
-"              Services; (d) Beta Services have not been subjected to the same\n"
-"              security measures and auditing to which the Services have been\n"
-"              subjected; and (e) DIMAGI WILL HAVE NO LIABILITY ARISING OUT OF OR\n"
-"              IN CONNECTION WITH CUSTOMER'S USE OF BETA SERVICES – ANY SUCH USE\n"
-"              WILL BE AT CUSTOMER'S OWN RISK.\n"
-"            "
-msgstr ""
-"\n"
-"              <strong>Kulingana na Makubaliano ya Biashara ya Dimagi</strong>, licha ya chochote tofauti katika Makubaliano haya: (a) Mteja anaweza kuchagua kutumia Huduma za Beta kwa hiari yake; (b) Huduma za Beta huenda zisisaidiwe na Dimagi na zinaweza kubadilishwa wakati wowote bila taarifa; (c) Huduma za Beta huenda zisizo thabiti au kupatikana kama Huduma; (d) Huduma za Beta hazijafanyiwa hatua sawa za usalama na ukaguzi kama Huduma; na (e) DIMAGI HAITAWAJIBIKA KWA MATOKEO YA AU KUHUSIANA NA MATUMIZI YA MTEJA YA HUDUMA ZA BETA – MATUMIZI YOYOTE YATAKUWA KWA HATARI YA MTEJA MWENYEWE.\n"
-"            "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid "Please note:"
-msgstr "Tafadhali kumbuka:"
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"                This feature has <strong>not been technically audited</strong> and may not\n"
-"                perform consistently.\n"
-"              "
-msgstr ""
-"\n"
-"                Kipengele hiki <strong>hakijafanyiwa ukaguzi wa kiufundi</strong> na huenda kisifanye kazi kwa uthabiti.\n"
-"              "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"                You should\n"
-"                <strong\n"
-"                  >not upload or enter any personally identifiable information\n"
-"                  (PII) or protected health information (PHI)</strong\n"
-"                >\n"
-"                into the chatbot. If you choose to do so, you do so\n"
-"                <strong>at your own risk.</strong>\n"
-"              "
-msgstr ""
-"\n"
-"                Unapaswa\n"
-"                <strong\n"
-"                  >kuto pakia au kuingiza taarifa yoyote inayoweza kumtambulisha mtu binafsi\n"
-"                  (PII) au taarifa za afya zilizo salama (PHI)</strong\n"
-"                >\n"
-"                kwenye roboti ya mazungumzo. Ukichagua kufanya hivyo, unafanya hivyo\n"
-"                <strong>kwa hatari yako mwenyewe.</strong>\n"
-"              "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"                By enabling this feature, you confirm that you are an\n"
-"                <strong\n"
-"                  >admin authorized to accept these risks on behalf of all\n"
-"                  current and future users in this project space.</strong\n"
-"                >\n"
-"              "
-msgstr ""
-"\n"
-"                Kwa kuwezesha kipengele hiki, unathibitisha kuwa wewe ni\n"
-"                <strong\n"
-"                  >msimamizi aliyeidhinishwa kukubali hatari hizi kwa niaba ya watumiaji wote\n"
-"                  wa sasa na watakaojiunga katika eneo hili la mradi.</strong\n"
-"                >\n"
-"              "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"              I confirm that I have read and I accept the terms outlined above,\n"
-"              including the risks associated with Beta Services.\n"
-"            "
-msgstr ""
-"\n"
-"              Nimehakikisha kuwa nimesoma na nakubali masharti yaliyoelezwa hapo juu,\n"
-"              ikijumuisha hatari zinazohusiana na Huduma za Beta.\n"
-"            "
 
 #: corehq/apps/domain/templates/domain/admin/recovery_measures_history.html
 msgid "Measure"
@@ -24867,15 +24703,6 @@ msgstr ""
 
 #: corehq/apps/domain/templates/domain/partials/autopay_terms.html
 #, python-format
-#| msgid ""
-#| "\n"
-#| "              If you are on a Pay Annually software plan, you may cancel Autopay\n"
-#| "              by removing your autopay card from your\n"
-#| "              <a href=\"%(billing_info_url)s\" target=\"_blank\"\n"
-#| "                >project billing information</a\n"
-#| "              >\n"
-#| "              at least 5 business days before your next scheduled Autopay date.\n"
-#| "            "
 msgid ""
 "\n"
 "              If you are on a Pay Annually software plan, you may cancel Autopay\n"
@@ -25641,10 +25468,6 @@ msgstr ""
 "      "
 
 #: corehq/apps/domain/templates/domain/partials/select_autopay_method.html
-#| msgid ""
-#| "\n"
-#| "          Please add an autopay card before subscribing.\n"
-#| "        "
 msgid ""
 "\n"
 "        Please add an autopay card before subscribing.\n"
@@ -26483,6 +26306,21 @@ msgstr ""
 "Kulikuwa na tatizo wakati wa kushughulikia malipo yako. Hakuna malipo "
 "yaliyofanyika. Tunachunguza tatizo hili haraka iwezekanavyo. Samahani kwa "
 "usumbufu."
+
+#: corehq/apps/domain/views/accounting.py
+#| msgid "Please enter a valid email address."
+msgid "Please enter a valid amount."
+msgstr "Tafadhali weka kiasi halali."
+
+#: corehq/apps/domain/views/accounting.py
+#| msgid "Please enter a number of days"
+msgid "Please enter an amount of at least $0.50."
+msgstr "Tafadhali weka kiasi kisichopungua $0.50."
+
+#: corehq/apps/domain/views/accounting.py
+#| msgid "Please enter a valid email address."
+msgid "Please enter an amount in whole cents."
+msgstr "Tafadhali weka kiasi kwa senti kamili."
 
 #: corehq/apps/domain/views/accounting.py
 msgid "Dimagi Internal Subscription Management"
@@ -37520,13 +37358,6 @@ msgid "The project space {} is already a downstream project space of {}."
 msgstr "Nafasi ya mradi {} tayari ni nafasi ya mradi wa chini wa {}."
 
 #: corehq/apps/linked_domain/views.py
-msgid ""
-"You do not have adequate permissions in both project spaces to create a "
-"link."
-msgstr ""
-"Huna ruhusa za kutosha kwenye nafasi zote mbili za mradi ili kuunda kiungo."
-
-#: corehq/apps/linked_domain/views.py
 msgid "No downstream project spaces were selected. Please contact support."
 msgstr ""
 "Hakuna nafasi za miradi za chini zilizochaguliwa. Tafadhali wasiliana na "
@@ -39192,6 +39023,10 @@ msgstr "Weka nambari ya simu halali."
 msgid "Webform Request"
 msgstr "Ombi la Fomu ya Wavuti"
 
+#: corehq/apps/public_webforms/public/views.py
+msgid "For added security, please provide your contact information."
+msgstr "Kwa usalama zaidi, tafadhali toa maelezo yako ya mawasiliano."
+
 #: corehq/apps/public_webforms/tables.py
 msgid "Submissions"
 msgstr "Michango"
@@ -39436,19 +39271,6 @@ msgid "Send my link"
 msgstr "Tuma kiungo changu"
 
 #: corehq/apps/public_webforms/templates/public_webforms/public/partials/terms_notice.html
-#| msgid ""
-#| "\n"
-#| "      Information you submit will be used in accordance with Dimagi's\n"
-#| "      <a href=\"https://www.dimagi.com/terms/latest/privacy/\" target=\"_blank\"\n"
-#| "        >Privacy Policy</a\n"
-#| "      >,\n"
-#| "      <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
-#| "        >Terms of Service</a\n"
-#| "      >, and\n"
-#| "      <a href=\"https://www.dimagi.com/terms/latest/ba/\" target=\"_blank\"\n"
-#| "        >Business Agreement</a\n"
-#| "      >.\n"
-#| "    "
 msgid ""
 "\n"
 "  Information you submit will be used in accordance with Dimagi's\n"
@@ -39473,6 +39295,17 @@ msgstr ""
 "  <a href=\"https://www.dimagi.com/terms/latest/ba/\" target=\"_blank\"\n"
 "    >Mkataba wa Biashara</a\n"
 "  > wa Dimagi.\n"
+
+#: corehq/apps/public_webforms/templates/public_webforms/public/webform_busy.html
+#| msgid "Error exporting data. Please try again later."
+msgid ""
+"\n"
+"      Sorry, this form is temporarily unavailable. Please try again later.\n"
+"    "
+msgstr ""
+"\n"
+"      Samahani, fomu hii haipatikani kwa muda. Tafadhali jaribu tena baadaye.\n"
+"    "
 
 #: corehq/apps/public_webforms/templates/public_webforms/public/webform_closed.html
 msgid "Webform Closed"
@@ -39596,7 +39429,6 @@ msgstr ""
 "    "
 
 #: corehq/apps/public_webforms/templates/public_webforms/public/webform_start.html
-#| msgid "Start Time"
 msgid "Start form"
 msgstr "Anza kujaza fomu"
 
@@ -50454,10 +50286,6 @@ msgstr ""
 "Ilitarajiwa viambatisho {} katika sum_when_template {}, vilivyopatikana {}"
 
 #: corehq/apps/userreports/reports/filters/factory.py
-msgid "Invalid 'ancestor_expression' field: '{}'"
-msgstr "Sehemu ya 'ancestor_expression' si halali: '{}'"
-
-#: corehq/apps/userreports/reports/filters/factory.py
 msgid ""
 "'ancestor_expression' must be empty dictionary or have 'field', "
 "'location_type' keys"
@@ -52542,12 +52370,6 @@ msgstr ""
 #: corehq/apps/users/templates/users/bootstrap3/accept_invite.html
 #: corehq/apps/users/templates/users/bootstrap5/accept_invite.html
 #, python-format
-#| msgid ""
-#| "\n"
-#| "                        Are you sure you want to accept the invitation\n"
-#| "                        to join the CommCare HQ %(invite_type)s\n"
-#| "                        <strong>%(invite_to)s</strong> as <strong>%(username)s</strong>?\n"
-#| "                      "
 msgid ""
 "\n"
 "                        Are you sure you want to accept the invitation to join\n"
@@ -52566,12 +52388,6 @@ msgstr ""
 #: corehq/apps/users/templates/users/bootstrap3/accept_invite.html
 #: corehq/apps/users/templates/users/bootstrap5/accept_invite.html
 #, python-format
-#| msgid ""
-#| "\n"
-#| "                        Would you like to accept the invitation\n"
-#| "                        to join the CommCare HQ %(invite_type)s\n"
-#| "                        <strong>%(invite_to)s</strong> as <strong>%(username)s</strong>?\n"
-#| "                      "
 msgid ""
 "\n"
 "                        Would you like to accept the invitation to join the\n"
@@ -52619,11 +52435,6 @@ msgstr "unda akaunti ya tovuti"
 #: corehq/apps/users/templates/users/bootstrap3/accept_invite.html
 #: corehq/apps/users/templates/users/bootstrap5/accept_invite.html
 #, python-format
-#| msgid ""
-#| "\n"
-#| "                      Turn off demo mode to allow this mobile worker to start\n"
-#| "                      sending data to %(hq_name)s again.\n"
-#| "                    "
 msgid ""
 "\n"
 "                    You are signed in as %(username)s, but this invitation was\n"
@@ -52655,12 +52466,6 @@ msgstr "Badilisha Akaunti"
 #: corehq/apps/users/templates/users/bootstrap3/accept_invite.html
 #: corehq/apps/users/templates/users/bootstrap5/accept_invite.html
 #, python-format
-#| msgid ""
-#| "\n"
-#| "                    Your email is managed by %(idp_name)s.\n"
-#| "                    You will be asked to authenticate with Single Sign-On\n"
-#| "                    in the next step.\n"
-#| "                  "
 msgid ""
 "\n"
 "                    Your email is managed by %(idp_name)s. You will be asked\n"
@@ -52675,10 +52480,6 @@ msgstr ""
 #: corehq/apps/users/templates/users/bootstrap3/accept_invite.html
 #: corehq/apps/users/templates/users/bootstrap5/accept_invite.html
 #, python-format
-#| msgid ""
-#| "\n"
-#| "                    To accept this %(invite_type_lower)s invitation, you must create an account.\n"
-#| "                  "
 msgid ""
 "\n"
 "                    To accept this %(invite_type_lower)s invitation, you must\n"
@@ -55942,17 +55743,6 @@ msgstr ""
 "badala ya njia kamili ya eneo."
 
 #: corehq/feature_previews.py
-msgid "CommCare Companion AI Support Bot"
-msgstr "Boti ya Msaada ya CommCare Companion AI"
-
-#: corehq/feature_previews.py
-msgid ""
-"This setting allows users to chat with a chatbot to get help with CommCare."
-msgstr ""
-"Mpangilio huu unaruhusu watumiaji kuzungumza na roboti ya gumzo ili kupata "
-"msaada kuhusu CommCare."
-
-#: corehq/feature_previews.py
 msgid "Call Center"
 msgstr "Kituo cha Simu"
 
@@ -59072,17 +58862,14 @@ msgid "OpenMRS Importer"
 msgstr "Ingizaji wa OpenMRS"
 
 #: corehq/motech/openmrs/views.py
-#| msgid "OpenMRS Importers saved"
 msgid "No OpenMRS Importers were submitted."
 msgstr "Hakuna viingiza data vya OpenMRS vilivyowasilishwa."
 
 #: corehq/motech/openmrs/views.py
-#| msgid "OpenMRS Importers saved"
 msgid "OpenMRS Importers are not valid JSON."
 msgstr "Viingiza data vya OpenMRS si JSON halali."
 
 #: corehq/motech/openmrs/views.py
-#| msgid "OpenMRS Importers saved"
 msgid "OpenMRS Importers must be a list of objects."
 msgstr "Viingiza data vya OpenMRS lazima viwe orodha ya vitu."
 
@@ -61008,6 +60795,136 @@ msgstr "Safu zinazohitajika ni {column_names}"
 #: manage.py
 msgid "Enter valid JSON"
 msgstr "Weka JSON halali"
+
+#~ msgid "CommCare Companion (Beta)"
+#~ msgstr "CommCare Companion (Beta)"
+
+#~ msgid ""
+#~ "\n"
+#~ "              This feature is made available as a <strong>Beta Service</strong> under\n"
+#~ "              <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
+#~ "                >Dimagi's Terms of Service</a\n"
+#~ "              >\n"
+#~ "              and\n"
+#~ "              <a href=\"https://dimagi.com/terms/latest/ba\" target=\"_blank\"\n"
+#~ "                >Business Agreement</a\n"
+#~ "              >.\n"
+#~ "            "
+#~ msgstr ""
+#~ "\n"
+#~ "              Kipengele hiki kinapatikana kama <strong>Huduma ya Beta</strong> chini ya\n"
+#~ "              <a href=\"https://www.dimagi.com/terms/latest/tos/\" target=\"_blank\"\n"
+#~ "                >Masharti ya Huduma ya Dimagi</a\n"
+#~ "              >\n"
+#~ "              na\n"
+#~ "              <a href=\"https://dimagi.com/terms/latest/ba\" target=\"_blank\"\n"
+#~ "                >Makubaliano ya Biashara</a\n"
+#~ "              >.\n"
+#~ "            "
+
+#~ msgid ""
+#~ "\n"
+#~ "              <strong>Beta Services</strong> are services or features that may not be\n"
+#~ "              supported, fully reliable, or subject to service level\n"
+#~ "              commitments.\n"
+#~ "            "
+#~ msgstr ""
+#~ "\n"
+#~ "              <strong>Huduma za Beta</strong> ni huduma au vipengele ambavyo huenda\n"
+#~ "              visiwe na msaada, visiwe thabiti, au visiwe na ahadi za viwango vya huduma.\n"
+#~ "            "
+
+#~ msgid ""
+#~ "\n"
+#~ "              <strong>As per Dimagi's Business Agreement</strong>, despite anything to the\n"
+#~ "              contrary in this Agreement: (a) Customer may choose to use Beta\n"
+#~ "              Services in its sole discretion; (b) Beta Services may not be\n"
+#~ "              supported by Dimagi and may be changed at any time without notice;\n"
+#~ "              (c) Beta Services may not be as reliable or available as the\n"
+#~ "              Services; (d) Beta Services have not been subjected to the same\n"
+#~ "              security measures and auditing to which the Services have been\n"
+#~ "              subjected; and (e) DIMAGI WILL HAVE NO LIABILITY ARISING OUT OF OR\n"
+#~ "              IN CONNECTION WITH CUSTOMER'S USE OF BETA SERVICES – ANY SUCH USE\n"
+#~ "              WILL BE AT CUSTOMER'S OWN RISK.\n"
+#~ "            "
+#~ msgstr ""
+#~ "\n"
+#~ "              <strong>Kulingana na Makubaliano ya Biashara ya Dimagi</strong>, licha ya chochote tofauti katika Makubaliano haya: (a) Mteja anaweza kuchagua kutumia Huduma za Beta kwa hiari yake; (b) Huduma za Beta huenda zisisaidiwe na Dimagi na zinaweza kubadilishwa wakati wowote bila taarifa; (c) Huduma za Beta huenda zisizo thabiti au kupatikana kama Huduma; (d) Huduma za Beta hazijafanyiwa hatua sawa za usalama na ukaguzi kama Huduma; na (e) DIMAGI HAITAWAJIBIKA KWA MATOKEO YA AU KUHUSIANA NA MATUMIZI YA MTEJA YA HUDUMA ZA BETA – MATUMIZI YOYOTE YATAKUWA KWA HATARI YA MTEJA MWENYEWE.\n"
+#~ "            "
+
+#~ msgid "Please note:"
+#~ msgstr "Tafadhali kumbuka:"
+
+#~ msgid ""
+#~ "\n"
+#~ "                This feature has <strong>not been technically audited</strong> and may not\n"
+#~ "                perform consistently.\n"
+#~ "              "
+#~ msgstr ""
+#~ "\n"
+#~ "                Kipengele hiki <strong>hakijafanyiwa ukaguzi wa kiufundi</strong> na huenda kisifanye kazi kwa uthabiti.\n"
+#~ "              "
+
+#~ msgid ""
+#~ "\n"
+#~ "                You should\n"
+#~ "                <strong\n"
+#~ "                  >not upload or enter any personally identifiable information\n"
+#~ "                  (PII) or protected health information (PHI)</strong\n"
+#~ "                >\n"
+#~ "                into the chatbot. If you choose to do so, you do so\n"
+#~ "                <strong>at your own risk.</strong>\n"
+#~ "              "
+#~ msgstr ""
+#~ "\n"
+#~ "                Unapaswa\n"
+#~ "                <strong\n"
+#~ "                  >kuto pakia au kuingiza taarifa yoyote inayoweza kumtambulisha mtu binafsi\n"
+#~ "                  (PII) au taarifa za afya zilizo salama (PHI)</strong\n"
+#~ "                >\n"
+#~ "                kwenye roboti ya mazungumzo. Ukichagua kufanya hivyo, unafanya hivyo\n"
+#~ "                <strong>kwa hatari yako mwenyewe.</strong>\n"
+#~ "              "
+
+#~ msgid ""
+#~ "\n"
+#~ "                By enabling this feature, you confirm that you are an\n"
+#~ "                <strong\n"
+#~ "                  >admin authorized to accept these risks on behalf of all\n"
+#~ "                  current and future users in this project space.</strong\n"
+#~ "                >\n"
+#~ "              "
+#~ msgstr ""
+#~ "\n"
+#~ "                Kwa kuwezesha kipengele hiki, unathibitisha kuwa wewe ni\n"
+#~ "                <strong\n"
+#~ "                  >msimamizi aliyeidhinishwa kukubali hatari hizi kwa niaba ya watumiaji wote\n"
+#~ "                  wa sasa na watakaojiunga katika eneo hili la mradi.</strong\n"
+#~ "                >\n"
+#~ "              "
+
+#~ msgid ""
+#~ "\n"
+#~ "              I confirm that I have read and I accept the terms outlined above,\n"
+#~ "              including the risks associated with Beta Services.\n"
+#~ "            "
+#~ msgstr ""
+#~ "\n"
+#~ "              Nimehakikisha kuwa nimesoma na nakubali masharti yaliyoelezwa hapo juu,\n"
+#~ "              ikijumuisha hatari zinazohusiana na Huduma za Beta.\n"
+#~ "            "
+
+#~ msgid "Invalid 'ancestor_expression' field: '{}'"
+#~ msgstr "Sehemu ya 'ancestor_expression' si halali: '{}'"
+
+#~ msgid "CommCare Companion AI Support Bot"
+#~ msgstr "Boti ya Msaada ya CommCare Companion AI"
+
+#~ msgid ""
+#~ "This setting allows users to chat with a chatbot to get help with CommCare."
+#~ msgstr ""
+#~ "Mpangilio huu unaruhusu watumiaji kuzungumza na roboti ya gumzo ili kupata "
+#~ "msaada kuhusu CommCare."
 
 #, python-format
 #~ msgid ""

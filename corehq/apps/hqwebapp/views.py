@@ -70,6 +70,7 @@ from corehq.apps.domain.decorators import (
     require_superuser,
     track_domain_request,
     two_factor_exempt,
+    two_factor_required,
 )
 from corehq.apps.domain.models import Domain
 from corehq.apps.domain.utils import get_domain_from_url, normalize_domain_name
@@ -104,7 +105,7 @@ from corehq.apps.hqwebapp.forms import (
     HQAuthenticationTokenForm,
     HQBackupTokenForm,
 )
-from corehq.apps.hqwebapp.login_utils import get_custom_login_page
+from corehq.apps.hqwebapp.login_utils import get_custom_login_page, is_logged_in
 from corehq.apps.hqwebapp.models import ServerLocation
 from corehq.apps.hqwebapp.utils import get_environment_friendly_name
 from corehq.apps.hqwebapp.utils.bootstrap import (
@@ -313,8 +314,7 @@ def _two_factor_needed(domain_name, request):
     domain_obj = Domain.get_by_name(domain_name)
     if domain_obj:
         return (
-            domain_obj.two_factor_auth
-            and not request.couch_user.two_factor_disabled
+            two_factor_required(redirect_to_default, domain_obj, request)
             and not request.user.is_verified()
         )
 
@@ -424,7 +424,7 @@ def csrf_failure(request, reason=None, template_name="csrf_failure.html"):
 @sensitive_post_parameters('auth-password')
 def _login(req, domain_name, custom_login_page, extra_context=None):
     extra_context = extra_context or {}
-    if req.user.is_authenticated and req.method == "GET":
+    if is_logged_in(req) and req.method == "GET":
         if not domain_name:
             default_url = reverse('homepage')
         else:

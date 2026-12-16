@@ -6,6 +6,10 @@ class ESShardFailure(ESError):
     pass
 
 
+class ESSearchRejected(ESShardFailure):
+    pass
+
+
 class TaskError(ESError):
 
     def __init__(self, tasks_result):

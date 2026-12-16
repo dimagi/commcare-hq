@@ -61,6 +61,7 @@ function FiltersModel(options) {
         $.get({
             url: options.url,
             data: data,
+            traditional: true,
             success: function (data) {
                 self.user_count(data.user_count);
                 self.group_count(data.group_count);

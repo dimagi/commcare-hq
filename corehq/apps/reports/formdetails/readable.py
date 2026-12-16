@@ -333,35 +333,27 @@ def questions_in_hierarchy(questions):
 def get_data_cleaning_data(form_data, instance):
     question_response_map = {}
     ordered_question_values = []
-    repeats = {}
 
-    def _repeat_question_value(question, repeat_index):
-        return "{}[{}]{}".format(question.repeat, repeat_index,
-                                 re.sub(r'^' + question.repeat, '', question.value))
+    def _indexed_question_value(question, repeat_path, entry_path):
+        if not repeat_path:
+            return question.value
+        return entry_path + re.sub(r'^' + repeat_path, '', question.value)
 
-    def _add_to_question_response_map(data, repeat_index=None):
-        for index, question in enumerate(data):
-            if question.children:
-                next_index = repeat_index if question.repeat else index
-                _add_to_question_response_map(question.children, repeat_index=next_index)
+    def _add_to_question_response_map(data, repeat_path=None, entry_path=None):
+        for question in data:
+            if question.type == 'Repeat':
+                entries = question.children
+                repeat_value = _indexed_question_value(question, repeat_path, entry_path)
+                for index, entry in enumerate(entries, start=1):
+                    _add_to_question_response_map(
+                        entry.children,
+                        repeat_path=question.value,
+                        entry_path=f'{repeat_value}[{index}]' if len(entries) > 1 else repeat_value,
+                    )
+            elif question.children:
+                _add_to_question_response_map(question.children, repeat_path, entry_path)
             elif question.editable and question.response is not None:  # ignore complex and skipped questions
-                value = question.value
-                if question.repeat:
-                    if question.repeat not in repeats:
-                        repeats[question.repeat] = repeat_index + 1
-                    else:
-                        # This is the second or later instance of a repeat group, so it gets [i] notation
-                        value = _repeat_question_value(question, repeat_index + 1)
-
-                        # Update first instance of repeat group, which didn't know it needed [i] notation
-                        if question.value in question_response_map:
-                            first_value = _repeat_question_value(question, repeat_index)
-                            question_response_map[first_value] = question_response_map.pop(question.value)
-                            try:
-                                index = ordered_question_values.index(question.value)
-                                ordered_question_values[index] = first_value
-                            except ValueError:
-                                pass
+                value = _indexed_question_value(question, repeat_path, entry_path)
 
                 # Limit data cleaning to nodes that can be found in the response submission.
                 # form_data may contain other data that shouldn't be clean-able, like subcase attributes.

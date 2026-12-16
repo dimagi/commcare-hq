@@ -1401,7 +1401,6 @@ msgstr ""
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
 #: corehq/apps/document_templates/templates/document_templates/template_list.html
 #: corehq/apps/domain/forms.py
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
 #: corehq/apps/domain/templates/domain/confirm_billing_info.html
 #: corehq/apps/domain/templates/domain/partials/bootstrap3/auto_renew_modal.html
 #: corehq/apps/domain/templates/domain/partials/bootstrap3/new_stripe_card_template.html
@@ -6531,6 +6530,12 @@ msgid "Copy"
 msgstr "نسخ"
 
 #: corehq/apps/app_manager/forms.py
+#, fuzzy
+#| msgid "Delete this application"
+msgid "Select a version of this application."
+msgstr "حذف هذا التطبيق"
+
+#: corehq/apps/app_manager/forms.py
 msgid "Prompt Updates to App"
 msgstr "تنبيهات التحديث للتطبيق"
 
@@ -7416,7 +7421,6 @@ msgstr "تفعيل إعداد عرض القائمة لكل وحدة"
 
 #: corehq/apps/app_manager/static_strings.py
 #: corehq/apps/domain/templates/domain/admin/feature_previews.html
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
 #: corehq/apps/enterprise/templates/enterprise/partials/enterprise_permissions_table.html
 #: corehq/apps/export/templates/export/partials/table.html
 #: corehq/apps/hqadmin/forms.py
@@ -16192,6 +16196,11 @@ msgstr "ترجمات التطبيق"
 msgid ""
 "You cannot create a linked app in the same project space as the upstream app."
 msgstr "لا يمكنك إنشاء تطبيق مرتبط في نفس مساحة المشروع مع التطبيق الأصلي."
+
+#: corehq/apps/app_manager/views/apps.py corehq/apps/linked_domain/views.py
+msgid ""
+"You do not have adequate permissions in both project spaces to create a link."
+msgstr "ليس لديك الأذونات الكافية في كلتا مساحتي المشروع لإنشاء رابط."
 
 #: corehq/apps/app_manager/views/apps.py
 msgid "Make sure the version you are copying from is released."
@@ -25359,151 +25368,6 @@ msgstr "كلمة مفتاحية للرسائل القصيرة"
 msgid "Action Type"
 msgstr "نوع الإجراء"
 
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-#, fuzzy
-#| msgid "CommCare Version Compliance"
-msgid "CommCare Companion (Beta)"
-msgstr "الامتثال لإصدار CommCare"
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-#, fuzzy
-#| msgid ""
-#| "\n"
-#| "      By clicking this button, you agree to Dimagi's\n"
-#| "      <a href=\"http://www.dimagi.com/terms/latest/tos/\" "
-#| "target=\"_blank\">Terms of Service</a> and\n"
-#| "      <a href=\"http://www.dimagi.com/terms/latest/privacy/\" "
-#| "target=\"_blank\">Privacy Policy</a>.\n"
-#| "    "
-msgid ""
-"\n"
-"              This feature is made available as a <strong>Beta Service</"
-"strong> under\n"
-"              <a href=\"https://www.dimagi.com/terms/latest/tos/\" "
-"target=\"_blank\"\n"
-"                >Dimagi's Terms of Service</a\n"
-"              >\n"
-"              and\n"
-"              <a href=\"https://dimagi.com/terms/latest/ba\" "
-"target=\"_blank\"\n"
-"                >Business Agreement</a\n"
-"              >.\n"
-"            "
-msgstr ""
-"\n"
-"      بالنقر على هذا الزر، أنت توافق على\n"
-"      <a href=\"http://www.dimagi.com/terms/latest/tos/\" "
-"target=\"_blank\">شروط الخدمة</a> و\n"
-"      <a href=\"http://www.dimagi.com/terms/latest/privacy/\" "
-"target=\"_blank\">سياسة الخصوصية</a> الخاصة بـ Dimagi.\n"
-"    "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"              <strong>Beta Services</strong> are services or features that "
-"may not be\n"
-"              supported, fully reliable, or subject to service level\n"
-"              commitments.\n"
-"            "
-msgstr ""
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"              <strong>As per Dimagi's Business Agreement</strong>, despite "
-"anything to the\n"
-"              contrary in this Agreement: (a) Customer may choose to use "
-"Beta\n"
-"              Services in its sole discretion; (b) Beta Services may not be\n"
-"              supported by Dimagi and may be changed at any time without "
-"notice;\n"
-"              (c) Beta Services may not be as reliable or available as the\n"
-"              Services; (d) Beta Services have not been subjected to the "
-"same\n"
-"              security measures and auditing to which the Services have "
-"been\n"
-"              subjected; and (e) DIMAGI WILL HAVE NO LIABILITY ARISING OUT "
-"OF OR\n"
-"              IN CONNECTION WITH CUSTOMER'S USE OF BETA SERVICES – ANY SUCH "
-"USE\n"
-"              WILL BE AT CUSTOMER'S OWN RISK.\n"
-"            "
-msgstr ""
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-#, fuzzy
-#| msgid "Release Mode"
-msgid "Please note:"
-msgstr "وضع الإصدار"
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-#, fuzzy
-#| msgid ""
-#| "\n"
-#| "                    Will delete <strong>all</strong> of %"
-#| "(friendly_name)s's\n"
-#| "                    form submissions.\n"
-#| "                  "
-msgid ""
-"\n"
-"                This feature has <strong>not been technically audited</"
-"strong> and may not\n"
-"                perform consistently.\n"
-"              "
-msgstr ""
-"\n"
-"                    سيتم حذف <strong>جميع</strong> إرساليات النماذج الخاصة "
-"بـ %(friendly_name)s.\n"
-"                  "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"                You should\n"
-"                <strong\n"
-"                  >not upload or enter any personally identifiable "
-"information\n"
-"                  (PII) or protected health information (PHI)</strong\n"
-"                >\n"
-"                into the chatbot. If you choose to do so, you do so\n"
-"                <strong>at your own risk.</strong>\n"
-"              "
-msgstr ""
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-#, fuzzy
-#| msgid ""
-#| "\n"
-#| "                              The user will be sent an email with "
-#| "instructions to\n"
-#| "                              set a password and be able to login to this "
-#| "project.\n"
-#| "                            "
-msgid ""
-"\n"
-"                By enabling this feature, you confirm that you are an\n"
-"                <strong\n"
-"                  >admin authorized to accept these risks on behalf of all\n"
-"                  current and future users in this project space.</strong\n"
-"                >\n"
-"              "
-msgstr ""
-"\n"
-"                              سيتم إرسال بريد إلكتروني للمستخدم مع تعليمات\n"
-"                              لتعيين كلمة مرور والقدرة على تسجيل الدخول إلى "
-"هذا المشروع.\n"
-"                            "
-
-#: corehq/apps/domain/templates/domain/admin/partials/ocs_chatbot_enable_modal.html
-msgid ""
-"\n"
-"              I confirm that I have read and I accept the terms outlined "
-"above,\n"
-"              including the risks associated with Beta Services.\n"
-"            "
-msgstr ""
-
 #: corehq/apps/domain/templates/domain/admin/recovery_measures_history.html
 msgid "Measure"
 msgstr "إجراء"
@@ -29411,6 +29275,24 @@ msgid ""
 msgstr ""
 "حدثت مشكلة أثناء معالجة دفعتك. لم يتم خصم أي مبالغ. نحن نبحث في المشكلة "
 "بأسرع وقت ممكن. نعتذر عن الإزعاج."
+
+#: corehq/apps/domain/views/accounting.py
+#, fuzzy
+#| msgid "Please enter a valid email address."
+msgid "Please enter a valid amount."
+msgstr "يرجى إدخال عنوان بريد إلكتروني صالح."
+
+#: corehq/apps/domain/views/accounting.py
+#, fuzzy
+#| msgid "Please enter a number of days"
+msgid "Please enter an amount of at least $0.50."
+msgstr "يرجى إدخال عدد الأيام"
+
+#: corehq/apps/domain/views/accounting.py
+#, fuzzy
+#| msgid "Please enter a valid email address."
+msgid "Please enter an amount in whole cents."
+msgstr "يرجى إدخال عنوان بريد إلكتروني صالح."
 
 #: corehq/apps/domain/views/accounting.py
 msgid "Dimagi Internal Subscription Management"
@@ -41090,11 +40972,6 @@ msgid "The project space {} is already a downstream project space of {}."
 msgstr "مساحة المشروع {} هي بالفعل مساحة مشروع فرعية لـ {}."
 
 #: corehq/apps/linked_domain/views.py
-msgid ""
-"You do not have adequate permissions in both project spaces to create a link."
-msgstr "ليس لديك الأذونات الكافية في كلتا مساحتي المشروع لإنشاء رابط."
-
-#: corehq/apps/linked_domain/views.py
 msgid "No downstream project spaces were selected. Please contact support."
 msgstr "لم يتم اختيار أي مساحات مشاريع فرعية. يرجى التواصل مع الدعم."
 
@@ -42928,6 +42805,10 @@ msgstr "%s رقم هاتف غير صالح."
 msgid "Webform Request"
 msgstr "نماذج"
 
+#: corehq/apps/public_webforms/public/views.py
+msgid "For added security, please provide your contact information."
+msgstr ""
+
 #: corehq/apps/public_webforms/tables.py
 #, fuzzy
 #| msgid "View recent submissions"
@@ -43233,6 +43114,15 @@ msgstr ""
 "      <a href=\"http://www.dimagi.com/terms/latest/privacy/\" "
 "target=\"_blank\">سياسة الخصوصية</a> الخاصة بـ Dimagi.\n"
 "    "
+
+#: corehq/apps/public_webforms/templates/public_webforms/public/webform_busy.html
+#, fuzzy
+#| msgid "Error exporting data. Please try again later."
+msgid ""
+"\n"
+"      Sorry, this form is temporarily unavailable. Please try again later.\n"
+"    "
+msgstr "حدث خطأ أثناء تصدير البيانات. يرجى المحاولة مرة أخرى لاحقًا."
 
 #: corehq/apps/public_webforms/templates/public_webforms/public/webform_closed.html
 #, fuzzy
@@ -54732,10 +54622,6 @@ msgid "Expected {} binds in sum_when_template {}, found {}"
 msgstr "متوقع {} روابط في sum_when_template {}، تم العثور على {}"
 
 #: corehq/apps/userreports/reports/filters/factory.py
-msgid "Invalid 'ancestor_expression' field: '{}'"
-msgstr ""
-
-#: corehq/apps/userreports/reports/filters/factory.py
 msgid ""
 "'ancestor_expression' must be empty dictionary or have 'field', "
 "'location_type' keys"
@@ -60723,15 +60609,6 @@ msgstr ""
 "الكامل للموقع."
 
 #: corehq/feature_previews.py
-msgid "CommCare Companion AI Support Bot"
-msgstr ""
-
-#: corehq/feature_previews.py
-msgid ""
-"This setting allows users to chat with a chatbot to get help with CommCare."
-msgstr ""
-
-#: corehq/feature_previews.py
 msgid "Call Center"
 msgstr "مركز الاتصالات"
 
@@ -65914,6 +65791,93 @@ msgstr "الأعمدة المطلوبة هي {column_names}"
 #: manage.py
 msgid "Enter valid JSON"
 msgstr "أدخل JSON صالحًا"
+
+#, fuzzy
+#~| msgid "CommCare Version Compliance"
+#~ msgid "CommCare Companion (Beta)"
+#~ msgstr "الامتثال لإصدار CommCare"
+
+#, fuzzy
+#~| msgid ""
+#~| "\n"
+#~| "      By clicking this button, you agree to Dimagi's\n"
+#~| "      <a href=\"http://www.dimagi.com/terms/latest/tos/\" "
+#~| "target=\"_blank\">Terms of Service</a> and\n"
+#~| "      <a href=\"http://www.dimagi.com/terms/latest/privacy/\" "
+#~| "target=\"_blank\">Privacy Policy</a>.\n"
+#~| "    "
+#~ msgid ""
+#~ "\n"
+#~ "              This feature is made available as a <strong>Beta Service</"
+#~ "strong> under\n"
+#~ "              <a href=\"https://www.dimagi.com/terms/latest/tos/\" "
+#~ "target=\"_blank\"\n"
+#~ "                >Dimagi's Terms of Service</a\n"
+#~ "              >\n"
+#~ "              and\n"
+#~ "              <a href=\"https://dimagi.com/terms/latest/ba\" "
+#~ "target=\"_blank\"\n"
+#~ "                >Business Agreement</a\n"
+#~ "              >.\n"
+#~ "            "
+#~ msgstr ""
+#~ "\n"
+#~ "      بالنقر على هذا الزر، أنت توافق على\n"
+#~ "      <a href=\"http://www.dimagi.com/terms/latest/tos/\" "
+#~ "target=\"_blank\">شروط الخدمة</a> و\n"
+#~ "      <a href=\"http://www.dimagi.com/terms/latest/privacy/\" "
+#~ "target=\"_blank\">سياسة الخصوصية</a> الخاصة بـ Dimagi.\n"
+#~ "    "
+
+#, fuzzy
+#~| msgid "Release Mode"
+#~ msgid "Please note:"
+#~ msgstr "وضع الإصدار"
+
+#, fuzzy
+#~| msgid ""
+#~| "\n"
+#~| "                    Will delete <strong>all</strong> of %"
+#~| "(friendly_name)s's\n"
+#~| "                    form submissions.\n"
+#~| "                  "
+#~ msgid ""
+#~ "\n"
+#~ "                This feature has <strong>not been technically audited</"
+#~ "strong> and may not\n"
+#~ "                perform consistently.\n"
+#~ "              "
+#~ msgstr ""
+#~ "\n"
+#~ "                    سيتم حذف <strong>جميع</strong> إرساليات النماذج "
+#~ "الخاصة بـ %(friendly_name)s.\n"
+#~ "                  "
+
+#, fuzzy
+#~| msgid ""
+#~| "\n"
+#~| "                              The user will be sent an email with "
+#~| "instructions to\n"
+#~| "                              set a password and be able to login to "
+#~| "this project.\n"
+#~| "                            "
+#~ msgid ""
+#~ "\n"
+#~ "                By enabling this feature, you confirm that you are an\n"
+#~ "                <strong\n"
+#~ "                  >admin authorized to accept these risks on behalf of "
+#~ "all\n"
+#~ "                  current and future users in this project space.</"
+#~ "strong\n"
+#~ "                >\n"
+#~ "              "
+#~ msgstr ""
+#~ "\n"
+#~ "                              سيتم إرسال بريد إلكتروني للمستخدم مع "
+#~ "تعليمات\n"
+#~ "                              لتعيين كلمة مرور والقدرة على تسجيل الدخول "
+#~ "إلى هذا المشروع.\n"
+#~ "                            "
 
 #, python-format
 #~ msgid ""

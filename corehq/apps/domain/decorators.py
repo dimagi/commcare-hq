@@ -171,7 +171,7 @@ def _inactive_domain_response(request, domain_name):
 
 
 def _is_missing_two_factor(view_fn, request):
-    return (_two_factor_required(view_fn, request.project, request)
+    return (two_factor_required(view_fn, request.project, request)
             and not getattr(request, 'bypass_two_factor', False)
             and not request.user.is_verified())
 
@@ -528,7 +528,7 @@ def two_factor_check(view_func, api_key):
                 not api_key
                 and not getattr(request, 'bypass_two_factor', False)
                 and domain_obj
-                and _two_factor_required(view_func, domain_obj, request)
+                and two_factor_required(view_func, domain_obj, request)
             ):
                 token = request.META.get('HTTP_X_COMMCAREHQ_OTP')
                 if not token and 'otp' in request.GET:
@@ -579,7 +579,7 @@ def _sso_required(request):
     return False
 
 
-def _two_factor_required(view_func, domain_obj, request):
+def two_factor_required(view_func, domain_obj, request):
     """
     Check if Two Factor Authentication is required.
     :param view_func: the view function being accessed

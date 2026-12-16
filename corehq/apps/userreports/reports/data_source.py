@@ -1,7 +1,4 @@
 from corehq.apps.userreports.const import UCR_SQL_BACKEND
-from corehq.apps.userreports.custom.data_source import (
-    ConfigurableReportCustomDataSource,
-)
 from corehq.apps.userreports.models import (
     DataSourceConfiguration,
     get_datasource_config,
@@ -19,7 +16,7 @@ class ConfigurableReportDataSource(object):
     """
 
     def __init__(self, domain, config_or_config_id, filters, aggregation_columns, columns, order_by,
-                 distinct_on, custom_query_provider=None):
+                 distinct_on):
         """
             config_or_config_id: an instance of DataSourceConfiguration or an id pointing to it
         """
@@ -39,7 +36,6 @@ class ConfigurableReportDataSource(object):
         self._aggregation_columns = aggregation_columns
         self._columns = columns
 
-        self._custom_query_provider = custom_query_provider
         self._track_load = None
 
     @classmethod
@@ -53,7 +49,6 @@ class ConfigurableReportDataSource(object):
             aggregation_columns=spec.aggregation_columns,
             columns=spec.report_columns,
             order_by=order_by,
-            custom_query_provider=spec.custom_query_provider,
             distinct_on=spec.distinct_on
         )
 
@@ -70,18 +65,10 @@ class ConfigurableReportDataSource(object):
     @property
     def data_source(self):
         if self._data_source is None:
-            if self._custom_query_provider:
-                self._data_source = ConfigurableReportCustomDataSource(
-                    self.domain, self.config, self._filters,
-                    self._aggregation_columns, self._columns,
-                    self._order_by, self._distinct_on
-                )
-                self._data_source.set_provider(self._custom_query_provider)
-            else:
-                self._data_source = ConfigurableReportSqlDataSource(
-                    self.domain, self.config, self._filters,
-                    self._aggregation_columns, self._columns,
-                    self._order_by, self._distinct_on)
+            self._data_source = ConfigurableReportSqlDataSource(
+                self.domain, self.config, self._filters,
+                self._aggregation_columns, self._columns,
+                self._order_by, self._distinct_on)
         return self._data_source
 
     @property
