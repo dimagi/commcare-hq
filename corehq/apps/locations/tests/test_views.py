@@ -18,7 +18,7 @@ from corehq.apps.locations.models import LocationType
 from corehq.apps.locations.tests.util import make_loc
 from corehq.apps.locations.views import LocationTypesView, LocationImportView, unassign_users
 from corehq.apps.users.dbaccessors import delete_all_users
-from corehq.apps.users.models import CommCareUser, HQApiKey, WebUser
+from corehq.apps.users.models import CommCareUser, HqPermissions, HQApiKey, UserRole, WebUser
 from corehq.util.test_utils import flag_enabled
 from corehq.util.workbook_json.excel import WorkbookJSONError
 
@@ -225,6 +225,7 @@ class LocationsSearchViewTest(TestCase):
         self.assertEqual({r['id'] for r in results}, expected)
 
 
+@mock.patch('django_prbac.decorators.has_privilege', new=lambda *args, **kwargs: True)
 class BulkLocationUploadAPITest(TestCase):
     @classmethod
     def setUpClass(cls):
@@ -233,7 +234,14 @@ class BulkLocationUploadAPITest(TestCase):
         cls.domain = create_domain(cls.domain_name)
         cls.domain.save()
         cls.addClassCleanup(cls.domain.delete)
-        cls.user = WebUser.create(cls.domain_name, 'test@test.com', 'password', created_by=None, created_via=None)
+        editor_role = UserRole.create(
+            cls.domain_name, 'Location Editor', permissions=HqPermissions(edit_locations=True),
+        )
+
+        cls.user = WebUser.create(
+            cls.domain_name, 'test@test.com', 'password', created_by=None, created_via=None,
+            role_id=editor_role.get_id,
+        )
         cls.addClassCleanup(cls.user.delete, cls.domain_name, deleted_by=None)
         cls.api_key = HQApiKey.objects.create(user=cls.user.get_django_user(), domain=cls.domain_name)
 
@@ -345,6 +353,24 @@ class BulkLocationUploadAPITest(TestCase):
         self.assertEqual(response.status_code, 500)
         self.assertEqual(response.json(), {'success': False, 'message': 'Some error'})
         mock_notify_exception.assert_called_once_with(None, message='Some error')
+
+    def test_web_user_without_edit_locations_is_rejected(self):
+        role = UserRole.create(self.domain_name, 'No Permissions', permissions=HqPermissions())
+        user = WebUser.create(
+            self.domain_name, 'no-permissions@test.com', 'password', created_by=None, created_via=None,
+            role_id=role.get_id,
+        )
+        self.addCleanup(user.delete, self.domain_name, deleted_by=None)
+        api_key = HQApiKey.objects.create(user=user.get_django_user(), domain=self.domain_name)
+
+        response = self.client.post(
+            self.url,
+            {'bulk_upload_file': self._create_mock_file()},
+            HTTP_AUTHORIZATION=f'ApiKey {user.username}:{api_key.plaintext_key}',
+            format='multipart'
+        )
+
+        assert response.status_code == 403
 
     def test_cant_upload_multiple_files(self):
         file1 = self._create_mock_file()
