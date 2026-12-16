@@ -7,6 +7,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views import View
 
+from corehq.apps.app_manager.const import TEMPLATE_APP_SOURCE_DOMAIN
 from corehq.apps.app_manager.models import TemplateAppSector
 from corehq.apps.domain.decorators import require_superuser
 from corehq.apps.hqadmin.manage_template_apps.forms import TemplateAppForm, TemplateAppSectorForm
@@ -20,7 +21,7 @@ from corehq.util.htmx_action import HqHtmxActionMixin, hq_hx_action
 
 
 SOURCE_MISSING_MESSAGE = gettext_lazy(
-    'The source domain dimagi-template-apps does not exist in this environment. '
+    'The source project space {domain} does not exist in this environment. '
     'Create it to manage template apps.'
 )
 
@@ -36,7 +37,8 @@ class ManageTemplateAppsView(BaseAdminSectionView):
         try:
             get_released_source_applications()
         except TemplateAppSourceDomainMissing:
-            return {'source_missing': True, 'source_missing_message': SOURCE_MISSING_MESSAGE}
+            message = SOURCE_MISSING_MESSAGE.format(domain=TEMPLATE_APP_SOURCE_DOMAIN)
+            return {'source_missing': True, 'source_missing_message': message}
         return {'source_missing': False}
 
 
