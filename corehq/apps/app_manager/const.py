@@ -142,13 +142,7 @@ TEMPLATE_APP_SOURCE_DOMAIN = "dimagi-template-apps"
 
 def get_template_app_plan_choices():
     from corehq.apps.accounting.models import SoftwarePlanEdition
-    excluded = {
-        SoftwarePlanEdition.PAUSED,
-        SoftwarePlanEdition.ENTERPRISE,
-        SoftwarePlanEdition.RESELLER,
-        SoftwarePlanEdition.MANAGED_HOSTING,
-    }
     return [
-        choice for choice in SoftwarePlanEdition.CHOICES
-        if choice[0] not in excluded
+        (edition, edition) for edition in SoftwarePlanEdition.SELF_SERVICE_ORDER
+        if edition != SoftwarePlanEdition.PAUSED
     ]
