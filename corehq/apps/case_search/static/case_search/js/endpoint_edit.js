@@ -9,6 +9,7 @@ import {
     cloneWithNewIds,
     normalizeRoot,
     removeChild,
+    resetQuery,
 } from "case_search/js/endpoint_tree";
 
 // Input-slot type sentinels. These MUST stay in sync with the constants in
@@ -22,7 +23,6 @@ const SLOT_TYPE_MATCH_FIELD = "match_field";
 Alpine.data("endpointForm", () => {
     return {
         name: initialPageData.get("initial_name"),
-        targetType: initialPageData.get("initial_target_type"),
         targetCasetype: initialPageData.get("initial_case_type"),
         parameters: initialPageData.get("initial_parameters") || [],
         testParamValues: {},
@@ -65,6 +65,15 @@ Alpine.data("endpointForm", () => {
             return f ? f.type : "";
         },
 
+        placeholderHint(param) {
+            if (!param.name) {
+                return "";
+            }
+            return param.type === "daterange"
+                ? `:${param.name}_from  :${param.name}_to`
+                : `:${param.name}`;
+        },
+
         typeIconClass(type) {
             return (
                 {
@@ -72,6 +81,7 @@ Alpine.data("endpointForm", () => {
                     number: "fa-solid fa-hashtag",
                     date: "fa-solid fa-calendar-days",
                     datetime: "fa-solid fa-calendar-days",
+                    daterange: "fa-solid fa-calendar-week",
                     select: "fa-solid fa-list",
                     geopoint: "fa-solid fa-location-dot",
                 }[type] || "fa-solid fa-circle"
@@ -91,7 +101,7 @@ Alpine.data("endpointForm", () => {
         },
 
         onCasetypeChange() {
-            this.query = { type: "all", children: [] };
+            resetQuery(this.query);
         },
 
         addParameter() {

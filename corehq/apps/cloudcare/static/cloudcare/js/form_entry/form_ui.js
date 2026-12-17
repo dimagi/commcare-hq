@@ -452,6 +452,7 @@ function Form(json) {
     self.atLastIndex = ko.observable(false);
     self.atFirstIndex = ko.observable(true);
     self.shouldAutoSubmit = json.shouldAutoSubmit;
+    self.isDense = _.has(json.webAppsPragmas, 'Dense');  // Pragma-WebApps-Dense
     self.fileNameCache = {};
 
     var _updateIndexCallback = function (ix, isAtFirstIndex, isAtLastIndex) {
@@ -930,9 +931,10 @@ function Question(json, parent) {
     });
 
     self.isButton = self.datatype() === 'select' && self.stylesContains(constants.BUTTON_SELECT);
+    self.isFetchButton = self.datatype() === constants.STRING && self.stylesContains(constants.RENDER_DOCUMENT);
     self.isLabel = self.datatype() === 'info';
     self.hasLabelContent = ko.computed(function () {
-        return !self.isButton && (
+        return !self.isButton && !self.isFetchButton && (
             ko.utils.unwrapObservable(self.caption)
             || ko.utils.unwrapObservable(self.caption_markdown)
             || ko.utils.unwrapObservable(self.help)

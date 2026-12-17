@@ -1,0 +1,178 @@
+{% extends 'hqwebapp/bootstrap5/base_section.html' %}
+{% load hq_shared_tags %}
+{% load i18n %}
+{% js_entry "hqwebapp/js/htmx_and_alpine" %}
+
+{% block page_content %}
+  <form
+    method="post"
+    x-data="{ previewError: '', previewUrl: '', generating: false }"
+    @input="previewUrl = ''"
+  >
+    {% csrf_token %}
+
+    {% if form.instance.is_linked %}
+      <div class="alert alert-warning">
+        <i class="fa fa-link"></i>
+        {% blocktrans %}
+          This template is linked from an upstream project space. Changes made
+          here are overwritten the next time it is pushed or pulled.
+        {% endblocktrans %}
+      </div>
+    {% endif %}
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label for="template-name" class="form-label fw-semibold"
+          >{% trans "Name" %}</label
+        >
+        <input
+          type="text"
+          id="template-name"
+          name="name"
+          value="{{ form.name.value|default:'' }}"
+          class="form-control {{ form.name.errors|yesno:'is-invalid,' }}"
+          maxlength="255"
+          required
+        />
+        {% for error in form.name.errors %}
+          <div class="invalid-feedback">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="col-md-6">
+        <label for="template-slug" class="form-label fw-semibold"
+          >{% trans "Slug" %}</label
+        >
+        <input
+          type="text"
+          id="template-slug"
+          name="slug"
+          value="{{ form.slug.value|default:'' }}"
+          class="form-control {{ form.slug.errors|yesno:'is-invalid,' }}"
+          maxlength="50"
+          required
+          {% if form.slug.field.disabled %}disabled{% endif %}
+        />
+        {% for error in form.slug.errors %}
+          <div class="invalid-feedback">{{ error }}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% for area in form.areas %}
+      {% include "document_templates/partials/area_editor.html" %}
+    {% endfor %}
+
+    {# Actions #}
+    <div class="mt-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
+      <button
+        type="button"
+        class="btn btn-outline-primary"
+        data-bs-toggle="modal"
+        data-bs-target="#preview-modal"
+        hx-post="{% url 'preview_document_variables' domain %}"
+        hx-target="#preview-modal-body"
+        @click="previewError = ''; previewUrl = ''"
+      >
+        {% trans "Preview" %}
+      </button>
+      <a
+        href="{% url 'document_templates' domain %}"
+        class="btn btn-outline-primary"
+        >{% trans "Cancel" %}</a
+      >
+    </div>
+
+    {# The modal sits inside the form so its variable inputs are posted with the area values #}
+    <div
+      class="modal fade"
+      id="preview-modal"
+      tabindex="-1"
+      role="dialog"
+      aria-labelledby="preview-modal-title"
+    >
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="preview-modal-title">
+              {% trans "Preview" %}
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="{% trans 'Close' %}"
+            ></button>
+          </div>
+          <div class="modal-body" id="preview-modal-body"></div>
+          <div class="modal-body pt-0" x-show="previewError">
+            <div
+              class="alert alert-danger mb-0"
+              role="alert"
+              x-text="previewError"
+              style="white-space: pre-wrap"
+            ></div>
+          </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-outline-primary"
+              data-bs-dismiss="modal"
+            >
+              {% trans "Close" %}
+            </button>
+            {# Fetched, not submitted, so a render error shows here instead of in a new tab #}
+            {% trans "The preview could not be generated." as preview_failed %}
+            {% trans "Your session has expired. Please refresh the page and log in again." as session_expired %}
+            <button
+              type="button"
+              class="btn btn-primary"
+              x-show="!previewUrl"
+              :disabled="generating"
+              @click="
+                previewError = '';
+                generating = true;
+                try {
+                  const response = await fetch('{% url 'preview_document' domain %}', {
+                    method: 'POST',
+                    body: new FormData($el.form),
+                  });
+                  if (response.redirected) {
+                    previewError = '{{ session_expired|escapejs }}';
+                  } else if (response.ok && response.headers.get('Content-Type') === 'application/pdf') {
+                    previewUrl = URL.createObjectURL(await response.blob());
+                  } else {
+                    previewError = response.status === 400
+                      ? await response.text()
+                      : '{{ preview_failed|escapejs }}';
+                  }
+                } catch (e) {
+                  previewError = '{{ preview_failed|escapejs }}';
+                } finally {
+                  generating = false;
+                }
+              "
+            >
+              {% trans "Generate PDF" %}
+            </button>
+            <a
+              class="btn btn-primary"
+              x-show="previewUrl"
+              :href="previewUrl"
+              target="_blank"
+            >
+              {% trans "Open preview" %}
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+{% endblock page_content %}
+
+{% block modals %}
+  {% include "hqwebapp/htmx/error_modal.html" %}
+  {{ block.super }}
+{% endblock modals %}

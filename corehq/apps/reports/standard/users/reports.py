@@ -2,7 +2,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Q
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils.html import conditional_escape, format_html_join
+from django.utils.html import conditional_escape, format_html, format_html_join
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -214,7 +214,7 @@ class UserHistoryReport(GetParamsMixin, DatespanMixin, GenericTabularReport, Pro
         if for_export:
             change_messages = ", \n".join(list(get_messages(record.change_messages)))
         else:
-            change_messages = self._html_list(list(get_messages(record.change_messages)))
+            change_messages = _html_list(list(get_messages(record.change_messages)))
         return [
             record.user_repr,
             record.changed_by_repr,
@@ -224,21 +224,6 @@ class UserHistoryReport(GetParamsMixin, DatespanMixin, GenericTabularReport, Pro
             change_messages,
             ServerTime(record.changed_at).user_time(timezone).ui_string(USER_DATETIME_FORMAT),
         ]
-
-    def _html_list(self, changes):
-        items = []
-        if isinstance(changes, dict):
-            for key, value in changes.items():
-                if isinstance(value, dict):
-                    value = self._html_list(value)
-                elif isinstance(value, list):
-                    value = format_html_join(", ", "{}", ((v,) for v in value))
-                else:
-                    value = conditional_escape(value)
-                items.append("<li>{}: {}</li>".format(key, value))
-        elif isinstance(changes, list):
-            items = format_html_join("", "<li>{}</li>", ((c,) for c in changes))
-        return mark_safe(f"<ul class='list-unstyled'>{items}</ul>")  # nosec: items sanitized
 
     def _user_history_details_cell(self, changes, domain, for_export):
         properties = UserHistoryReport.get_primary_properties(domain)
@@ -266,10 +251,26 @@ class UserHistoryReport(GetParamsMixin, DatespanMixin, GenericTabularReport, Pro
             )
         else:
             return render_to_string("reports/standard/partials/bootstrap3/user_history_changes.html", {
-                "primary_changes": self._html_list(primary_changes),
-                "all_changes": self._html_list(all_changes),
+                "primary_changes": _html_list(primary_changes),
+                "all_changes": _html_list(all_changes),
                 "more_count": more_count,
             })
+
+
+def _html_list(changes):
+    items = []
+    if isinstance(changes, dict):
+        for key, value in changes.items():
+            if isinstance(value, dict):
+                value = _html_list(value)
+            elif isinstance(value, list):
+                value = format_html_join(", ", "{}", ((v,) for v in value))
+            else:
+                value = conditional_escape(value)
+            items.append(format_html("<li>{}: {}</li>", key, value))
+    elif isinstance(changes, list):
+        items = format_html_join("", "<li>{}</li>", ((c,) for c in changes))
+    return mark_safe(f"<ul class='list-unstyled'>{items}</ul>")  # nosec: items sanitized
 
 
 def _get_action_display(logged_action):

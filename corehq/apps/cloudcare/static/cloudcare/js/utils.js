@@ -51,7 +51,7 @@ var showHTMLError = function (message, $el, autoHideTime, reportToHq) {
     try {
         message = $container.text();  // pull out just the text the user sees
         message = message.replace(/\s+/g, ' ').trim();
-    } catch (e) {
+    } catch {
         // leave the message as at came in if there's an issue parsing text from the container
     }
     if (reportToHq === undefined || reportToHq) {
@@ -95,7 +95,7 @@ var _show = function (message, $el, autoHideTime, classes, isHTML) {
     $alertDialog = $container.hasClass("alert") ? $container : $container.find('.alert');
     try {
         $alertDialog.append($("<button />").addClass("btn-close").attr("data-bs-dismiss", "alert").attr("aria-label", gettext("Close")));
-    } catch (e) {
+    } catch {
         // escaping a DOM-related error from running mocha tests using grunt
         // in the command line. This passes just fine in the browser but
         // breaks only when travis runs it.
@@ -317,7 +317,9 @@ var convertTwoDigitYear = function (inputDate) {
 };
 
 var dateFormat = 'M/D/YYYY';
-var dateFormats = ['MM/DD/YYYY', 'M/DD/YYYY', 'MM/D/YYYY',  'YYYY-MM-DD', 'M/D/YYYY', 'M/D/YY', 'M-D-YYYY', 'M-D-YY', moment.defaultFormat];
+var dateFormats = [
+    'MM/DD/YYYY', 'M/DD/YYYY', 'MM/D/YYYY',  'YYYY-MM-DD', 'M/D/YYYY', 'M/D/YY',
+    'MM-DD-YYYY', 'M-DD-YYYY', 'MM-D-YYYY', 'M-D-YYYY', 'M-D-YY', moment.defaultFormat];
 
 // Annoyingly, moment and tempus dominus use different formats.
 // Moment: https://momentjs.com/docs/#/parsing/string-format/
@@ -335,6 +337,20 @@ var parseInputDate = function (dateString) {
     }
     let dateObj = moment(dateString, dateFormats, true);
     return dateObj.isValid() ? dateObj : null;
+};
+
+// TD displays AM/PM in the browser's locale, but moment parses them in English
+const _toEnglishDayPeriod = function (value, locale) {
+    const format = new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true });
+    const dayPeriod = (hour) => format.formatToParts(new Date(2000, 0, 1, hour))
+        .find((part) => part.type === 'dayPeriod').value.toLowerCase();
+    return value.toLowerCase().replace(dayPeriod(13), 'pm').replace(dayPeriod(1), 'am');
+};
+
+const parseInputTime = function (value, timeFormat, locale) {
+    const noSeparatorFormat = timeFormat.includes('A') ? 'hmm A' : 'Hmm';
+    const time = moment(_toEnglishDayPeriod(value, locale), [noSeparatorFormat, timeFormat]);
+    return time.isValid() ? time : null;
 };
 
 var initDatePicker = function ($el, selectedDate) {
@@ -389,7 +405,17 @@ var initTimePicker = function ($el, selectedTime, timeFormat) {
     if (date.isValid()) {
         options.viewDate = new hqTempusDominus.DateTime(date);
     }
-    return hqTempusDominus.createTimePicker($el[0].parentNode, options);
+    const picker = hqTempusDominus.createTimePicker($el[0].parentNode, options);
+    // TD's parser drops digits when the separator is omitted, e.g. "1111" becomes 11:01
+    picker.dates.setFromInput = (value, index) => {
+        const localization = picker.viewDate.localization;
+        const time = parseInputTime(value, timeFormat, localization.locale);
+        picker.dates.setValue(
+            time ? new hqTempusDominus.DateTime(time.toDate()).setLocalization(localization) : undefined,
+            index,
+        );
+    };
+    return picker;
 };
 
 var smallScreenIsEnabled = function () {
@@ -429,6 +455,7 @@ export default {
     dateFormat: dateFormat,
     convertTwoDigitYear: convertTwoDigitYear,
     parseInputDate: parseInputDate,
+    parseInputTime: parseInputTime,
     initDatePicker: initDatePicker,
     initTimePicker: initTimePicker,
     showError: showError,

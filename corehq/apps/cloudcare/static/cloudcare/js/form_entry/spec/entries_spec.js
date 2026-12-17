@@ -1,5 +1,3 @@
-/* eslint-env mocha */
-
 import _ from "underscore";
 import sinon from "sinon";
 import moment from "moment";
@@ -53,7 +51,12 @@ describe('Entries', function () {
         };
         spy = sinon.spy();
         $.subscribe('formplayer.' + constants.ANSWER, spy);
-        this.clock = sinon.useFakeTimers(new Date("2020-03-15 15:41").getTime());
+        // Leave requestAnimationFrame real: the test runner polls for results with
+        // it, and never sees them if a fake clock swallows its callback.
+        this.clock = sinon.useFakeTimers({
+            now: new Date("2020-03-15 15:41").getTime(),
+            toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+        });
     });
 
     afterEach(function () {
@@ -426,6 +429,13 @@ describe('Entries', function () {
         assertParsesAs("03/04/20", "2020-03-04");
         assertParsesAs("3/4/20", "2020-03-04");
         assertParsesAs("2020-03-04", "2020-03-04");
+        assertParsesAs("03/04/2020", "2020-03-04");
+        assertParsesAs("3/04/2020", "2020-03-04");
+        assertParsesAs("03/4/2020", "2020-03-04");
+        assertParsesAs("03-04-2020", "2020-03-04");
+        assertParsesAs("3-04-2020", "2020-03-04");
+        assertParsesAs("03-4-2020", "2020-03-04");
+        assertParsesAs("3-4-2020", "2020-03-04");
     });
 
     it('Should fail to interpret invalid date inputs', function () {
@@ -436,6 +446,33 @@ describe('Entries', function () {
         assertInvalid("23/01/2022");
         assertInvalid("23/1/22");
         assertInvalid("23-1-22");
+    });
+
+    it('Should coerce user input times to moment objects', function () {
+        const assertParsesAs = function (userInput, timeFormat, expected, locale) {
+            const res = utils.parseInputTime(userInput, timeFormat, locale);
+            assert.isTrue(moment.isMoment(res));
+            assert.equal(res.format("HH:mm"), expected);
+        };
+
+        assertParsesAs("11:11", "HH:mm", "11:11");
+        assertParsesAs("1111", "HH:mm", "11:11");
+        assertParsesAs("930", "HH:mm", "09:30");
+        assertParsesAs("125", "HH:mm", "01:25");
+
+        assertParsesAs("11:11 PM", "hh:mm A", "23:11");
+        assertParsesAs("930pm", "hh:mm A", "21:30");
+        assertParsesAs("12:30", "hh:mm A", "12:30");
+        assertParsesAs("2000", "hh:mm A", "20:00");
+
+        assertParsesAs("09:30 ከሰዓት", "hh:mm A", "21:30", "am-ET");
+        assertParsesAs("12:05 ጥዋት", "hh:mm A", "00:05", "am-ET");
+    });
+
+    it('Should fail to interpret invalid time inputs', function () {
+        assert.isNull(utils.parseInputTime("", "HH:mm"));
+        assert.isNull(utils.parseInputTime("abc", "HH:mm"));
+        assert.isNull(utils.parseInputTime("abc", "hh:mm A"));
     });
 
     it('Should return TimeEntry', function () {
@@ -449,6 +486,35 @@ describe('Entries', function () {
         entry.rawAnswer('12:45');
         this.clock.tick(1000);
         assert.isTrue(spy.calledOnce);
+    });
+
+    it('Should parse a time typed without a separator into the TimeEntry answer', function () {
+        questionJSON.datatype = constants.TIME;
+        const entry = formUI.Question(questionJSON).entry;
+        entry.entryId = 'time-entry';
+        entry.afterRender();
+
+        const input = document.getElementById('time-entry');
+        input.value = '1111';
+        input.dispatchEvent(new Event('change'));
+
+        assert.equal(entry.answer(), '11:11');
+    });
+
+    it('Should parse and display a time typed into a 12-hour TimeEntry', function () {
+        questionJSON.datatype = constants.TIME;
+        questionJSON.style = { raw: constants.TIME_12_HOUR };
+        const entry = formUI.Question(questionJSON).entry;
+        entry.entryId = 'time-entry-12-hour';
+        entry.afterRender();
+
+        const input = document.getElementById('time-entry-12-hour');
+        input.value = '12:05 AM';
+        input.dispatchEvent(new Event('change'));
+
+        assert.equal(entry.answer(), '00:05');
+        assert.equal(input.value, '12:05 AM');
+        assert.equal(entry.picker.dates.picked[0].format(), '12:05 AM');
     });
 
     it('Should return EthiopanDateEntry', function () {
@@ -589,5 +655,168 @@ describe('Entries', function () {
 
         entry = formUI.Question(questionJSON).entry;
         assert.isTrue(entry instanceof entries.UnsupportedEntry);
+    });
+
+    describe('RenderDocumentEntry', function () {
+        var csrfInput,
+            entry,
+            fetchStub,
+            revokeStub;
+
+        var pdfResponse = function () {
+            return new Response(new Blob(['%PDF']), {status: 200});
+        };
+
+        var failureResponse = function (failed) {
+            return new Response(
+                JSON.stringify({error: "Some cases could not be rendered", failed: failed}),
+                {status: 400, headers: {'Content-Type': 'application/json'}},
+            );
+        };
+
+        before(function () {
+            initialPageData.registerUrl('render_document', '/render_document/');
+            csrfInput = document.createElement('input');
+            csrfInput.id = 'csrfTokenContainer';
+            csrfInput.value = 'token';
+            document.body.appendChild(csrfInput);
+        });
+
+        after(function () {
+            csrfInput.remove();
+        });
+
+        beforeEach(function () {
+            questionJSON.datatype = constants.STRING;
+            questionJSON.style = { raw: constants.RENDER_DOCUMENT };
+            questionJSON.answer = 'a b c';
+            entry = formUI.Question(questionJSON).entry;
+            fetchStub = sinon.stub(window, 'fetch');
+            sinon.stub(URL, 'createObjectURL').returns('blob:pdf');
+            revokeStub = sinon.stub(URL, 'revokeObjectURL');
+            sinon.stub(window.console, 'error');
+        });
+
+        afterEach(function () {
+            sinon.restore();
+        });
+
+        it('Should link to the PDF and leave the answer unchanged', async function () {
+            assert.equal(entry.templateType, 'fetch_value');
+            fetchStub.resolves(pdfResponse());
+
+            await entry.onClickGenerate();
+            this.clock.tick(1000);
+
+            assert.equal(fetchStub.firstCall.args[0], '/render_document/');
+            assert.equal(fetchStub.firstCall.args[1].body, 'a b c');
+            assert.equal(entry.pdfUrl(), 'blob:pdf');
+            assert.equal(entry.answer(), 'a b c');
+            assert.isFalse(spy.called);
+            assert.isNull(entry.failure());
+            assert.isFalse(entry.isLoading());
+        });
+
+        it('Should list failed cases and offer to generate the remaining ones', async function () {
+            const failed = [{case_id: 'b', name: 'Bob', reason: 'Missing property'}];
+            fetchStub.resolves(failureResponse(failed));
+
+            await entry.onClickGenerate();
+            this.clock.tick(1000);
+
+            assert.equal(entry.failure().error, "Some cases could not be rendered");
+            assert.deepEqual(entry.failure().failed, failed);
+            assert.isTrue(entry.hasFailedCases());
+            assert.isTrue(entry.canGenerateRemaining());
+            assert.isNull(entry.pdfUrl());
+            assert.equal(entry.answer(), 'a b c');
+            assert.isFalse(spy.called);
+        });
+
+        it('Should not offer to generate the remaining cases when every case failed', async function () {
+            questionJSON.answer = 'a b a';
+            entry = formUI.Question(questionJSON).entry;
+            fetchStub.resolves(failureResponse([
+                {case_id: 'a', name: '', reason: 'Not found'},
+                {case_id: 'b', name: 'Bob', reason: 'Missing property'},
+            ]));
+
+            await entry.onClickGenerate();
+
+            assert.isTrue(entry.hasFailedCases());
+            assert.isFalse(entry.canGenerateRemaining());
+        });
+
+        it('Should generate the remaining cases and set the answer to them', async function () {
+            questionJSON.answer = 'a b c a';
+            entry = formUI.Question(questionJSON).entry;
+            fetchStub.onFirstCall().resolves(failureResponse([
+                {case_id: 'b', name: 'Bob', reason: 'Missing property'},
+            ]));
+            fetchStub.onSecondCall().resolves(pdfResponse());
+
+            await entry.onClickGenerate();
+            await entry.onClickGenerateRemaining();
+            this.clock.tick(1000);
+
+            assert.equal(fetchStub.secondCall.args[0], '/render_document/');
+            assert.equal(fetchStub.secondCall.args[1].body, 'a c');
+            assert.equal(entry.answer(), 'a c');
+            assert.isTrue(spy.calledOnce);
+            assert.equal(entry.pdfUrl(), 'blob:pdf');
+            assert.isNull(entry.failure());
+            assert.isFalse(revokeStub.called);
+        });
+
+        it('Should forget the failures when the modal is closed', async function () {
+            fetchStub.resolves(failureResponse([{case_id: 'b', name: 'Bob', reason: 'Missing property'}]));
+
+            await entry.onClickGenerate();
+            entry.onFailuresHidden();
+
+            assert.isNull(entry.failure());
+            assert.isFalse(entry.hasFailedCases());
+            assert.isNull(entry.pdfUrl());
+        });
+
+        it('Should drop the PDF when the answer changes', async function () {
+            fetchStub.resolves(pdfResponse());
+
+            await entry.onClickGenerate();
+            entry.answer('d');
+
+            assert.isNull(entry.pdfUrl());
+            assert.isTrue(revokeStub.calledOnceWith('blob:pdf'));
+        });
+
+        it('Should show the error inline for request-level errors', async function () {
+            fetchStub.resolves(failureResponse([]));
+
+            await entry.onClickGenerate();
+
+            assert.equal(entry.failure().error, "Some cases could not be rendered");
+            assert.isFalse(entry.hasFailedCases());
+            assert.isFalse(entry.canGenerateRemaining());
+        });
+
+        it('Should show a generic message for a non-JSON failure', async function () {
+            fetchStub.resolves(new Response('Server Error', {status: 500}));
+
+            await entry.onClickGenerate();
+
+            assert.equal(entry.failure().error, "Generation Failed");
+            assert.isFalse(entry.hasFailedCases());
+            assert.isNull(entry.pdfUrl());
+            assert.equal(entry.answer(), 'a b c');
+        });
+
+        it('Should show a generic message for a 400 without JSON', async function () {
+            fetchStub.resolves(new Response('Bad Request', {status: 400}));
+
+            await entry.onClickGenerate();
+
+            assert.equal(entry.failure().error, "Generation Failed");
+            assert.isFalse(entry.hasFailedCases());
+        });
     });
 });

@@ -325,16 +325,9 @@ class CreditStripePaymentHandler(BaseStripePaymentHandler):
     receipt_email_template = 'accounting/email/credit_receipt.html'
     receipt_email_template_plaintext = 'accounting/email/credit_receipt.txt'
 
-    def __init__(self, payment_method, domain, account, subscription=None, post_data=None):
+    def __init__(self, payment_method, domain, account, amount, subscription=None):
         super(CreditStripePaymentHandler, self).__init__(payment_method, domain)
-        if Decimal(post_data.get('general_credit', 0)) > 0:
-            self.general_credits = {
-                'type': 'general_credit',
-                'amount': Decimal(post_data.get('general_credit', 0))
-            }
-        else:
-            self.general_credits = None
-        self.post_data = post_data
+        self.amount = amount
         self.account = account
         self.subscription = subscription
         self.credit_lines = []
@@ -344,7 +337,7 @@ class CreditStripePaymentHandler(BaseStripePaymentHandler):
         return str(self.subscription)
 
     def get_charge_amount(self, request):
-        return Decimal(request.POST['amount'])
+        return self.amount
 
     def create_charge(self, amount, card=None, customer=None):
         return charge_through_stripe(
@@ -361,16 +354,13 @@ class CreditStripePaymentHandler(BaseStripePaymentHandler):
         account.save()
 
     def update_credits(self, payment_record):
-        if self.general_credits:
-            amount = self.general_credits['amount']
-            if amount >= 0.5:
-                self.credit_lines.append(CreditLine.add_credit(
-                    amount,
-                    account=self.account,
-                    subscription=self.subscription,
-                    payment_record=payment_record,
-                    payment_type=PaymentType.CC_ONE_TIME,
-                ))
+        self.credit_lines.append(CreditLine.add_credit(
+            self.amount,
+            account=self.account,
+            subscription=self.subscription,
+            payment_record=payment_record,
+            payment_type=PaymentType.CC_ONE_TIME,
+        ))
 
 
 class AutoPayInvoicePaymentHandler(object):

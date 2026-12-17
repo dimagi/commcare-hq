@@ -852,6 +852,44 @@ class TestRepeatRecordManager(RepeaterTestCase):
             count = RepeatRecord.objects.count_all_ready()
             assert count == 3
 
+    def test_count_excludes_unqueued_states(self):
+        with (
+            make_repeat_record(self.repeater, State.Pending),
+            make_repeat_record(self.repeater, State.Fail),
+            make_repeat_record(self.repeater, State.Success),
+            make_repeat_record(self.repeater, State.Cancelled),
+        ):
+            assert RepeatRecord.objects.count_all_ready() == 2
+
+    def test_count_excludes_paused_repeater(self):
+        with (
+            make_repeat_record(self.repeater, State.Pending),
+            pause(self.repeater),
+        ):
+            assert RepeatRecord.objects.count_all_ready() == 0
+
+    def test_count_excludes_deleted_repeater(self):
+        with make_repeat_record(self.repeater, State.Pending):
+            self.repeater.is_deleted = True
+            self.repeater.save()
+            assert RepeatRecord.objects.count_all_ready() == 0
+
+    def test_count_excludes_repeater_backing_off(self):
+        in_five_mins = timezone.now() + timedelta(minutes=5)
+        with (
+            make_repeat_record(self.repeater, State.Pending),
+            set_next_attempt_at(self.repeater, in_five_mins),
+        ):
+            assert RepeatRecord.objects.count_all_ready() == 0
+
+    def test_count_includes_repeater_with_elapsed_backoff(self):
+        five_mins_ago = timezone.now() - timedelta(minutes=5)
+        with (
+            make_repeat_record(self.repeater, State.Pending),
+            set_next_attempt_at(self.repeater, five_mins_ago),
+        ):
+            assert RepeatRecord.objects.count_all_ready() == 1
+
     def new_record(self, next_check=before_now, state=State.Pending, domain=DOMAIN, payload_id="c0ffee"):
         return self.new_record_for_repeater(
             self.repeater, next_check=next_check, state=state, domain=domain, payload_id=payload_id
@@ -976,6 +1014,25 @@ class TestRepeatRecordMethods(TestCase):
         with travel(now, tick=False):
             record.postpone_by(3 * hour)
         assert record.next_check == now + 3 * hour
+
+    def test_fire_checks_domain_matches_repeater(self):
+        record = RepeatRecord.objects.create(
+            domain="other-domain",
+            repeater_id=self.repeater.id.hex,
+            payload_id="abc123",
+            registered_at=datetime.utcnow(),
+        )
+        with (
+            patch.object(Repeater, "fire_for_record") as fire_for_record,
+            patch("corehq.motech.repeaters.models.notify_exception") as notify,
+        ):
+            state = record.fire()
+        fire_for_record.assert_not_called()
+        notify.assert_called_once()
+        assert record.next_check is None
+        (attempt,) = record.attempts
+        assert attempt.state == state == State.ErrorGeneratingPayload
+        assert "doesn't match the domain of its repeater" in attempt.message
 
 
 class TestRepeatRecordMethodsNoDB(SimpleTestCase):

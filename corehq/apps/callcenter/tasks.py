@@ -71,7 +71,7 @@ def sync_usercases_if_applicable(domain, user, spawn_task):
             sync_usercases(user, domain)
 
 
-@task(queue='background_queue')
+@task(queue='24_hour_queue')
 def sync_usercases_task(user_id, domain):
     user = CouchUser.get_by_user_id(user_id)
     if user:

@@ -25,14 +25,15 @@ from .const import EXPORT_DOWNLOAD_QUEUE, SAVED_EXPORTS_QUEUE
 from .dbaccessors import (
     get_case_inferred_schema,
     get_daily_saved_export_ids_for_auto_rebuild,
-    get_properly_wrapped_export_instance,
+    wrap_export_instance,
 )
 from .export import get_export_file, rebuild_export
 from .logging import ExportLoggingContext
 from .models.new import (
     EmailExportWhenDoneRequest,
     CaseExportInstance,
-    CaseExportDataSchema
+    CaseExportDataSchema,
+    get_export_data_schema_class,
 )
 from .system_properties import MAIN_CASE_TABLE_PROPERTIES
 from django.core.cache import cache
@@ -116,7 +117,13 @@ def populate_export_download_task(domain, export_ids, exports_type, username,
 
 @task(queue=SAVED_EXPORTS_QUEUE, ignore_result=False, acks_late=True)
 def _start_export_task(export_instance_id, manual=False, username=None):
-    export_instance = get_properly_wrapped_export_instance(export_instance_id)
+    # This task rebuilds a specific export by id. It is reached only from
+    # request handlers that already scoped the export to a project, or from
+    # the nightly auto-rebuild that spans all projects, so there is no
+    # requester domain to scope the lookup against.
+    from corehq.apps.export.models import ExportInstance
+    export_instance = wrap_export_instance(
+        ExportInstance.get_db().get(export_instance_id))
     rebuild_export(export_instance, progress_tracker=_start_export_task,
                    manual=manual, username=username)
 
@@ -224,8 +231,7 @@ def _cached_add_inferred_export_properties(sender, domain, case_type, properties
 
 @task(queue='background_queue', bind=True)
 def generate_schema_for_all_builds(self, export_type, domain, app_id, identifier):
-    from .views.utils import GenerateSchemaFromAllBuildsView
-    export_cls = GenerateSchemaFromAllBuildsView.export_cls(export_type)
+    export_cls = get_export_data_schema_class(export_type)
     export_cls.generate_schema_from_builds(
         domain,
         app_id,
@@ -233,6 +239,25 @@ def generate_schema_for_all_builds(self, export_type, domain, app_id, identifier
         only_process_current_builds=False,
         task=self,
     )
+
+
+@task(queue='background_queue', bind=True)
+def build_export_schema(self, export_type, domain, app_id, identifier, for_new_export_instance):
+    """Returns ``{'schema_id': ...}``; soil's get_task_status requires a dict result."""
+    export_cls = get_export_data_schema_class(export_type)
+    try:
+        schema = export_cls.generate_schema_from_builds(
+            domain,
+            app_id,
+            identifier,
+            only_process_current_builds=True,
+            task=self,
+            for_new_export_instance=for_new_export_instance,
+        )
+    except Exception:
+        metrics_counter('commcare.exports.schema_build', tags={'outcome': 'failed'})
+        raise
+    return {'schema_id': schema._id}
 
 
 @task(queue='background_queue')

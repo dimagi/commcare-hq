@@ -104,7 +104,7 @@ class AsyncSignupRequest(models.Model):
             return None
 
     @classmethod
-    def create_from_registration_form(cls, reg_form, additional_hubspot_data=None):
+    def create_from_registration_form(cls, reg_form):
         """
         Creates an AsyncSignupRequest to store registration form details
         when a user is signing up for an account on HQ and must navigate
@@ -121,15 +121,9 @@ class AsyncSignupRequest(models.Model):
 
         # SaaS analytics related
         if settings.IS_SAAS_ENVIRONMENT:
-            persona = reg_form.cleaned_data['persona']
-            persona_other = reg_form.cleaned_data['persona_other']
-            additional_hubspot_data = additional_hubspot_data or {}
-            additional_hubspot_data.update({
-                'buyer_persona': persona,
-                'buyer_persona_other': persona_other,
-            })
-            async_signup.persona = persona
-            async_signup.persona_other = persona_other
+            additional_hubspot_data = reg_form.get_hubspot_properties()
+            async_signup.persona = additional_hubspot_data['buyer_persona']
+            async_signup.persona_other = additional_hubspot_data['buyer_persona_other']
             async_signup.additional_hubspot_data = additional_hubspot_data
 
         async_signup.save()

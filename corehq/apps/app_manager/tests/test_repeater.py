@@ -5,6 +5,8 @@ from django.test.client import Client
 
 from unittest.mock import patch
 
+from requests.exceptions import ConnectionError
+
 from corehq.apps.accounting.models import SoftwarePlanEdition
 from corehq.apps.accounting.tests.utils import DomainSubscriptionMixin
 from corehq.apps.accounting.utils import clear_plan_version_cache
@@ -57,9 +59,11 @@ class TestAppStructureRepeater(TestCase, DomainSubscriptionMixin):
         self.app_structure_repeater.save()
         self.addCleanup(self.app_structure_repeater.delete)
 
-        self.application = Application(domain=self.domain)
-        self.application.save()
-        self.addCleanup(self.application.delete)
+        # Fail the send, as a request to the made-up host would
+        with patch('corehq.motech.repeaters.models.simple_request', side_effect=ConnectionError):
+            self.application = Application(domain=self.domain)
+            self.application.save()
+            self.addCleanup(self.application.delete)
 
         later = datetime.utcnow() + timedelta(hours=48 + 1)
         repeat_records = RepeatRecord.objects.filter(domain=self.domain, next_check__lt=later)

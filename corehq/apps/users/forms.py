@@ -84,7 +84,7 @@ from .models import (
 from .util import cc_user_domain, format_username, log_user_change
 
 UNALLOWED_MOBILE_WORKER_NAMES = ('admin', 'demo_user')
-STRONG_PASSWORD_LEN = 12
+STRONG_PASSWORD_LEN = settings.MINIMUM_PASSWORD_LENGTH
 
 
 def get_mobile_worker_max_username_length(domain):
@@ -1663,11 +1663,7 @@ class UserFilterForm(forms.Form):
         return search_string
 
     def clean_domains(self):
-        if 'domains' in self.data:
-            domains = self.data.getlist('domains')
-        else:
-            domains = self.data.getlist('domains[]', [self.domain])
-
+        domains = self.cleaned_data['domains'] or [self.domain]
         if 'all_project_spaces' in domains:
             domains = EnterprisePermissions.get_domains(self.domain)
             domains += [self.domain]

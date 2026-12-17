@@ -100,6 +100,7 @@ from .reports.factory import (
 )
 from .reports.filters.factory import ReportFilterFactory
 from .reports.filters.specs import FilterSpec
+from .reports.filters.values import check_sql_param_names
 from .specs import EvaluationContext, FactoryContext
 from .sql import get_indicator_table
 from .sql.util import decode_column_name
@@ -852,7 +853,6 @@ class ReportConfiguration(QuickCachedDocumentMixin, Document):
     distinct_on = ListProperty()
     soft_rollout = DecimalProperty(default=0)  # no longer used
     report_meta = SchemaProperty(ReportMeta)
-    custom_query_provider = StringProperty(required=False)
 
     class Meta(object):
         # prevent JsonObject from auto-converting dates etc.
@@ -862,8 +862,22 @@ class ReportConfiguration(QuickCachedDocumentMixin, Document):
         return '{} - {}'.format(self.domain, self.title)
 
     def save(self, *args, **kwargs):
+        self.validate_db_safe()
         self.report_meta.last_modified = datetime.utcnow()
         super(ReportConfiguration, self).save(*args, **kwargs)
+
+    def validate_db_safe(self):
+        """Raise ``BadSpecError`` if a filter or column would build unsafe SQL.
+
+        Called on save, not from ``validate()``: jsonobject calls ``validate()``
+        whenever the document is serialized, including when it is cached, and
+        existing reports that fail these checks must stay loadable, fixable and
+        deletable. The checks are also enforced when the query is built.
+        """
+        for filter_spec in self.filters:
+            check_sql_param_names(filter_spec)
+        for column in self.report_columns:
+            column.validate_db_safe()
 
     @property
     @memoized
@@ -1029,6 +1043,9 @@ class ReportConfiguration(QuickCachedDocumentMixin, Document):
             [column_id for c in self.report_columns for column_id in c.get_column_ids()],
             'Columns cannot contain duplicate column_ids: {}',
         )
+
+        # SQL-unsafe filter slugs and column fields are rejected on save by
+        # validate_db_safe(), not here.
 
         # these calls all implicitly do validation
         ConfigurableReportDataSource.from_spec(self)

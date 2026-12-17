@@ -57,7 +57,8 @@ class LinkDomainsTests(SimpleTestCase):
     def test_exception_raised_if_user_does_not_have_access_in_both_domains(self):
         with patch('corehq.apps.linked_domain.views.domain_exists', return_value=True),\
              patch('corehq.apps.linked_domain.views.get_active_domain_link', return_value=None),\
-             patch('corehq.apps.linked_domain.views.user_has_access_in_all_domains', return_value=False),\
+             patch('corehq.apps.linked_domain.views.has_linked_domains_permission_in_all_domains',
+                   return_value=False),\
              self.assertRaises(DomainLinkNotAllowed):
             link_domains(Mock(), self.upstream_domain, self.downstream_domain)
 
@@ -65,7 +66,8 @@ class LinkDomainsTests(SimpleTestCase):
         with patch('corehq.apps.linked_domain.views.domain_exists', return_value=True),\
              patch('corehq.apps.linked_domain.views.get_active_domain_link', return_value=None),\
              patch('corehq.apps.linked_domain.views.DomainLink.link_domains', return_value=True),\
-             patch('corehq.apps.linked_domain.views.user_has_access_in_all_domains', return_value=True):
+             patch('corehq.apps.linked_domain.views.has_linked_domains_permission_in_all_domains',
+                   return_value=True):
             domain_link = link_domains(Mock(), self.upstream_domain, self.downstream_domain)
 
         self.assertIsNotNone(domain_link)
@@ -85,7 +87,9 @@ class ValidatePushTests(TestCase):
         cls.mock_violates_constraints = validate_patcher.start()
         cls.addClassCleanup(validate_patcher.stop)
 
-        permissions_check_patcher = patch('corehq.apps.linked_domain.views.user_has_access_in_all_domains')
+        permissions_check_patcher = patch(
+            'corehq.apps.linked_domain.views.has_linked_domains_permission_in_all_domains'
+        )
         cls.mock_permissions_check = permissions_check_patcher.start()
         cls.addClassCleanup(permissions_check_patcher.stop)
 
@@ -252,7 +256,7 @@ class ValidatePullTests(TestCase):
         cls.user.save()
         cls.addClassCleanup(cls.user.delete, 'test-domain', deleted_by=None)
 
-        permissions_check_patcher = patch('corehq.apps.linked_domain.views.user_has_access')
+        permissions_check_patcher = patch('corehq.apps.linked_domain.views.has_linked_domains_permission')
         cls.mock_permissions_check = permissions_check_patcher.start()
         cls.addClassCleanup(permissions_check_patcher.stop)
 

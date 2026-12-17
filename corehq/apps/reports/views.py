@@ -115,7 +115,12 @@ from corehq.util.timezones.utils import (
     get_timezone_for_request,
     get_timezone_for_user,
 )
-from corehq.util.view_utils import get_form_or_404, request_as_dict, reverse
+from corehq.util.view_utils import (
+    get_form_or_404,
+    get_safe_redirect_url,
+    request_as_dict,
+    reverse,
+)
 from corehq import privileges, toggles
 
 from .dispatcher import ProjectReportDispatcher
@@ -1659,20 +1664,33 @@ def _get_cases_with_forms_message(domain, cases_with_other_forms, case_id_from_r
 
 
 def _get_cases_with_other_forms(domain, xform):
-    """Get all cases touched by this form which also have other forms associated with them.
-    :returns: Dict of Case ID -> Case"""
+    """Get the cases this form opens which other forms have since updated.
+
+    :returns: Dict of Case ID -> Case name"""
     cases_created = {u.id for u in get_case_updates(xform) if u.creates_case()}
     cases = {}
     for case in CommCareCase.objects.iter_cases(cases_created):
-        if case.domain == domain and not case.is_deleted and case.xform_ids != [xform.form_id]:
+        if case.domain != domain or case.is_deleted:
+            continue
+        if _opened_case_updated_by_other_forms(case.xform_ids, xform.form_id):
             # case has other forms that need to be archived before this one
             cases[case.case_id] = case.name
     return cases
 
 
+def _opened_case_updated_by_other_forms(case_xform_ids, form_id):
+    """Whether the form opened the case and other forms have since updated it.
+
+    :param case_xform_ids: The case's non-revoked form IDs, earliest first,
+    because the first processed is always treated as a create.
+    """
+    other_form_ids = set(case_xform_ids) - {form_id}
+    return bool(other_form_ids) and case_xform_ids[0] == form_id
+
+
 def _get_case_id_and_redirect_url(domain, request):
     case_id = None
-    redirect = request.META.get('HTTP_REFERER')
+    redirect = get_safe_redirect_url(request, request.META.get('HTTP_REFERER'), None)
     if not redirect:
         redirect = inspect.SubmitHistory.get_url(domain)
     else:
@@ -1694,6 +1712,7 @@ def _get_case_id_and_redirect_url(domain, request):
 
 @require_form_view_permission
 @require_permission(HqPermissions.edit_data)
+@require_POST
 @location_safe
 def unarchive_form(request, domain, instance_id):
     instance = safely_get_form(request, domain, instance_id)
@@ -1704,10 +1723,8 @@ def unarchive_form(request, domain, instance_id):
         assert instance.is_normal
     messages.success(request, _("Form was successfully restored."))
 
-    redirect = request.META.get('HTTP_REFERER')
-    if not redirect:
-        redirect = reverse('render_form_data', args=[domain, instance_id])
-    return HttpResponseRedirect(redirect)
+    default_url = reverse('render_form_data', args=[domain, instance_id])
+    return HttpResponseRedirect(get_safe_redirect_url(request, request.META.get('HTTP_REFERER'), default_url))
 
 
 def get_data_cleaning_updates(request, old_properties):

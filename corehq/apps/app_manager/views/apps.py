@@ -17,12 +17,11 @@ from django.http import (
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.translation import gettext as _
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 from django_prbac.utils import has_privilege
 from memoized import memoized
 
 from corehq import privileges, toggles
-from corehq.apps.accounting.utils import domain_has_privilege
 from corehq.apps.app_manager import add_ons, id_strings
 from corehq.apps.app_manager.commcare_settings import (
     get_commcare_settings_layout,
@@ -40,7 +39,7 @@ from corehq.apps.app_manager.dbaccessors import (
 from corehq.apps.app_manager.decorators import (
     no_conflict_require_POST,
     require_can_edit_apps,
-    require_deploy_apps,
+    require_can_edit_or_view_apps,
 )
 from corehq.apps.app_manager.exceptions import (
     AppLinkError,
@@ -48,6 +47,7 @@ from corehq.apps.app_manager.exceptions import (
     IncompatibleFormTypeException,
     ModuleNotFoundException,
     RearrangeError,
+    RemoteAppsUnsupported,
 )
 from corehq.apps.app_manager.forms import CopyApplicationForm
 from corehq.apps.app_manager.models import (
@@ -56,12 +56,13 @@ from corehq.apps.app_manager.models import (
     DeleteApplicationRecord,
     ExchangeApplication,
     LinkedApplication,
-    Module,
 )
-from corehq.apps.app_manager.models import import_app as import_app_util
+from corehq.apps.app_manager.models import (
+    import_app_from_doc,
+    import_app_from_id,
+)
 from corehq.apps.app_manager.tasks import update_linked_app_and_notify_task
 from corehq.apps.app_manager.util import (
-    app_doc_types,
     get_and_assert_practice_user_in_domain,
     get_settings_values,
     is_linked_app,
@@ -80,8 +81,7 @@ from corehq.apps.builds.models import BuildSpec, CommCareBuildConfig
 from corehq.apps.cloudcare.views import FormplayerMain
 from corehq.apps.dashboard.views import DomainDashboardView
 from corehq.apps.domain.decorators import (
-    login_and_domain_required,
-    login_or_digest,
+    api_auth,
     track_domain_request,
 )
 from corehq.apps.domain.models import all_app_manager_add_ons_enabled
@@ -92,12 +92,14 @@ from corehq.apps.hqwebapp.templatetags.hq_shared_tags import toggle_enabled
 from corehq.apps.hqwebapp.utils import get_bulk_upload_form
 from corehq.apps.linked_domain.applications import create_linked_app
 from corehq.apps.linked_domain.exceptions import RemoteRequestError
+from corehq.apps.linked_domain.util import has_linked_domains_permission_in_all_domains
 from corehq.apps.translations.models import Translation
 from corehq.apps.users.dbaccessors import get_practice_mode_mobile_workers
 from corehq.elastic import ESError
 from corehq.tabs.tabclasses import ApplicationsTab
 from corehq.util.dates import iso_string_to_datetime
 from corehq.util.timezones.utils import get_timezone_for_user
+from corehq.util.view_utils import get_safe_redirect_url
 from corehq.util.view_utils import reverse as reverse_util
 
 
@@ -409,7 +411,8 @@ def get_apps_base_context(request, domain, app):
     return context
 
 
-@login_or_digest
+@require_GET
+@api_auth()
 @require_can_edit_apps
 def app_source(request, domain, app_id):
     app = get_app(domain, app_id)
@@ -420,6 +423,9 @@ def app_source(request, domain, app_id):
 def copy_app(request, domain):
     app_id = request.POST.get('app')
     app = get_app(domain, app_id)
+    if is_remote_app(app):
+        messages.error(request, str(RemoteAppsUnsupported()))
+        return HttpResponseRedirect(reverse_util('app_settings', params={}, args=[domain, app_id]))
     form = CopyApplicationForm(domain, app, request.POST)
     if not form.is_valid():
         from corehq.apps.app_manager.views.view_generic import view_generic
@@ -434,18 +440,19 @@ def copy_app(request, domain):
         else:
             return _copy_app_helper(request, data['build_id'] or app_id, to_domain, data['name'])
 
-    # having login_and_domain_required validates that the user
-    # has access to the domain we're copying the app to
-    return login_and_domain_required(_inner)(request, form.cleaned_data['domain'], form.cleaned_data)
+    return require_can_edit_apps(_inner)(request, form.cleaned_data['domain'], form.cleaned_data)
 
 
 def _create_linked_app(request, app_id, build_id, from_domain, to_domain, link_app_name):
     # Linked apps can only be created from released versions
     error = None
+    couch_user = request.couch_user
     if from_domain == to_domain:
         error = _("You cannot create a linked app in the same project space as the upstream app.")
+    elif not has_linked_domains_permission_in_all_domains(couch_user, [from_domain, to_domain]):
+        error = _("You do not have adequate permissions in both project spaces to create a link.")
     elif build_id:
-        from_app = Application.get(build_id)
+        from_app = get_app(from_domain, build_id)
         if not from_app.is_released:
             error = _("Make sure the version you are copying from is released.")
     else:
@@ -460,7 +467,7 @@ def _create_linked_app(request, app_id, build_id, from_domain, to_domain, link_a
 
     linked_app = create_linked_app(from_domain, from_app.origin_id, to_domain, link_app_name)
     try:
-        update_linked_app(linked_app, from_app, request.couch_user.get_id)
+        update_linked_app(linked_app, from_app, couch_user.get_id)
     except AppLinkError as e:
         linked_app.delete()
         messages.error(request, str(e))
@@ -473,13 +480,14 @@ def _create_linked_app(request, app_id, build_id, from_domain, to_domain, link_a
 
 def _copy_app_helper(request, from_app_id, to_domain, to_app_name):
     extra_properties = {'name': to_app_name}
-    app_copy = import_app_util(from_app_id, to_domain, extra_properties, request)
+    app_copy = import_app_from_id(from_app_id, to_domain, extra_properties, request)
     if is_linked_app(app_copy):
         app_copy = app_copy.convert_to_application()
         app_copy.save()
     return back_to_main(request, app_copy.domain, app_id=app_copy._id)
 
 
+@require_POST
 @require_can_edit_apps
 def app_from_template(request, domain, slug):
     clear_app_cache(request, domain)
@@ -512,7 +520,7 @@ def _load_app_template(slug):
 def load_app_from_slug(domain, username, slug):
     # Import app itself
     template = _load_app_template(slug)
-    app = import_app_util(template, domain, {
+    app = import_app_from_doc(template, domain, {
         'created_from_template': '%s' % slug,
     })
 
@@ -567,10 +575,6 @@ def app_exchange(request, domain):
         results.reverse()
         first = results[0]
 
-        required_privileges = str(obj.required_privileges or '').split()
-        if not all(domain_has_privilege(domain, privilege) for privilege in required_privileges):
-            continue
-
         def _version_text(result):
             if result['_id'] == first['_id']:
                 return _("Latest Version")
@@ -581,7 +585,6 @@ def app_exchange(request, domain):
             "id": first['_id'],
             "name": first['name'],
             "help_link": obj.help_link,
-            "changelog_link": obj.changelog_link,
             "last_released": iso_string_to_datetime(first['built_on']).date(),
             "versions": [{
                 "id": r['_id'],
@@ -601,7 +604,7 @@ def app_exchange(request, domain):
             messages.error(request, _("Invalid application id requested for exchange import"))
             return render(request, template, context)
 
-        app_copy = import_app_util(from_app_id, domain, {
+        app_copy = import_app_from_id(from_app_id, domain, {
             'created_from_template': from_app_id,
         })
         return back_to_main(request, domain, app_id=app_copy._id)
@@ -618,43 +621,17 @@ def _valid_exchange_record_exists_helper(app_id, records):
 
 
 @require_GET
-@require_deploy_apps
+@require_can_edit_or_view_apps
 def app_settings(request, domain, app_id):
     from corehq.apps.app_manager.views.view_generic import view_generic
     return view_generic(request, domain, app_id)
 
 
 @require_GET
-@require_deploy_apps
+@require_can_edit_or_view_apps
 def view_app(request, domain, app_id):
     from corehq.apps.app_manager.views.view_generic import view_generic
     return view_generic(request, domain, app_id, release_manager=True)
-
-
-@no_conflict_require_POST
-@require_can_edit_apps
-def new_app(request, domain):
-    "Adds an app to the database"
-    lang = 'en'
-    type = request.POST["type"]
-    cls = app_doc_types()[type]
-    form_args = []
-    if cls == Application:
-        app = cls.new_app(domain, "Untitled Application", lang=lang)
-        module = Module.new_module("Untitled Menu", lang)
-        app.add_module(module)
-        form = app.new_form(0, "Untitled Form", lang)
-        form_args = [module.id, form.id]
-    else:
-        app = cls.new_app(domain, "Untitled Application", lang=lang)
-    if request.project.secure_submissions:
-        app.secure_submissions = True
-    app.save()
-    clear_app_cache(request, domain)
-    main_args = [request, domain, app.id]
-    main_args.extend(form_args)
-
-    return back_to_main(*main_args)
 
 
 @no_conflict_require_POST
@@ -771,9 +748,6 @@ def edit_app_attr(request, domain, app_id, attr):
         'case_sharing',
         'translation_strategy',
         'auto_gps_capture',
-        # RemoteApp only
-        'profile_url',
-        'manage_urls',
         'mobile_ucr_restore_version',
         'custom_assertions',
     ]
@@ -800,7 +774,6 @@ def edit_app_attr(request, domain, app_id, attr):
         ('practice_mobile_worker_id', None, _always_allowed),
         ('case_sharing', None, lambda x: can_use_case_sharing or getattr(app, x)),
         ('cloudcare_enabled', None, _always_allowed),
-        ('manage_urls', None, _always_allowed),
         ('name', None, _always_allowed),
         ('recipients', None, _always_allowed),
         ('use_custom_suite', None, _always_allowed),
@@ -811,7 +784,7 @@ def edit_app_attr(request, domain, app_id, attr):
         ('grid_form_menus', None, _always_allowed),
         ('target_commcare_flavor', None, _always_allowed),
         ('comment', None, _always_allowed),
-        ('custom_base_url', None, _always_allowed),
+        ('custom_base_url', None, lambda x: toggles.CUSTOM_APP_BASE_URL.enabled(domain)),
         ('mobile_ucr_restore_version', None, _always_allowed),
         ('location_fixture_restore', None, _always_allowed),
         ('persistent_menu', None, _always_allowed),
@@ -861,17 +834,6 @@ def edit_app_attr(request, domain, app_id, attr):
 
     if should_edit('custom_assertions'):
         app.custom_assertions = validate_custom_assertions(hq_settings[attr], app.custom_assertions, lang)
-
-    def require_remote_app():
-        if not is_remote_app(app):
-            raise Exception("App type %s does not support profile url" % app.get_doc_type())
-
-    # For RemoteApps
-    if should_edit("profile_url"):
-        require_remote_app()
-        app['profile_url'] = hq_settings['profile_url']
-    if should_edit("manage_urls"):
-        require_remote_app()
 
     app.save(resp)
     # this is a put_attachment, so it has to go after everything is saved
@@ -945,10 +907,11 @@ def move_child_modules_after_parents(request, domain, app_id):
     app = get_app(domain, app_id)
     app.move_child_modules_after_parents()
     app.save()
-    return HttpResponseRedirect(request.META['HTTP_REFERER'])
+    default_url = reverse('view_app', args=[domain, app_id])
+    return HttpResponseRedirect(get_safe_redirect_url(request, request.META.get('HTTP_REFERER'), default_url))
 
 
-@require_GET
+@no_conflict_require_POST
 @require_can_edit_apps
 def drop_usercase(request, domain, app_id):
     app = get_app(domain, app_id)

@@ -47,7 +47,7 @@ from corehq.apps.app_manager.dbaccessors import get_app, get_apps_in_domain
 from corehq.apps.app_manager.decorators import (
     no_conflict_require_POST,
     require_can_edit_apps,
-    require_deploy_apps,
+    require_can_edit_or_view_apps,
 )
 from corehq.apps.app_manager.exceptions import (
     AppEditingError,
@@ -127,6 +127,7 @@ from corehq.apps.domain.decorators import (
 )
 from corehq.apps.hqwebapp.decorators import waf_allow
 from corehq.apps.programs.models import Program
+from corehq.apps.public_webforms.utils import get_create_public_webform_url
 from corehq.apps.users.decorators import require_permission
 from corehq.apps.users.models import HqPermissions
 from corehq.project_limits.const import (
@@ -1038,6 +1039,7 @@ def get_form_view_context(
         ],
         'form_custom_icon': None,
         'session_endpoints_enabled': toggles.SESSION_ENDPOINTS.enabled(domain),
+        'create_public_webform_url': get_create_public_webform_url(request, form),
         'module_is_multi_select': module.is_multi_select(),
         'module_loads_registry_case': module_loads_registry_case(module),
         'case_property_warning': {
@@ -1245,7 +1247,7 @@ def _get_form_datums(domain, app_id, form_id):
 
 
 @require_GET
-@require_deploy_apps
+@require_can_edit_or_view_apps
 def view_form_legacy(request, domain, app_id, module_id, form_id):
     """
     This view has been kept around to not break any documentation on example apps
@@ -1257,7 +1259,7 @@ def view_form_legacy(request, domain, app_id, module_id, form_id):
 
 
 @require_GET
-@require_deploy_apps
+@require_can_edit_or_view_apps
 def view_form(request, domain, app_id, form_unique_id):
     from corehq.apps.app_manager.views.view_generic import view_generic
     return view_generic(

@@ -125,3 +125,24 @@ ANDROID_LOGO_PROPERTY_MAPPING = {
 
 LATEST_APK_VALUE = 'latest'
 LATEST_APP_VALUE = 0
+
+NON_BUILD_APP_KEYS = (
+    '_id',
+    '_rev',
+    '_attachments',
+    'external_blobs',
+    'short_odk_url',
+    'short_odk_media_url',
+    'recipients',
+)
+
+
+TEMPLATE_APP_SOURCE_DOMAIN = "dimagi-template-apps"
+
+
+def get_template_app_plan_choices():
+    from corehq.apps.accounting.models import SoftwarePlanEdition
+    return [
+        (edition, edition) for edition in SoftwarePlanEdition.SELF_SERVICE_ORDER
+        if edition != SoftwarePlanEdition.PAUSED
+    ]

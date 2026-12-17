@@ -5,15 +5,15 @@ from .applications import (  # noqa: F401
     AppReleaseByLocation,
     BuildProfile,
     CredentialApplication,
-    ExchangeApplication,
-    ExchangeApplicationAdmin,
     GlobalAppConfig,
     LazyBlobDoc,
     LinkedApplication,
     RemoteApp,
     SavedAppBuild,
     absolute_url_property,
-    import_app,
+    import_app_from_doc,
+    import_app_from_id,
+    overwrite_app_from_source,
     validate_lang,
 )
 from .base import (  # noqa: F401
@@ -109,13 +109,6 @@ from .modules import (  # noqa: F401
     ShadowFormEndpoint,
     ShadowModule,
 )
-from .public_webforms import (  # noqa: F401
-    OTARestorePublicFormUser,
-    PublicFormSession,
-    PublicFormUser,
-    PublicWebform,
-    PublicWebformTypes,
-)
 from .report_app_config import (  # noqa: F401
     AncestorLocationTypeFilter,
     AutoFilter,
@@ -134,4 +127,9 @@ from .report_app_config import (  # noqa: F401
     get_all_mobile_filter_configs,
     get_auto_filter_configurations,
     get_report_filter_class_for_doc_type,
+)
+from .template_apps import (  # noqa: F401
+    ExchangeApplication,
+    ExchangeApplicationAdmin,
+    TemplateAppSector,
 )

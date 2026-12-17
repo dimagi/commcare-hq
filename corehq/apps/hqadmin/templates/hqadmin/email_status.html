@@ -31,6 +31,30 @@
       >
       for more information.
     </p>
+    {% with reasons=block_status.reasons|join:", " %}
+      {% if block_status.is_blocked %}
+        <div class="alert alert-danger">
+          <strong>{% trans "Blocked:" %}</strong>
+          {% if reasons %}
+            {% blocktrans trimmed %}yes, because {{ reasons }}{% endblocktrans %}
+          {% else %}
+            {% trans "yes" %}
+          {% endif %}
+        </div>
+      {% elif block_status.whitelisted and reasons %}
+        <div class="alert alert-warning">
+          <strong>{% trans "Blocked:" %}</strong>
+          {% blocktrans trimmed %}
+            no, because it is whitelisted as a system email. It would otherwise
+            be blocked because {{ reasons }}.
+          {% endblocktrans %}
+        </div>
+      {% else %}
+        <div class="alert alert-success">
+          <strong>{% trans "Blocked:" %}</strong> {% trans "no" %}
+        </div>
+      {% endif %}
+    {% endwith %}
     <table class="table table-striped table-bordered">
       <tr>
         <th class="col-sm-4">{% trans "Type" %}</th>
@@ -43,5 +67,55 @@
         </tr>
       {% endfor %}
     </table>
+    <h2 class="pt-3">{% trans "Bounce events" %}</h2>
+    {% with details=bounce_details %}
+      {% if details.events %}
+        <p>
+          {% blocktrans trimmed with count=details.limit_count general=details.general_bounce_count transient=details.transient_bounce_count hours=details.transient_window_hours threshold=details.threshold %}
+            Bounces counted toward the limit: {{ count }} ({{ general }} General
+            permanent, all time + {{ transient }} transient recorded in the last
+            {{ hours }} hours). The email is blocked as over_limits when this is
+            more than {{ threshold }}.
+          {% endblocktrans %}
+          {% blocktrans trimmed with last=details.last_bounce_at|date:"Y-m-d H:i" %}
+            Last bounce: {{ last }} UTC.
+          {% endblocktrans %}
+        </p>
+        <table class="table table-striped table-bordered">
+          <thead>
+            <tr>
+              <th class="col-sm-2">{% trans "Recorded (UTC)" %}</th>
+              <th class="col-sm-1">{% trans "Kind" %}</th>
+              <th class="col-sm-2">{% trans "Sub type" %}</th>
+              <th class="col-sm-1">{% trans "Feedback type" %}</th>
+              <th class="col-sm-4">{% trans "Reason" %}</th>
+              <th class="col-sm-2">{% trans "Destination" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for event in details.events %}
+              <tr>
+                <td>{{ event.recorded|date:"Y-m-d H:i:s" }}</td>
+                <td>{{ event.kind }}</td>
+                <td>{{ event.sub_type|default:"" }}</td>
+                <td>{{ event.feedback_type|default:"" }}</td>
+                <td>{{ event.reason|default:"" }}</td>
+                <td>{{ event.destination|join:", " }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p>
+          {% blocktrans trimmed with hours=details.transient_window_hours %}
+            No bounce events recorded (transient bounces older than {{ hours }}
+            hours are not shown).
+          {% endblocktrans %}
+          {% if block_status.is_blocked %}
+            {% trans "The block does not come from bounce events." %}
+          {% endif %}
+        </p>
+      {% endif %}
+    {% endwith %}
   {% endif %}
 {% endblock %}

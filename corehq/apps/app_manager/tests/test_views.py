@@ -9,10 +9,12 @@ from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
+from corehq import privileges
 from corehq.apps.app_manager.exceptions import XFormValidationError
 from corehq.apps.app_manager.models import (
     AdvancedModule,
     Application,
+    ConditionalCaseUpdate,
     FormDatum,
     FormLink,
     Module,
@@ -31,12 +33,19 @@ from corehq.apps.app_manager.views.forms import (
     get_apps_modules,
 )
 from corehq.apps.builds.models import BuildSpec
+from corehq.apps.case_search.models import CaseSearchEndpoint
 from corehq.apps.domain.models import Domain
 from corehq.apps.es.apps import app_adapter
 from corehq.apps.es.tests.utils import es_test
 from corehq.apps.linked_domain.applications import create_linked_app
 from corehq.apps.users.models import HQApiKey, WebUser
-from corehq.util.test_utils import flag_enabled, has_permissions, timelimit
+from corehq.tests.util.forms import csrf_client, submit_form
+from corehq.util.test_utils import (
+    flag_disabled,
+    flag_enabled,
+    has_permissions,
+    timelimit,
+)
 
 from .app_factory import AppFactory
 from .test_form_versioning import INVALID_TEMPLATE
@@ -119,6 +128,26 @@ class TestViews(ViewsBase):
                                                                             app_id=self.app.get_id,
                                                                             path='modules-0/forms-0.xml')))
         self.assertEqual(response.status_code, 404)
+
+    def _post_custom_base_url(self, custom_base_url):
+        self.app.save()
+        response = self.client.post(
+            reverse('edit_app_attr', args=[self.domain, self.app._id, 'all']),
+            json.dumps({'hq': {'custom_base_url': custom_base_url}}),
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 200)
+        return Application.get(self.app._id)
+
+    @flag_disabled('CUSTOM_APP_BASE_URL')
+    def test_edit_app_attr_ignores_custom_base_url_without_toggle(self, mock):
+        app = self._post_custom_base_url('https://custom.example.org')
+        self.assertIsNone(app.custom_base_url)
+
+    @flag_enabled('CUSTOM_APP_BASE_URL')
+    def test_edit_app_attr_sets_custom_base_url_with_toggle(self, mock):
+        app = self._post_custom_base_url('https://custom.example.org')
+        self.assertEqual(app.custom_base_url, 'https://custom.example.org')
 
     def test_edit_commcare_profile(self, mock):
         app2 = Application.new_app(self.domain, "TestApp2")
@@ -780,6 +809,58 @@ class TestModuleViewsBase(ViewsBase):
 
 
 class TestEditModuleDetailScreens(TestModuleViewsBase):
+    def _post_case_search_endpoint(self, endpoint_id):
+        url = reverse('edit_module_detail_screens', kwargs={
+            'domain': self.app.domain,
+            'app_id': self.app.id,
+            'module_unique_id': self.module.unique_id,
+        })
+        return self.client.post(url, {
+            "type": "case",
+            "search_properties": json.dumps({
+                "properties": [{"name": "name", "label": "Name"}],
+                "default_properties": [],
+                "custom_sort_properties": [],
+                "case_search_endpoint_id": endpoint_id,
+            }),
+        })
+
+    @flag_enabled("CASE_SEARCH_ENDPOINTS")
+    def test_case_search_endpoint_in_domain(self):
+        endpoint = CaseSearchEndpoint.objects.create(domain=self.domain, name='mine')
+        self.addCleanup(endpoint.delete)
+
+        response = self._post_case_search_endpoint(endpoint.id)
+
+        assert response.status_code == 200
+        module = Application.get(self.app.id).get_module_by_unique_id(self.module.unique_id)
+        assert module.search_config.case_search_endpoint_id == endpoint.id
+
+    @flag_enabled("CASE_SEARCH_ENDPOINTS")
+    def test_case_search_endpoint_in_other_domain_is_rejected(self):
+        endpoint = CaseSearchEndpoint.objects.create(domain='other-domain', name='theirs')
+        self.addCleanup(endpoint.delete)
+
+        response = self._post_case_search_endpoint(endpoint.id)
+
+        assert response.status_code == 400
+
+    @flag_enabled("CASE_SEARCH_ENDPOINTS")
+    def test_inactive_case_search_endpoint_is_rejected(self):
+        endpoint = CaseSearchEndpoint.objects.create(
+            domain=self.domain, name='inactive', is_active=False)
+        self.addCleanup(endpoint.delete)
+
+        response = self._post_case_search_endpoint(endpoint.id)
+
+        assert response.status_code == 400
+
+    @flag_enabled("CASE_SEARCH_ENDPOINTS")
+    def test_non_numeric_case_search_endpoint_is_rejected(self):
+        response = self._post_case_search_endpoint("not-a-number")
+
+        assert response.status_code == 400
+
     def test_edit_module_detail_screens(self, *args):
         url = reverse('edit_module_detail_screens', kwargs={
             'domain': self.app.domain,
@@ -912,6 +993,117 @@ class TestEditModuleDetailScreens(TestModuleViewsBase):
         )
 
 
+class TestDropUsercaseView(ViewsBase):
+    domain = 'test-drop-usercase-view'
+
+    def setUp(self):
+        super().setUp()
+        factory = AppFactory(domain=self.domain)
+        __, form = factory.new_basic_module('m0', 'house')
+        form.source = get_simple_form()
+        AppFactory.form_uses_usercase(form, update={
+            'name': ConditionalCaseUpdate(question_path='/data/question1'),
+        })
+        self.app = factory.app
+        self.app.save()
+        self.addCleanup(self.app.delete)
+        self.url = reverse('drop_usercase', args=[self.domain, self.app.get_id])
+        self.client.login(username=self.username, password=self.password)
+
+    def _usercase_update(self):
+        app = Application.get(self.app.get_id)
+        return app.get_module(0).get_form(0).actions.usercase_update.update
+
+    def test_get_is_rejected(self):
+        response = self.client.get(self.url)
+        assert response.status_code == 405
+        assert list(self._usercase_update()) == ['name']
+
+    def test_post_drops_usercase(self):
+        response = self.client.post(self.url)
+        assert response.status_code == 302
+        assert self._usercase_update() == {}
+
+    @es_test(requires=[app_adapter])
+    @patch('corehq.apps.app_manager.models.forms.validate_xform', return_value=None)
+    def test_button_on_form_page(self, validate_xform):
+        client = csrf_client(self.username, self.password)
+        form = self.app.get_module(0).get_form(0)
+        # The button is offered when the project has lost the User Properties privilege
+        with patch('corehq.apps.app_manager.views.forms.domain_has_privilege',
+                   lambda domain, privilege: privilege != privileges.USERCASE):
+            page = client.get(reverse('view_form', args=[self.domain, self.app.get_id, form.unique_id]))
+        assert page.status_code == 200
+
+        response = submit_form(client, page, 'Remove User Properties')
+
+        assert response.status_code == 302
+        assert self._usercase_update() == {}
+
+
+@patch('corehq.apps.app_manager.views.apps.load_app_from_slug')
+class TestAppFromTemplateView(ViewsBase):
+    domain = 'test-app-from-template-view'
+
+    def setUp(self):
+        super().setUp()
+        self.url = reverse('app_from_template', args=[self.domain, 'health'])
+        self.client.login(username=self.username, password=self.password)
+
+    def test_get_is_rejected(self, load_app_from_slug):
+        response = self.client.get(self.url)
+        assert response.status_code == 405
+        load_app_from_slug.assert_not_called()
+
+    def test_post_creates_app(self, load_app_from_slug):
+        load_app_from_slug.return_value._id = 'abc123'
+        response = self.client.post(self.url)
+        assert response.status_code == 302
+        load_app_from_slug.assert_called_once_with(self.domain, self.username, 'health')
+
+
+class TestUpgradeShadowModuleView(ViewsBase):
+    domain = 'test-upgrade-shadow-module-view'
+
+    def setUp(self):
+        super().setUp()
+        factory = AppFactory(domain=self.domain)
+        parent, __ = factory.new_basic_module('parent', 'house')
+        factory.new_basic_module('child', 'house', parent_module=parent)
+        shadow = factory.new_shadow_module('shadow', parent, with_form=False, shadow_module_version=1)
+        self.app = factory.app
+        self.app.save()
+        self.addCleanup(self.app.delete)
+        self.shadow_id = shadow.unique_id
+        self.url = reverse('upgrade_shadow_module', args=[self.domain, self.app.get_id, self.shadow_id])
+        self.client.login(username=self.username, password=self.password)
+
+    def _shadow_module_version(self):
+        app = Application.get(self.app.get_id)
+        return app.get_module_by_unique_id(self.shadow_id).shadow_module_version
+
+    def test_get_is_rejected(self):
+        response = self.client.get(self.url)
+        assert response.status_code == 405
+        assert self._shadow_module_version() == 1
+
+    def test_post_upgrades_module(self):
+        response = self.client.post(self.url)
+        assert response.status_code == 302
+        assert self._shadow_module_version() == 2
+
+    @es_test(requires=[app_adapter])
+    def test_button_on_module_page(self):
+        client = csrf_client(self.username, self.password)
+        page = client.get(reverse('view_module', args=[self.domain, self.app.get_id, self.shadow_id]))
+        assert page.status_code == 200
+
+        response = submit_form(client, page, 'Upgrade to version 2')
+
+        assert response.status_code == 302
+        assert self._shadow_module_version() == 2
+
+
 class TestDownloadCaseSummaryViewByAPIKey(TestCase):
     """Test that the DownloadCaseSummaryView can be accessed with an API key."""
 
@@ -928,9 +1120,9 @@ class TestDownloadCaseSummaryViewByAPIKey(TestCase):
         cls.addClassCleanup(cls.app.delete)
 
         # Set up the cls.web_user: set password and give access to the cls.domain.
-        old_web_user = WebUser.get_by_username("test_user")
-        if old_web_user:
-            old_web_user.delete(cls.domain.name, deleted_by=None)
+        # old_web_user = WebUser.get_by_username("test_user")
+        # if old_web_user:
+        #     old_web_user.delete(cls.domain.name, deleted_by=None)
         cls.web_user = WebUser.create(
             cls.domain.name, "test_user", "my_password", None, None, is_active=True
         )

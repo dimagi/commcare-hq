@@ -110,6 +110,7 @@ from corehq.apps.domain.models import (
     AllowedUCRExpressionSettings,
     AppManagerDomainSettings,
     AppReleaseModeSetting,
+    ChatbotDomainSettings,
     OperatorCallLimitSettings,
     all_restricted_ucr_expressions,
 )
@@ -551,6 +552,14 @@ class DomainGlobalSettingsForm(forms.Form):
         ),
     )
 
+    disable_chatbot = BooleanField(
+        required=False,
+        label=gettext_lazy("Opt out of CommCare Companion"),
+        widget=BootstrapCheckboxInput(
+            inline_label=gettext_lazy("Hide the CommCare Companion chatbot for all users in this project space"),
+        )
+    )
+
     def __init__(self, *args, **kwargs):
         self.project = kwargs.pop('domain', None)
         self.domain = self.project.name
@@ -595,8 +604,11 @@ class DomainGlobalSettingsForm(forms.Form):
         else:
             self._handle_exports_use_elasticsearch_setting_value()
 
+        self._handle_disable_chatbot_setting_value()
+
         checkbox_fields = [
             hqcrispy.CheckboxField('release_mode_visibility'),
+            hqcrispy.CheckboxField('disable_chatbot'),
         ]
         if 'enable_all_add_ons' in self.fields:
             checkbox_fields.append(hqcrispy.CheckboxField('enable_all_add_ons'))
@@ -677,6 +689,11 @@ class DomainGlobalSettingsForm(forms.Form):
 
     def _handle_exports_use_elasticsearch_setting_value(self):
         self.fields['exports_use_elasticsearch'].initial = self.project.exports_use_elasticsearch
+
+    def _handle_disable_chatbot_setting_value(self):
+        self.fields['disable_chatbot'].initial = ChatbotDomainSettings.objects.filter(
+            domain=self.domain, disabled=True,
+        ).exists()
 
     def _handle_opt_out_of_data_sharing_setting_value(self):
         self.fields['opt_out_of_data_sharing'].initial = not self.project.internal.can_use_data
@@ -841,6 +858,11 @@ class DomainGlobalSettingsForm(forms.Form):
     def _save_exports_use_elasticsearch(self, domain):
         domain.exports_use_elasticsearch = self.cleaned_data.get("exports_use_elasticsearch", False)
 
+    def _save_disable_chatbot(self):
+        ChatbotDomainSettings.objects.update_or_create(
+            domain=self.domain, defaults={'disabled': self.cleaned_data['disable_chatbot']},
+        )
+
     def save(self, request, domain):
         domain.hr_name = self.cleaned_data['hr_name']
         domain.project_description = self.cleaned_data['project_description']
@@ -865,6 +887,7 @@ class DomainGlobalSettingsForm(forms.Form):
         self._save_opt_out_of_data_sharing_setting(domain)
         if EXPORTS_APPS_USE_ELASTICSEARCH.enabled(self.domain):
             self._save_exports_use_elasticsearch(domain)
+        self._save_disable_chatbot()
         domain.save()
         return True
 
@@ -1828,7 +1851,7 @@ class EditBillingAccountInfoForm(forms.ModelForm):
                 4,
                 crispy.Div(
                     crispy.Div(
-                        crispy.HTML(', '.join(self.initial.get('email_list'))),
+                        hqcrispy.PlainText(', '.join(self.initial.get('email_list'))),
                         css_class='field-control-offset',
                     ),
                     css_id='emails-text',
@@ -1936,6 +1959,16 @@ class ConfirmNewSubscriptionForm(EditBillingAccountInfoForm):
         if not email_list:
             email_list = [creating_user]
 
+        self.billing_details = {
+            'firstName': self.initial.get('first_name') or '',
+            'lastName': self.initial.get('last_name') or '',
+            'firstLine': self.initial.get('first_line') or '',
+            'city': self.initial.get('city') or '',
+            'postalCode': self.initial.get('postal_code') or '',
+            'country': self.initial.get('country') or '',
+            'emailList': email_list,
+        }
+
         self.fields['plan_edition'].initial = self.plan_version.plan.edition
         self.fields['is_annual_plan'].initial = self.plan_version.plan.is_annual_plan
 
@@ -1952,17 +1985,14 @@ class ConfirmNewSubscriptionForm(EditBillingAccountInfoForm):
                 crispy.Field(
                     'first_name',
                     x_model='firstName',
-                    x_init=f"firstName = '{self.initial.get('first_name') or ''}'",
                 ),
                 crispy.Field(
                     'last_name',
                     x_model='lastName',
-                    x_init=f"lastName = '{self.initial.get('last_name') or ''}'",
                 ),
                 crispy.Field(
                     'email_list',
                     x_model='emailList',
-                    x_init=f"emailList = {json.dumps(email_list)}",
                     css_class='form-control form-control-lg accounting-email-select2',
                     data_initial=json.dumps(email_list),
                     **{
@@ -1976,25 +2006,21 @@ class ConfirmNewSubscriptionForm(EditBillingAccountInfoForm):
                 crispy.Field(
                     'first_line',
                     x_model='firstLine',
-                    x_init=f"firstLine = '{self.initial.get('first_line') or ''}'",
                 ),
                 'second_line',
                 crispy.Field(
                     'city',
                     x_model='city',
-                    x_init=f"city = '{self.initial.get('city') or ''}'",
                 ),
                 'state_province_region',
                 crispy.Field(
                     'postal_code',
                     x_model='postalCode',
-                    x_init=f"postalCode = '{self.initial.get('postal_code') or ''}'",
                 ),
                 crispy.Field(
                     'country',
                     css_class='form-control form-control-lg accounting-country-select2',
                     x_model='country',
-                    x_init=f"country = '{self.initial.get('country') or ''}'",
                     data_country_code=self.current_country or '',
                     data_country_name=COUNTRIES.get(self.current_country, ''),
                     **{
@@ -2013,7 +2039,7 @@ class ConfirmNewSubscriptionForm(EditBillingAccountInfoForm):
                 if not account_save_success:
                     return False
 
-                if self.is_autopay_required() and not self.account.require_auto_pay:
+                if not self.account.require_auto_pay:
                     self.account.require_auto_pay = True
                     self.account.save(update_fields=['require_auto_pay'])
 
@@ -2023,16 +2049,11 @@ class ConfirmNewSubscriptionForm(EditBillingAccountInfoForm):
                     self.is_downgrade_from_paid_plan()
                     and self.current_subscription.is_below_minimum_subscription
                 ):
-                    self.current_subscription.update_subscription(
-                        date_start=self.current_subscription.date_start,
-                        date_end=new_sub_date_start
-                    )
-                    Subscription.new_domain_subscription(
-                        account=self.account,
-                        domain=self.domain,
-                        plan_version=self.plan_version,
-                        date_start=new_sub_date_start,
+                    self.current_subscription.change_plan(
+                        self.plan_version,
+                        effective_date=new_sub_date_start,
                         date_end=new_sub_date_end,
+                        account=self.account,
                         web_user=self.creating_user,
                         adjustment_method=SubscriptionAdjustmentMethod.USER,
                         service_type=SubscriptionType.PRODUCT,
@@ -2113,12 +2134,8 @@ class ConfirmNewSubscriptionForm(EditBillingAccountInfoForm):
                 next_edition=self.plan_version.plan.edition
             )
 
-    def is_autopay_required(self):
-        # always require auto-pay for new monthly subscriptions
-        return self.account.require_auto_pay or not self.is_annual_plan_selected()
-
     def clean(self):
-        if self.is_autopay_required() and not self.account.auto_pay_enabled:
+        if not self.account.auto_pay_enabled:
             raise ValidationError(_("Please provide an autopay card before continuing."))
 
 
@@ -2406,19 +2423,19 @@ class AdvancedExtendedTrialForm(InternalSubscriptionManagementForm):
         self.helper = hqcrispy.HQFormHelper()
         self.helper.layout = crispy.Layout(
             crispy.Field('organization_name'),
-            crispy.Field('emails', css_class='input-xxlarge'),
-            crispy.Field('trial_length', data_bind='value: trialLength'),
+            crispy.Field('emails'),
+            crispy.Field('trial_length', x_model='trialLength'),
             crispy.Div(
                 crispy.Div(
                     crispy.HTML(_(
                         '<p><i class="fa fa-info-circle"></i> The trial will begin as soon '
-                        'as you hit "Update" and end on <span data-bind="text: end_date"></span>.  '
-                        'On <span data-bind="text: end_date"></span> '
+                        'as you hit "Update" and end on <span x-text="endDate"></span>.  '
+                        'On <span x-text="endDate"></span> '
                         'the project space will be automatically paused.</p>'
                     )),
-                    css_class='col-sm-offset-3 col-md-offset-2'
+                    css_class='field-control-offset'
                 ),
-                css_class='form-group'
+                css_class='mb-3'
             ),
             *self.form_actions
         )
@@ -2561,9 +2578,9 @@ class ContractedPartnerForm(InternalSubscriptionManagementForm):
                               'need to set up a non-standard plan, '
                               'please email {}.</p>').format(settings.ACCOUNTS_EMAIL)
                         ),
-                        css_class='col-sm-offset-3 col-md-offset-2'
+                        css_class='field-control-offset'
                     ),
-                    css_class='form-group'
+                    css_class='mb-3'
                 ),
                 *self.form_actions
             )
@@ -2740,7 +2757,7 @@ class SelectSubscriptionTypeForm(forms.Form):
             self.helper.layout = crispy.Layout(
                 crispy.Field(
                     'subscription_type',
-                    data_bind='value: subscriptionType',
+                    x_model='subscriptionType',
                     css_class="disabled"
                 )
             )
@@ -2985,7 +3002,7 @@ class ImportAppForm(forms.Form):
         download_url = self.construct_download_url(source_server, source_domain, app_id)
 
         self.helper.layout = crispy.Layout(
-            crispy.HTML(render_to_string('domain/partials/how_to_download_app_json.html', {
+            hqcrispy.SafeHTML(render_to_string('domain/partials/how_to_download_app_json.html', {
                 'download_url': download_url,
             })),
             crispy.Field('app_name'),

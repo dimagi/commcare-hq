@@ -1,5 +1,6 @@
 import $ from "jquery";
 import ko from "knockout";
+import moment from "moment";
 import _ from "underscore";
 import paymentMethodHandler from "accounting/js/payment_method_handler";
 import "eonasdan-bootstrap-datetimepicker/build/js/bootstrap-datetimepicker.min";
@@ -19,17 +20,15 @@ var creditsManager = function (products, features, paymentHandler, canPurchaseCr
         _.each(features, function (feature) {
             self.features.push(creditItem('feature', feature, paymentHandler, canPurchaseCredits));
         });
-        self.prepayments(prepaymentsModel(self.products, self.features, paymentHandler));
+        self.prepayments(prepaymentsModel(paymentHandler));
     };
 
     return self;
 };
 
-var prepaymentsModel = function (products, features, paymentHandler) {
+var prepaymentsModel = function (paymentHandler) {
     var self = {};
     var prepaymentItems = paymentMethodHandler.prepaymentItems;
-    self.products = products;
-    self.features = features;
     self.paymentHandler = paymentHandler;
     self.cardPaymentCredit = ko.observable(cardPaymentCreditItem(paymentHandler));
     self.prepaymentInvoiceCredit = ko.observable(prepaymentInvoiceCreditItem(paymentHandler));
@@ -38,8 +37,6 @@ var prepaymentsModel = function (products, features, paymentHandler) {
         self.paymentHandler.reset();
         self.paymentHandler.paymentMethod(paymentMethod);
         self.paymentHandler.costItem(prepaymentItems({
-            products: self.products,
-            features: self.features,
             general_credit: self.cardPaymentCredit,
             invoice_credit: self.prepaymentInvoiceCredit,
         }));
@@ -131,6 +128,17 @@ $(function () {
         });
         $("#prepay-date-end").datetimepicker({
             format: "YYYY-MM-DD",
+        });
+        var tomorrow = moment().startOf("day").add(1, "day");
+
+        $("#prepay-send-date").datetimepicker({
+            format: "YYYY-MM-DD",
+            minDate: tomorrow,
+            // without this, setting minDate is effectively a default
+            useCurrent: false,
+        }).on("dp.change", function () {
+            // knockout doesn't observe these changes, so watch manually
+            $(this).trigger("change");
         });
     });
 });

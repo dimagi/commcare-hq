@@ -288,7 +288,11 @@ describe('WebForm', function () {
             // Setup stubs
             $.cookie = sinon.stub();
             sinon.stub(Utils, 'initialRender');
-            this.clock = sinon.useFakeTimers();
+            // Leave requestAnimationFrame real: the test runner polls for results with
+            // it, and never sees them if a fake clock swallows its callback.
+            this.clock = sinon.useFakeTimers({
+                toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+            });
 
             /**
              * Helper function to make requests and mock responses. Also

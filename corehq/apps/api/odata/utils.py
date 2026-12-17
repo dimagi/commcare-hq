@@ -1,4 +1,3 @@
-import json
 from collections import namedtuple
 
 from corehq.apps.export.models import ExportInstance
@@ -56,13 +55,8 @@ def _get_odata_fields_from_columns(export_config, special_types, table_id):
 
 def record_feed_access_in_datadog(request, config_id, duration, response):
     config = ExportInstance.get(config_id)
-    json_response = json.loads(response.content.decode('utf-8'))
-    rows = json_response['value']
-    row_count = len(rows)
-    try:
-        column_count = len(rows[0])
-    except IndexError:
-        column_count = 0
+    row_count = getattr(request, 'odata_row_count', 0)
+    column_count = getattr(request, 'odata_column_count', 0)
     metrics_histogram(
         'commcare.odata_feed.test_v3', duration,
         bucket_tag='duration_bucket', buckets=(1, 5, 20, 60, 120, 300, 600), bucket_unit='s',

@@ -82,8 +82,8 @@ from corehq.apps.linked_domain.util import (
     convert_app_for_remote_linking,
     pull_missing_multimedia_for_app,
     server_to_user_time,
-    user_has_access,
-    user_has_access_in_all_domains,
+    has_linked_domains_permission,
+    has_linked_domains_permission_in_all_domains,
 )
 from corehq.apps.linked_domain.view_helpers import (
     build_domain_link_view_model,
@@ -93,6 +93,8 @@ from corehq.apps.linked_domain.view_helpers import (
     get_upstream_and_downstream_fixtures,
     get_upstream_and_downstream_keywords,
     get_upstream_and_downstream_reports,
+    get_upstream_and_downstream_case_search_endpoints,
+    get_upstream_and_downstream_document_templates,
     get_upstream_and_downstream_ucr_expressions,
     get_upstream_and_downstream_update_rules
 )
@@ -265,6 +267,8 @@ class DomainLinkView(BaseProjectSettingsView):
             self.domain
         )
 
+        upstream_endpoints, downstream_endpoints = get_upstream_and_downstream_case_search_endpoints(self.domain)
+        upstream_templates, downstream_templates = get_upstream_and_downstream_document_templates(self.domain)
         upstream_rules, downstream_rules = get_upstream_and_downstream_update_rules(self.domain, upstream_link)
 
         is_superuser = self.request.couch_user.is_superuser
@@ -278,6 +282,8 @@ class DomainLinkView(BaseProjectSettingsView):
             downstream_keywords,
             downstream_ucr_expressions,
             downstream_rules,
+            downstream_endpoints,
+            downstream_templates,
             timezone,
             is_superuser=is_superuser
         )
@@ -290,6 +296,8 @@ class DomainLinkView(BaseProjectSettingsView):
             upstream_keywords,
             upstream_ucr_expressions,
             upstream_rules,
+            upstream_endpoints,
+            upstream_templates,
             is_superuser=is_superuser
         )
 
@@ -480,7 +488,7 @@ def link_domains(couch_user, upstream_domain, downstream_domain):
         ).format(downstream_domain, upstream_domain)
         raise DomainLinkAlreadyExists(error)
 
-    if not user_has_access_in_all_domains(couch_user, [upstream_domain, downstream_domain]):
+    if not has_linked_domains_permission_in_all_domains(couch_user, [upstream_domain, downstream_domain]):
         error = gettext("You do not have adequate permissions in both project spaces to create a link.")
         raise DomainLinkNotAllowed(error)
 
@@ -504,7 +512,7 @@ def validate_push(user, domain, downstream_domains):
                     "deleted.").format(domain, dd)
             )
 
-    if not user_has_access_in_all_domains(user, downstream_domains):
+    if not has_linked_domains_permission_in_all_domains(user, downstream_domains):
         raise InvalidPushException(
             message=gettext("You do not have permission to push to all specified downstream project spaces.")
         )
@@ -538,7 +546,7 @@ def check_if_push_violates_constraints(user, domain_links):
 
 def validate_pull(user, domain_link):
     # ensure user has access in the downstream domain
-    if not user_has_access(user, domain_link.linked_domain):
+    if not has_linked_domains_permission(user, domain_link.linked_domain):
         raise UserDoesNotHavePermission
 
 

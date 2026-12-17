@@ -4,6 +4,9 @@ from django.http import HttpRequest, QueryDict
 from django.test import SimpleTestCase, TestCase
 from django.utils.http import urlencode
 
+import pytest
+from sqlalchemy.dialects import postgresql
+
 from dimagi.utils.dates import DateSpan
 
 from corehq.apps.locations.tests.util import LocationHierarchyTestCase
@@ -39,6 +42,7 @@ from corehq.apps.userreports.reports.filters.values import (
     LocationDrilldownFilterValue,
     NumericFilterValue,
     PreFilterValue,
+    check_sql_param_names,
 )
 from corehq.apps.userreports.reports.view import (
     ConfigurableReportView,
@@ -948,3 +952,114 @@ class QueryDictUtilTest(SimpleTestCase):
                 'non_string_int': 2,
             }
         )
+
+
+INVALID_SQL_PARAM_NAMES = [
+    '',
+    "x)s OR (select count(*) from pg_database) > 0 OR 'a'=%(x",
+    'x)s',
+    'a%b',
+    'a b',
+    'slug\n',
+    'a;b',
+    "a'b",
+]
+
+VALID_SQL_PARAM_NAMES = [
+    'at_risk_slug',
+    'owner_id_0',
+    'count-of-visits',
+    'q.1_abc12345_0',
+    'número',
+    '@case_id',          # metadata columns legitimately contain '@'
+]
+
+
+def _pre_filter_spec(slug):
+    return {
+        'type': 'pre',
+        'field': 'owner_id',
+        'slug': slug,
+        'datatype': 'string',
+        'pre_value': 'abc',
+    }
+
+
+def _location_drilldown_spec(ancestor_field):
+    return {
+        'type': 'location_drilldown',
+        'field': 'block_id',
+        'slug': 'block_id_drill',
+        'ancestor_expression': {'field': ancestor_field, 'location_type': 'state'},
+    }
+
+
+@pytest.mark.parametrize('slug', VALID_SQL_PARAM_NAMES)
+def test_filter_slug_accepted(slug):
+    filter_ = ReportFilterFactory.from_spec(_pre_filter_spec(slug))
+    assert filter_.name == slug
+
+
+@pytest.mark.parametrize('slug', INVALID_SQL_PARAM_NAMES)
+def test_filter_from_spec_does_not_reject_slug(slug):
+    # Building the UI filter must not raise, so existing non-conforming reports
+    # stay loadable and fixable in the editor.
+    assert ReportFilterFactory.from_spec(_pre_filter_spec(slug)).name == slug
+
+
+@pytest.mark.parametrize('slug', INVALID_SQL_PARAM_NAMES)
+def test_check_sql_param_names_rejects_slug(slug):
+    # Save-time validation (called from ReportConfiguration.validate_db_safe())
+    with pytest.raises(BadSpecError):
+        check_sql_param_names(_pre_filter_spec(slug))
+
+
+@pytest.mark.parametrize('slug', INVALID_SQL_PARAM_NAMES)
+def test_filter_value_rejects_slug(slug):
+    # Query-build-time backstop: filter values are built from raw filter specs
+    with pytest.raises(BadSpecError):
+        PreFilterValue(_pre_filter_spec(slug), {'operator': '=', 'operand': 'abc'})
+
+
+@pytest.mark.parametrize('field', INVALID_SQL_PARAM_NAMES)
+def test_check_sql_param_names_rejects_ancestor_expression_field(field):
+    # Save-time validation covers the ancestor_expression field too
+    with pytest.raises(BadSpecError):
+        check_sql_param_names(_location_drilldown_spec(field))
+
+
+@pytest.mark.parametrize('field', INVALID_SQL_PARAM_NAMES)
+def test_location_filter_value_rejects_ancestor_expression_field(field):
+    with pytest.raises(BadSpecError):
+        LocationDrilldownFilterValue(_location_drilldown_spec(field), ['location-id'])
+
+
+def test_filter_slug_is_sql_param_name():
+    filter_value = PreFilterValue(_pre_filter_spec('owner_id_0'), {'operator': '=', 'operand': 'abc'})
+    sql = str(filter_value.to_sql_filter().build_expression().compile(
+        dialect=postgresql.psycopg2.dialect()
+    ))
+    assert sql == 'owner_id = %(owner_id_0)s'
+    assert filter_value.to_sql_values() == {'owner_id_0': 'abc'}
+
+
+def test_report_with_unsafe_slug_and_field_still_loads():
+    # Regression: existing reports that violate the SQL-safety rules must remain
+    # loadable (wrap + build columns/filters) so they can be opened and fixed in
+    # the editor. Enforcement happens at save time and query-build time instead.
+    report = ReportConfiguration.wrap({
+        'domain': 'test-domain',
+        'config_id': 'abc123',
+        'title': 'bad report',
+        'aggregation_columns': ['doc_id'],
+        'filters': [{
+            'type': 'pre', 'slug': 'x)s; drop', 'field': 'f',
+            'datatype': 'string', 'pre_value': 'v',
+        }],
+        'columns': [{
+            'type': 'integer_buckets', 'column_id': 'c',
+            'field': 'x)s; drop', 'ranges': {'a': [0, 6]},
+        }],
+    })
+    assert len(report.report_columns) == 1
+    assert len(report.ui_filters) == 1

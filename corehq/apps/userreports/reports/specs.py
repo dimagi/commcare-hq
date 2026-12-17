@@ -1,4 +1,5 @@
 import json
+import re
 from collections import namedtuple
 from datetime import date
 
@@ -25,6 +26,7 @@ from sqlagg.columns import (
     YearColumn,
 )
 from sqlalchemy import bindparam
+from sqlalchemy.dialects import postgresql
 
 from couchforms.geopoint import GeoPoint
 from dimagi.ext.jsonobject import (
@@ -65,6 +67,17 @@ SQLAGG_COLUMN_MAP = {
     const.AGGGREGATION_TYPE_NONZERO_SUM: NonzeroSumColumn,
 }
 
+# Column names may contain word characters, hyphens and ``@`` (used by
+# metadata fields such as ``@case_id``). Enforced at save time (see
+# ``validate_column_name``) and quoted as an identifier at query time, but not
+# at wrap time, so existing reports that violate it remain loadable and fixable.
+COLUMN_NAME_REGEX = re.compile(r'[\w\-@]+')
+
+
+def validate_column_name(value):
+    if not COLUMN_NAME_REGEX.fullmatch(value or ''):
+        raise BadSpecError("Invalid column name: '{}'".format(value))
+
 
 class BaseReportColumn(JsonObject):
     type = StringProperty(required=True)
@@ -76,6 +89,14 @@ class BaseReportColumn(JsonObject):
     @classmethod
     def restricted_to_static(cls, domain):
         return False
+
+    def validate_db_safe(self):
+        """Raise ``BadSpecError`` if the column would build unsafe SQL.
+
+        Called from ``ReportConfiguration.validate_db_safe()`` on save, not at
+        wrap time or from ``validate()``, so existing non-conforming reports can
+        still be loaded, fixed and deleted.
+        """
 
     @classmethod
     def wrap(cls, obj):
@@ -239,6 +260,9 @@ class ExpandedColumn(ReportColumn):
     field = StringProperty(required=True)
     max_expansion = IntegerProperty(default=DEFAULT_MAXIMUM_EXPANSION)
 
+    def validate_db_safe(self):
+        validate_column_name(self.field)
+
     @classmethod
     def wrap(cls, obj):
         # lazy migrations for legacy data.
@@ -341,6 +365,9 @@ class IntegerBucketsColumn(_CaseExpressionColumn):
     field = StringProperty(required=True)
     ranges = DictProperty()
 
+    def validate_db_safe(self):
+        validate_column_name(self.field)
+
     def get_whens(self):
         whens = []
         for value, bounds in self.ranges.items():
@@ -354,7 +381,8 @@ class IntegerBucketsColumn(_CaseExpressionColumn):
         return whens
 
     def _base_expression(self, bounds):
-        return "{} between {} and {}".format(self.field, bounds[0], bounds[1])
+        field = postgresql.dialect().identifier_preparer.quote_identifier(self.field)
+        return '{} between {} and {}'.format(field, bounds[0], bounds[1])
 
 
 class SumWhenColumn(_CaseExpressionColumn):

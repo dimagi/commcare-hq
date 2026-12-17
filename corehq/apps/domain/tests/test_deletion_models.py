@@ -45,9 +45,10 @@ IGNORE_APPS = {
 IGNORE_MODELS = {
     'api.ApiUser',
     'app_manager.ExchangeApplication',
-    'app_manager.PublicFormSession',  # handled by cascading delete of PublicWebform
+    'app_manager.TemplateAppSector',
     'auth.Group',
     'auth.Permission',
+    'builds.CommCareMobileBuild',
     'blobs.BlobMeta',
     'blobs.BlobMigrationState',
     'blobs.DeletedBlobMeta',

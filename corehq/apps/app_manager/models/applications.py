@@ -10,10 +10,9 @@ from functools import wraps
 from itertools import chain
 from mimetypes import guess_type
 from urllib.parse import urljoin
-from urllib.request import urlopen
 
 from django.conf import settings
-from django.contrib import admin, messages
+from django.contrib import messages
 from django.contrib.auth.hashers import make_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -27,7 +26,6 @@ from couchdbkit import ResourceNotFound
 from looseversion import LooseVersion
 from memoized import memoized
 
-from corehq.apps.users.models import ActivityLevel
 from dimagi.ext.couchdbkit import (
     BooleanProperty,
     DateTimeProperty,
@@ -61,10 +59,12 @@ from corehq.apps.app_manager.const import (
     ANDROID_LOGO_PROPERTY_MAPPING,
     LATEST_APK_VALUE,
     LATEST_APP_VALUE,
+    NON_BUILD_APP_KEYS,
 )
 from corehq.apps.app_manager.dbaccessors import (
     domain_has_apps,
     get_app,
+    get_app_doc,
     get_app_languages,
     get_apps_in_domain,
     get_build_ids,
@@ -79,6 +79,7 @@ from corehq.apps.app_manager.exceptions import (
     ModuleIdMissingException,
     ModuleNotFoundException,
     RearrangeError,
+    RemoteAppsUnsupported,
     VersioningError,
     XFormException,
 )
@@ -87,22 +88,24 @@ from corehq.apps.app_manager.helpers.validators import (
     ApplicationBaseValidator,
     ApplicationValidator,
 )
+from corehq.apps.app_manager.lookup_table_import import (
+    copy_lookup_tables,
+    delete_copied_lookup_tables,
+    rewrite_lookup_table_references,
+)
 from corehq.apps.app_manager.suite_xml.generator import (
     MediaSuiteGenerator,
     SuiteGenerator,
 )
-
 from corehq.apps.app_manager.tasks import prune_auto_generated_builds
-from corehq.apps.app_manager.templatetags.xforms_extras import (
-    trans,
-)
+from corehq.apps.app_manager.templatetags.xforms_extras import trans
 from corehq.apps.app_manager.util import (
+    domain_has_usercase_access,
     expire_get_latest_app_release_by_location_cache,
     get_and_assert_practice_user_in_domain,
     get_correct_app_class,
     get_latest_app_release_by_location,
     is_remote_app,
-    domain_has_usercase_access,
     save_xform,
     update_form_unique_ids,
     update_report_module_ids,
@@ -126,9 +129,11 @@ from corehq.apps.linked_domain.applications import (
 )
 from corehq.apps.linked_domain.exceptions import ActionNotPermitted
 from corehq.apps.locations.models import SQLLocation
+from corehq.apps.public_webforms.app_builds import canonical_app_id
 from corehq.apps.userreports.exceptions import ReportConfigurationNotFoundError
 from corehq.apps.userreports.util import get_static_report_mapping
 from corehq.apps.users.dbaccessors import get_display_name_for_user_id
+from corehq.apps.users.models import ActivityLevel
 from corehq.apps.users.util import cc_user_domain
 from corehq.blobs.mixin import CODES, BlobMixin
 from corehq.const import USER_DATE_FORMAT, USER_TIME_FORMAT
@@ -137,23 +142,10 @@ from corehq.util.quickcache import quickcache
 from corehq.util.timer import TimingContext, time_method
 from corehq.util.timezones.conversions import ServerTime
 
-from .base import (
-    CustomAssertion,
-    IndexedSchema,
-    rename_key,
-)
-from .form_actions import (
-    FormActionCondition,
-    UpdateCaseAction,
-)
-from .forms import (
-    AdvancedForm,
-    FormBase,
-    ShadowForm,
-)
-from .mixins import (
-    CommentMixin,
-)
+from .base import CustomAssertion, IndexedSchema, rename_key
+from .form_actions import FormActionCondition, UpdateCaseAction
+from .forms import AdvancedForm, FormBase, ShadowForm
+from .mixins import CommentMixin
 
 ATTACHMENT_REGEX = r'[^/]*\.xml'
 
@@ -347,6 +339,12 @@ class ApplicationBase(LazyBlobDoc, SnapshotMixin,
     short_odk_media_url = StringProperty()
     _meta_fields = ['_id', '_rev', 'domain', 'copy_of', 'version',
                     'short_odk_url', 'short_odk_media_url']
+    _update_excluded_fields = _meta_fields + [
+        'date_created', 'name', 'comment', 'doc_type',
+        'multimedia_map', 'family_id', 'copy_history',
+        'build_profiles', 'custom_base_url', 'practice_mobile_worker_id',
+        '_LAZY_ATTACHMENTS', 'copy_of'
+    ]
 
     # this is the supported way of specifying which commcare build to use
     build_spec = SchemaProperty(BuildSpec)
@@ -450,7 +448,7 @@ class ApplicationBase(LazyBlobDoc, SnapshotMixin,
     @property
     def origin_id(self):
         # For app builds this is the ID of the app they were built from. Otherwise, it's just the app's ID.
-        return self.copy_of or self._id
+        return canonical_app_id(self.copy_of) if self.copy_of else self._id
 
     def is_deleted(self):
         return self.doc_type.endswith(DELETED_SUFFIX)
@@ -545,7 +543,9 @@ class ApplicationBase(LazyBlobDoc, SnapshotMixin,
     @property
     def url_base(self):
         custom_base_url = getattr(self, 'custom_base_url', None)
-        return custom_base_url or get_url_base()
+        if custom_base_url and toggles.CUSTOM_APP_BASE_URL.enabled(self.domain):
+            return custom_base_url
+        return get_url_base()
 
     @absolute_url_property
     def post_url(self):
@@ -688,12 +688,9 @@ class ApplicationBase(LazyBlobDoc, SnapshotMixin,
             copy = copies[0]
         else:
             copy = deepcopy(self.to_json())
-            bad_keys = ('_id', '_rev', '_attachments', 'external_blobs',
-                        'short_odk_url', 'short_odk_media_url', 'recipients')
-
-            for bad_key in bad_keys:
-                if bad_key in copy:
-                    del copy[bad_key]
+            for key in NON_BUILD_APP_KEYS:
+                if key in copy:
+                    del copy[key]
 
             copy = cls.wrap(copy)
             copy.convert_app_to_build(self._id, user_id, comment)
@@ -958,10 +955,12 @@ class Application(ApplicationBase, ApplicationMediaMixin, ApplicationIntegration
         super(Application, self).save(*args, **kwargs)
         # Import loop if this is imported at the top
         # TODO: revamp so signal_connections <- models <- signals
-        from corehq.apps.app_manager import signals
         from couchforms.analytics import get_form_analytics_metadata
+
+        from corehq.apps.app_manager import signals
         from corehq.apps.reports.analytics.esaccessors import (
-            guess_form_name_from_submissions_using_xmlns)
+            guess_form_name_from_submissions_using_xmlns,
+        )
         for xmlns in self.get_xmlns_map():
             get_form_analytics_metadata.clear(self.domain, self._id, xmlns)
             guess_form_name_from_submissions_using_xmlns.clear(self.domain, xmlns)
@@ -1696,7 +1695,9 @@ class Application(ApplicationBase, ApplicationMediaMixin, ApplicationIntegration
 
     @quickcache(['self._id', 'self.version'])
     def get_case_metadata(self):
-        from corehq.apps.app_manager.app_schemas.app_case_metadata import AppCaseMetadataBuilder
+        from corehq.apps.app_manager.app_schemas.app_case_metadata import (
+            AppCaseMetadataBuilder,
+        )
         return AppCaseMetadataBuilder(self.domain, self).case_metadata()
 
     def get_subcase_types(self, case_type):
@@ -1722,6 +1723,10 @@ class RemoteApp(ApplicationBase):
     write all the files for an app by hand, and then give the url to app_manager
     and let it package everything together for you.
 
+    Deprecated: RemoteApps can no longer be created, built or installed, and
+    their files are never fetched. No RemoteApp has been built since 2016.
+    The class remains so that stored RemoteApp records still load; remove it
+    along with those records when app documents move from Couch to SQL.
     """
     profile_url = StringProperty(default="http://")
     name = StringProperty()
@@ -1737,23 +1742,11 @@ class RemoteApp(ApplicationBase):
         app = cls(domain=domain, name=name, langs=[lang])
         return app
 
-    def create_profile(self, is_odk=False, langs=None):
-        # we don't do odk for now anyway
-        return remote_app.make_remote_profile(self, langs)
+    def create_profile(self, *args, **kwargs):
+        raise RemoteAppsUnsupported()
 
     def strip_location(self, location):
         return remote_app.strip_location(self.profile_url, location)
-
-    def fetch_file(self, location):
-        location = self.strip_location(location)
-        url = urljoin(self.profile_url, location)
-
-        try:
-            content = urlopen(url).read()
-        except Exception:
-            raise AppEditingError('Unable to access resource url: "%s"' % url)
-
-        return location, content
 
     def get_build_langs(self):
         if self.build_profiles:
@@ -1779,55 +1772,7 @@ class RemoteApp(ApplicationBase):
         return 'suite/resource/location[@authority="local"]'
 
     def create_all_files(self, build_profile_id=None):
-        langs_for_build = self.get_build_langs()
-        files = {
-            'profile.xml': self.create_profile(langs=langs_for_build),
-        }
-        tree = _parse_xml(files['profile.xml'])
-
-        def add_file_from_path(path, strict=False, transform=None):
-            added_files = []
-            # must find at least one
-            try:
-                tree.find(path).text
-            except (TypeError, AttributeError):
-                if strict:
-                    raise AppEditingError("problem with file path reference!")
-                else:
-                    return
-            for loc_node in tree.findall(path):
-                loc, file = self.fetch_file(loc_node.text)
-                if transform:
-                    file = transform(file)
-                files[loc] = file
-                added_files.append(file)
-            return added_files
-
-        add_file_from_path('features/users/logo')
-        try:
-            suites = add_file_from_path(
-                self.SUITE_XPATH,
-                strict=True,
-                transform=(lambda suite:
-                           remote_app.make_remote_suite(self, suite))
-            )
-        except AppEditingError:
-            raise AppEditingError(_('Problem loading suite file from profile file. Is your profile file correct?'))
-
-        for suite in suites:
-            suite_xml = _parse_xml(suite)
-
-            for tag, location in self.get_locations(suite_xml):
-                location, data = self.fetch_file(location)
-                if tag == 'xform' and langs_for_build:
-                    try:
-                        xform = XForm(data, domain=self.domain)
-                    except XFormException as e:
-                        raise XFormException('In file %s: %s' % (location, e))
-                    xform.exclude_languages(whitelist=langs_for_build)
-                    data = xform.render()
-                files.update({location: data})
-        return files
+        raise RemoteAppsUnsupported()
 
     def make_questions_map(self):
         langs_for_build = self.get_build_langs()
@@ -1882,7 +1827,9 @@ class LinkedApplication(Application):
     @property
     @memoized
     def domain_link(self):
-        from corehq.apps.linked_domain.dbaccessors import get_upstream_domain_link
+        from corehq.apps.linked_domain.dbaccessors import (
+            get_upstream_domain_link,
+        )
         return get_upstream_domain_link(self.domain)
 
     @memoized
@@ -1946,9 +1893,50 @@ class LinkedApplication(Application):
             self.create_mapping(mm, ref['path'], save=False)
 
 
-def import_app(app_id_or_doc, domain, extra_properties=None, request=None):
-    source_app = _get_source_app(app_id_or_doc)
+def import_app_from_id(app_id, domain, extra_properties=None, request=None):
+    source_app = get_app(None, app_id)
     source_doc = source_app.export_json(dump_json=False)
+
+    lookup_table_result = copy_lookup_tables(source_doc, source_app.domain, domain)
+    rewrite_lookup_table_references(source_doc, lookup_table_result.tag_mapping)
+    try:
+        app = _import_app(source_app, domain, extra_properties, request, source_doc=source_doc)
+    except Exception:
+        delete_copied_lookup_tables(domain, lookup_table_result.created_table_ids)
+        raise
+    _notify_lookup_table_import(request, lookup_table_result)
+    return app
+
+
+def _notify_lookup_table_import(request, result):
+    if not request:
+        return
+    if result.tag_mapping:
+        messages.success(request, _(
+            "Application successfully copied. The following lookup tables were also copied: {}."
+        ).format(
+            ", ".join(sorted(result.tag_mapping.values()))
+        ))
+    else:
+        messages.success(request, _("Application successfully copied."))
+    if result.missing_tags:
+        messages.warning(request, _(
+            "Could not copy lookup tables missing from the source project: {}."
+        ).format(", ".join(result.missing_tags)))
+    if result.failed_tags:
+        messages.warning(request, _(
+            "An error occurred while copying the following lookup tables: {}."
+        ).format(", ".join(result.failed_tags)))
+
+
+def import_app_from_doc(source_doc, domain, extra_properties=None, request=None):
+    source_app = wrap_app(source_doc)
+    return _import_app(source_app, domain, extra_properties, request)
+
+
+def _import_app(source_app, domain, extra_properties=None, request=None, source_doc=None):
+    if source_doc is None:
+        source_doc = source_app.export_json(dump_json=False)
 
     attachments = _get_attachments(source_doc)
     source_doc['_attachments'] = {}
@@ -1983,14 +1971,6 @@ def import_app(app_id_or_doc, domain, extra_properties=None, request=None):
     return app
 
 
-def _get_source_app(app_id_or_doc):
-    if isinstance(app_id_or_doc, str):
-        source_app = get_app(None, app_id_or_doc)
-    else:
-        source_app = wrap_app(app_id_or_doc)
-    return source_app
-
-
 def _get_attachments(doc):
     try:
         attachments = doc['_attachments']
@@ -2002,6 +1982,8 @@ def _get_attachments(doc):
 
 def _create_app_from_doc(domain, doc):
     app_class = get_correct_app_class(doc)
+    if app_class is RemoteApp:
+        raise RemoteAppsUnsupported()
     app = app_class.from_source(doc, domain)
     app.convert_build_to_app()
     app.date_created = datetime.datetime.utcnow()
@@ -2031,26 +2013,67 @@ def _update_valid_domains_for_media(app, domain_to_add):
                 media.save()
 
 
+def _merge_source_into_app(existing_app_json, source, extra_properties=None):
+    """Return a new app JSON built from ``existing_app_json`` with content
+    fields replaced from ``source``.
 
-class ExchangeApplication(models.Model):
-    domain = models.CharField(max_length=255, null=False)
-    app_id = models.CharField(max_length=255, null=False)
-    help_link = models.CharField(max_length=255, null=True)
-    changelog_link = models.CharField(max_length=255, null=True)
-    required_privileges = models.TextField(null=True, blank=True, help_text=_("Space-separated list of privilege"
-                                                                 " strings from corehq.privileges"))
+    This overlays ``source`` onto a copy of the existing app rather than
+    performing a strict replace: a non-excluded content field present on the
+    existing app but absent from ``source`` is retained, not cleared.
+    """
+    excluded_fields = set(Application._update_excluded_fields + ['build_spec', '_attachments'])
+    source_doc_type = source.get('doc_type')
+    if source_doc_type and source_doc_type != existing_app_json.get('doc_type'):
+        raise AppEditingError(
+            "Uploaded app type '{}' does not match existing app type '{}'".format(
+                source_doc_type, existing_app_json.get('doc_type')
+            )
+        )
+    merged = dict(existing_app_json)
+    for key, value in source.items():
+        if key not in excluded_fields:
+            merged[key] = value
+    if extra_properties:
+        merged.update(extra_properties)
+    return merged
 
-    class Meta(object):
-        unique_together = ('domain', 'app_id')
 
+def overwrite_app_from_source(domain, app_id, source, extra_properties=None, request=None):
+    """Update the app ``app_id`` in ``domain`` in place from an uploaded JSON
+    ``source``, preserving the app's identity, name, and multimedia.
 
-class ExchangeApplicationAdmin(admin.ModelAdmin):
-    model = ExchangeApplication
-    list_display = ['domain', 'app_id', 'help_link', 'changelog_link']
-    list_filter = ['domain', 'app_id']
+    The create-time counterpart is :func:`import_app_from_doc`. Raises
+    ``ResourceNotFound`` if the app does not exist in ``domain`` and
+    ``AppEditingError`` if the source's app type is incompatible.
+    """
+    app = get_app_doc(domain, app_id)
 
+    attachments = _get_attachments(source)
+    source['_attachments'] = {}
 
-admin.site.register(ExchangeApplication, ExchangeApplicationAdmin)
+    merged = _merge_source_into_app(app, source, extra_properties)
+    app = wrap_app(merged)
+
+    report_map = get_static_report_mapping(source.get('domain'), domain)
+    _update_report_config_ids(app, report_map, source.get('domain'))
+
+    # save_attachments persists the doc and bumps the version (non-copy app);
+    # do not call app.save() again or the version would bump twice.
+    app.save_attachments(attachments)
+
+    try:
+        _update_valid_domains_for_media(app, domain)
+    except ReportConfigurationNotFoundError:
+        if request:
+            messages.warning(request, _("Updating the application succeeded, but the application will have "
+                                        "errors because it contains a Mobile Report Module that references a "
+                                        "custom report (UCR) that isn't available in this project space. "
+                                        "Multimedia may be absent."))
+    except ResourceNotFound:
+        messages.warning(request, _("Updating the application succeeded, but the application is missing "
+                                    "multimedia file(s)."))
+
+    return app
 
 
 class GlobalAppConfig(models.Model):

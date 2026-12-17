@@ -3,6 +3,7 @@ from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
 
 from memoized import memoized
 
@@ -41,7 +42,7 @@ def select(request, do_not_redirect=False, next_view=None):
     domain_links += get_enterprise_links_for_dropdown(request.couch_user, view_name=next_view)
     domain_links = sorted(domain_links, key=lambda link: link['display_name'].lower())
 
-    email = request.couch_user.get_email()
+    email = request.couch_user.username
     open_invitations = [e for e in Invitation.by_email(email) if not e.is_expired]
 
     additional_context = {
@@ -82,6 +83,7 @@ def select(request, do_not_redirect=False, next_view=None):
 
 
 @login_required
+@require_POST
 def accept_all_invitations(request):
     user = request.couch_user
     invites = Invitation.by_email(user.username)
