@@ -174,6 +174,10 @@ def _save_user_role(request, domain, role_id=None):
             "message": str(e)
         }, status=400)
 
+    if role_id is None:
+        # Shown on the roles list, which the page redirects to after creating
+        messages.success(request, _('Role "{name}" created.').format(name=role.name))
+
     response_data = role.to_json()
     if role.is_commcare_user_default:
         response_data["preventRoleDelete"] = True

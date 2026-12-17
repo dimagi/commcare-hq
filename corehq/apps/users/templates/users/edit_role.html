@@ -5,7 +5,7 @@
 {% block page_content %}
   {% registerurl "create_user_role" domain %}
   {% registerurl "update_user_role" domain '---' %}
-  {% registerurl "edit_role" domain '---' %}
+  {% registerurl "roles_and_permissions" domain %}
   {% initial_page_data "non_admin_roles" non_admin_roles %}
   {% initial_page_data "can_edit_roles" can_edit_roles %}
   {% initial_page_data "tableau_list" tableau_list %}
@@ -1028,21 +1028,37 @@
         </div>
       </fieldset>
 
-      <div class="row mb-4 mt-2" x-show="isEditable">
-        <div class="col-sm-2">
-          <button
-            type="submit"
-            class="btn btn-primary"
-            :disabled="isSaving || !isDirty"
-          >
-            <span x-show="!isSaving && isDirty">{% trans "Save" %}</span>
-            <span x-show="!isSaving && !isDirty">{% trans "Saved" %}</span>
-            <span x-show="isSaving">{% trans "Saving ..." %}</span>
-          </button>
-        </div>
-        <div class="col-sm-10">
-          <span class="form-text text-danger" x-text="roleError"></span>
-        </div>
+      <div
+        class="d-flex flex-wrap align-items-center gap-2 mb-4 mt-2"
+        x-show="isEditable"
+      >
+        <button
+          type="submit"
+          class="btn btn-primary"
+          :disabled="!canSave"
+        >
+          <span x-show="isNewRole && !isSaving">{% trans "Create Role" %}</span>
+          <span x-show="isNewRole && isSaving">{% trans "Creating ..." %}</span>
+          <span x-show="!isNewRole && !isSaving && isDirty">{% trans "Save Changes" %}</span>
+          <span x-show="!isNewRole && !isSaving && !isDirty">{% trans "Saved" %}</span>
+          <span x-show="!isNewRole && isSaving">{% trans "Saving ..." %}</span>
+        </button>
+        <a
+          class="btn btn-link"
+          href="{% url 'roles_and_permissions' domain %}"
+        >
+          <span x-show="isNewRole">{% trans "Cancel" %}</span>
+          <span x-show="!isNewRole">{% trans "Back to Roles" %}</span>
+        </a>
+        <span
+          class="form-text text-success"
+          role="status"
+          x-show="savedMessage && !isDirty"
+        >
+          <i class="fa-solid fa-check" aria-hidden="true"></i>
+          <span x-text="savedMessage"></span>
+        </span>
+        <span class="form-text text-danger" x-text="roleError"></span>
       </div>
     </form>
   </div>
