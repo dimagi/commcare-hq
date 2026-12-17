@@ -36,7 +36,6 @@ from soil.util import expose_cached_download, get_download_context
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_POST
-from django_digest.decorators import httpdigest
 from django_prbac.utils import has_privilege
 from memoized import memoized
 
@@ -1473,12 +1472,6 @@ def change_password(request, domain, login_id):
         form = SetUserPasswordForm(request.project, login_id, user=django_user)
     json_dump['formHTML'] = render_crispy_form(form)
     return JsonResponse(json_dump)
-
-
-@httpdigest
-@login_and_domain_required
-def test_httpdigest(request, domain):
-    return HttpResponse("ok")
 
 
 @always_allow_project_access

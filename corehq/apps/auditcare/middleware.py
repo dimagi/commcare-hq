@@ -72,8 +72,7 @@ class AuditMiddleware:
         For auditing views, we need to verify on the response whether or not the
         permission was granted, we infer this from the status code. We also need
         to add the user field when it was not initially inferred from the
-        sessionid, such as when using Api Key, Basic Auth, Digest Auth, or HMAC
-        auth.
+        sessionid, such as when using Api Key, Basic Auth, or HMAC auth.
         """
         audit_doc = getattr(request, 'audit_doc', None)
         if audit_doc:

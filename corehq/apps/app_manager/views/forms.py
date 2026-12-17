@@ -122,7 +122,7 @@ from corehq.apps.data_dictionary.util import (
 from corehq.apps.domain.decorators import (
     LoginAndDomainMixin,
     api_domain_view,
-    login_or_digest,
+    login_or_401,
     track_domain_request,
 )
 from corehq.apps.hqwebapp.decorators import waf_allow
@@ -385,7 +385,7 @@ def edit_form_attr_api(request, domain, app_id, form_unique_id, attr):
 
 
 @waf_allow('XSS_BODY')
-@login_or_digest
+@login_or_401
 def edit_form_attr(request, domain, app_id, form_unique_id, attr):
     return _edit_form_attr(request, domain, app_id, form_unique_id, attr)
 
@@ -675,7 +675,7 @@ def new_form(request, domain, app_id, module_unique_id):
 
 @waf_allow('XSS_BODY')
 @no_conflict_require_POST
-@login_or_digest
+@login_or_401
 @require_permission(HqPermissions.edit_apps, login_decorator=None)
 @track_domain_request(calculated_prop='cp_n_saved_app_changes')
 def patch_xform(request, domain, app_id, form_unique_id):
