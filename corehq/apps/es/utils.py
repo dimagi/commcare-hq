@@ -147,11 +147,34 @@ def check_task_progress(task_id, just_once=False):
                   f"(average since start = {_format_timedelta(remaining_time_absolute)}) "
                   f"(recent average = {_format_timedelta(remaining_time_relative)})  "
                   f"Task ID: {task_id}")
+        if task_details.get("error"):
+            raise CommandError(f"Task {task_id} failed: {task_details['error']}")
         if just_once:
             return
         if task_details.get("completed"):
+            _print_task_response(task_details)
             return  # task completed ES 5
         time.sleep(TASK_POLL_DELAY)
+
+
+def _print_task_response(task_details):
+    """Print the final result of a completed reindex task.
+
+    ES9 keeps the result of a finished task (``tasks.get`` returns its
+    ``response``), so failures can be checked without grepping node logs.
+    """
+    response = task_details.get("response")
+    if not response:
+        return
+    failures = response.get("failures") or []
+    if failures:
+        print("WARNING: the task reported failures; documents are missing from the destination")
+    print(f"Task finished: created={response.get('created')} updated={response.get('updated')} "
+          f"version_conflicts={response.get('version_conflicts')} failures={len(failures)}")
+    for failure in failures[:20]:
+        print(f"  FAILURE: {failure}")
+    if len(failures) > 20:
+        print(f"  ... and {len(failures) - 20} more failures")
 
 
 def _format_timedelta(td):
