@@ -432,7 +432,7 @@ class ElasticManageAdapter(BaseAdapter):
     def reindex(
             self, source, dest, wait_for_completion=False,
             refresh=False, batch_size=1000, requests_per_second=None,
-            copy_doc_ids=True, query=None, purge_ids=False
+            copy_doc_ids=True, query=None, purge_ids=False, remote=None
     ):
         """
         Starts the reindex process in elastic search cluster
@@ -450,6 +450,10 @@ class ElasticManageAdapter(BaseAdapter):
         :param query: ``dict`` optional parameter to include a term query to filter which documents are included in
                       the reindex
         :param purge_ids: ``bool`` if True, will remove the _id field from the documents
+        :param remote: ``dict`` optional ``source.remote`` spec
+                       (``{"host": "http://es6:9200", ...}``). When set, the
+                       reindex runs on *this* cluster and pulls ``source``
+                       from the remote cluster.
         :returns: None if wait_for_completion is True else would return task_id of reindex task
         """
 
@@ -507,7 +511,10 @@ class ElasticManageAdapter(BaseAdapter):
             reindex_kwargs["requests_per_second"] = requests_per_second
 
         if query:
-            reindex_body["source"]["query"] = {"term": query}
+            reindex_body["source"]["query"] = query if _is_full_query(query) else {"term": query}
+
+        if remote:
+            reindex_body["source"]["remote"] = remote
 
         reindex_info = self._backend.reindex(reindex_body, **reindex_kwargs)
         if not wait_for_completion:
@@ -1473,6 +1480,13 @@ def get_manager(cluster=DEFAULT_CLUSTER):
 def secondary_index_cluster():
     """The cluster where secondary (multiplexed-to) indexes live."""
     return SECONDARY_CLUSTER if secondary_cluster_configured() else DEFAULT_CLUSTER
+
+
+def _is_full_query(query):
+    """Whether ``query`` is a full query clause rather than ``{field: value}``
+    (the legacy reindex ``query`` format, which is wrapped in ``term``).
+    """
+    return len(query) == 1 and next(iter(query)) in {"bool", "range", "term", "terms", "match_all"}
 
 
 def create_document_adapter(cls, index_name, type_, *, secondary=None):

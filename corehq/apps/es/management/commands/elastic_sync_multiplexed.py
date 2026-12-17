@@ -8,7 +8,8 @@ from django.core.management.base import BaseCommand, CommandError
 from corehq.apps.es import canonical_name_adapter_map
 
 import corehq.apps.es.const as es_consts
-from corehq.apps.es.client import ElasticMultiplexAdapter, get_client
+from corehq.apps.es.backends import get_cluster_config
+from corehq.apps.es.client import ElasticMultiplexAdapter
 from corehq.apps.es.client import manager as es_manager
 from corehq.apps.es.exceptions import (
     IndexAlreadySwappedException,
@@ -30,6 +31,20 @@ from pillowtop.utils import get_all_pillow_instances
 logger = logging.getLogger('elastic_sync_multiplexed')
 
 
+def remote_source_spec(cluster):
+    """``source.remote`` for a reindex that pulls from ``cluster``.
+
+    ``ES_REINDEX_REMOTE_HOST`` overrides the address: the source cluster's
+    address as seen from the destination cluster's nodes may differ from the
+    address HQ uses (separate networks, containers, coordinators vs data nodes).
+    """
+    host = getattr(settings, "ES_REINDEX_REMOTE_HOST", None)
+    if not host:
+        source_host, source_port = get_cluster_config(cluster).host_port_pairs()[0]
+        host = f"http://{source_host}:{source_port}"
+    return {"host": host, "socket_timeout": "5m", "connect_timeout": "60s"}
+
+
 class ESSyncUtil:
 
     """
@@ -39,10 +54,8 @@ class ESSyncUtil:
     rather than importing it from this management command.
     """
 
-    def __init__(self):
-        self.es = get_client()
-
-    def start_reindex(self, cname, reindex_batch_size=1000, requests_per_second=None, purge_ids=False):
+    def start_reindex(self, cname, reindex_batch_size=1000, requests_per_second=None, purge_ids=False,
+                      query=None):
 
         adapter = doc_adapter_from_cname(cname)
 
@@ -51,14 +64,23 @@ class ESSyncUtil:
             Sync can only be run on multiplexed indices""")
 
         source_index, destination_index = self._get_source_destination_indexes(adapter)
+        # The reindex always runs on the destination cluster. When the
+        # secondary index lives on another cluster (ES6 -> ES9 upgrade), the
+        # destination pulls documents from the source with ``source.remote``.
+        dest_manager = adapter.secondary.manager
+        remote = None
+        if adapter.primary.cluster != adapter.secondary.cluster:
+            remote = remote_source_spec(adapter.primary.cluster)
+            logger.info(f"Cross-cluster reindex: {dest_manager.cluster} pulls from {remote['host']}")
 
         logger.info(f"Preparing index {destination_index} for reindex")
-        self._prepare_index_for_reindex(destination_index)
+        self._prepare_index_for_reindex(destination_index, dest_manager)
 
         logger.info("Starting ReIndex process")
-        task_id = es_manager.reindex(
+        task_id = dest_manager.reindex(
             source_index, destination_index,
-            requests_per_second=requests_per_second, batch_size=reindex_batch_size, purge_ids=purge_ids
+            requests_per_second=requests_per_second, batch_size=reindex_batch_size, purge_ids=purge_ids,
+            remote=remote, query=query,
         )
         logger.info(f"Copying docs from index {source_index} to index {destination_index}")
         task_number = task_id.split(':')[1]
@@ -69,7 +91,7 @@ class ESSyncUtil:
         logger.info("Save this Task Number, You will need it later for verifying your reindex process")
         print("\n\n\n")
         # This would display progress untill reindex process is completed
-        check_task_progress(task_id)
+        check_task_progress(task_id, manager=dest_manager)
 
         print("\n\n")
 
@@ -121,16 +143,16 @@ class ESSyncUtil:
     def _get_source_destination_indexes(self, adapter):
         return adapter.primary.index_name, adapter.secondary.index_name
 
-    def _prepare_index_for_reindex(self, index_name):
-        es_manager.cluster_routing(enabled=True)
-        es_manager.index_configure_for_reindex(index_name)
-        es_manager.index_set_replicas(index_name, 0)
-        self._wait_for_index_to_get_healthy(index_name)
-        es_manager.cluster_routing(enabled=False)
+    def _prepare_index_for_reindex(self, index_name, manager=es_manager):
+        manager.cluster_routing(enabled=True)
+        manager.index_configure_for_reindex(index_name)
+        manager.index_set_replicas(index_name, 0)
+        self._wait_for_index_to_get_healthy(index_name, manager)
+        manager.cluster_routing(enabled=False)
 
-    def _wait_for_index_to_get_healthy(self, index_name):
+    def _wait_for_index_to_get_healthy(self, index_name, manager=es_manager):
         for i in range(10):
-            health = es_manager.cluster_health(index=index_name)
+            health = manager.cluster_health(index=index_name)
             status = health["status"]
             if status == "green":
                 return True
@@ -139,12 +161,13 @@ class ESSyncUtil:
             time.sleep(min(2 ** i, 30))
 
     def _prepare_index_for_normal_usage(self, secondary_adapter):
-        es_manager.cluster_routing(enabled=True)
+        manager = secondary_adapter.manager
+        manager.cluster_routing(enabled=True)
         tuning_settings = render_index_tuning_settings(secondary_adapter.settings_key)
         logger.info(f"Setting replica count to {tuning_settings['number_of_replicas']}")
-        es_manager.index_set_replicas(secondary_adapter.index_name, tuning_settings['number_of_replicas'])
-        es_manager.index_configure_for_standard_ops(secondary_adapter.index_name)
-        is_index_healthy = self._wait_for_index_to_get_healthy(secondary_adapter.index_name)
+        manager.index_set_replicas(secondary_adapter.index_name, tuning_settings['number_of_replicas'])
+        manager.index_configure_for_standard_ops(secondary_adapter.index_name)
+        is_index_healthy = self._wait_for_index_to_get_healthy(secondary_adapter.index_name, manager)
         if not is_index_healthy:
             logger.info(f"""Index {secondary_adapter.index_name} did not become healthy within timeout.
                         Replica shards are still assigning. You can check status manually by running
@@ -160,8 +183,8 @@ class ESSyncUtil:
             - Count query is issued in parallel to try to avoid unequal counts in high frequency write indices.
             There are still chances that count may be off by few docs.
         """
-        es_manager.index_refresh(adapter.primary.index_name)
-        es_manager.index_refresh(adapter.secondary.index_name)
+        adapter.primary.manager.index_refresh(adapter.primary.index_name)
+        adapter.secondary.manager.index_refresh(adapter.secondary.index_name)
         self.perform_cleanup(adapter)
 
         def get_doc_count(_adapter):
