@@ -1,23 +1,44 @@
 {% extends "hqwebapp/bootstrap5/base_section.html" %}
 {% load hq_shared_tags %}
 {% load i18n %}
-{% js_entry "hqwebapp/js/htmx_and_alpine" %}
+{% js_entry "hqadmin/js/manage_template_apps" %}
 
 {% block page_content %}
-  <button
-    type="button"
-    class="btn btn-outline-primary"
-    data-bs-toggle="modal"
-    data-bs-target="#manage-sectors-modal"
-    hx-get="{% url 'manage_template_app_sectors' %}"
-    hx-target="#manage-sectors-modal-body"
-  >
-    {% trans "Manage sectors" %}
-  </button>
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    {% if not source_missing %}
+      <button
+        type="button"
+        class="btn btn-primary"
+        data-bs-toggle="modal"
+        data-bs-target="#add-template-app-modal"
+        hx-get="{% url 'add_template_app' %}"
+        hx-target="#add-template-app-modal-dialog"
+      >
+        <i class="fa fa-plus" aria-hidden="true"></i>
+        {% trans "Add Template App" %}
+      </button>
+    {% endif %}
+    <button
+      type="button"
+      class="btn btn-outline-primary"
+      data-bs-toggle="modal"
+      data-bs-target="#manage-sectors-modal"
+      hx-get="{% url 'manage_template_app_sectors' %}"
+      hx-target="#manage-sectors-modal-body"
+    >
+      {% trans "Manage sectors" %}
+    </button>
+  </div>
+  {% if source_missing %}
+    <div class="alert alert-warning" role="alert">
+      {{ source_missing_message }}
+    </div>
+  {% endif %}
 {% endblock %}
 
 {% block modals %}
   {{ block.super }}
   {% include "hqadmin/manage_template_apps/sectors/manage_sector_modal.html" %}
+  {% include "hqadmin/manage_template_apps/apps/add_template_app_modal.html" %}
   {% include "hqwebapp/htmx/error_modal.html" %}
 {% endblock %}

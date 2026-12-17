@@ -1,0 +1,15 @@
+<div
+  class="modal fade"
+  id="add-template-app-modal"
+  tabindex="-1"
+  aria-labelledby="add-template-app-modal-title"
+  aria-hidden="true"
+  x-data
+  @hidden-bs-modal.dot="$refs.dialog.replaceChildren()"
+>
+  <div
+    class="modal-dialog modal-lg modal-dialog-scrollable"
+    id="add-template-app-modal-dialog"
+    x-ref="dialog"
+  ></div>
+</div>

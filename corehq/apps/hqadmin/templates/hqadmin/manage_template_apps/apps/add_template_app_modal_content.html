@@ -1,0 +1,35 @@
+{% load crispy_forms_tags %}
+{% load i18n %}
+<form
+  class="modal-content"
+  hx-post="{% url 'add_template_app' %}"
+  hx-target="#add-template-app-modal-dialog"
+  hx-disabled-elt="find button"
+>
+  <div class="modal-header">
+    <h2 class="modal-title fs-4" id="add-template-app-modal-title">
+      {% trans "Add Template App" %}
+    </h2>
+    <button
+      type="button"
+      class="btn-close"
+      data-bs-dismiss="modal"
+      aria-label="{% trans 'Close' %}"
+    ></button>
+  </div>
+  <div class="modal-body">
+    {% crispy form %}
+  </div>
+  <div class="modal-footer">
+    <button
+      type="button"
+      class="btn btn-outline-primary"
+      data-bs-dismiss="modal"
+    >
+      {% trans "Cancel" %}
+    </button>
+    <button type="submit" class="btn btn-primary">
+      {% trans "Save template app" %}
+    </button>
+  </div>
+</form>
