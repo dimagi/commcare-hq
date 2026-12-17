@@ -1,5 +1,5 @@
 import uuid
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, TestCase
@@ -420,3 +420,27 @@ class TestSetReplicasForSecondaryIndex(SimpleTestCase):
         with self.assertRaises(IndexAlreadySwappedException):
             ESSyncUtil().set_replicas_for_secondary_index('apps')
         prepare_patch.assert_not_called()
+
+
+@patch.object(ESSyncUtil, '_copy_checkpoints')
+@patch.object(ESSyncUtil, '_get_current_and_older_index_name', return_value=('cases-new', 'cases-old'))
+@patch(
+    'corehq.apps.es.management.commands.elastic_sync_multiplexed.doc_adapter_from_cname',
+    return_value=MagicMock(spec=ElasticMultiplexAdapter),
+)
+@patch(
+    'corehq.apps.es.management.commands.elastic_sync_multiplexed.iter_index_cnames',
+    side_effect=lambda: iter(['cases']),
+)
+@patch.object(es_consts, 'ES_CASES_INDEX_SWAPPED', False)
+class TestCopyCheckpointsForAllIndexes(SimpleTestCase):
+
+    def test_all_copies_checkpoints(self, cnames_patch, adapter_patch, names_patch, copy_patch):
+        pillow = MagicMock()
+        pillow.checkpoint.checkpoint_id = 'case-pillow-cases-old-messaging-sync'
+        with patch(
+            'corehq.apps.es.management.commands.elastic_sync_multiplexed.get_all_pillow_instances',
+            return_value=[pillow],
+        ):
+            ESSyncUtil().set_checkpoints_for_new_index(['all'])
+        copy_patch.assert_called_once_with(pillow, 'case-pillow-cases-new-messaging-sync')
