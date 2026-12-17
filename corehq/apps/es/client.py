@@ -144,7 +144,15 @@ class ElasticManageAdapter(BaseAdapter):
 
         :param enabled: ``bool`` whether to enable or disable routing
         """
-        value = "all" if enabled else "none"
+        if enabled:
+            value = "all"
+        elif self.elastic_major_version >= 7:
+            # ES 7+ creates system indexes (.tasks, data streams) on demand
+            # and cluster settings persist: "none" leaves them unassigned,
+            # which fails the reindex task lookup with a 503.
+            value = "primaries"
+        else:
+            value = "none"
         self._cluster_put_settings({"cluster.routing.allocation.enable": value})
 
     def _cluster_put_settings(self, settings, transient=True, is_flat=True):
