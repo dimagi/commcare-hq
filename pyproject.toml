@@ -53,6 +53,7 @@ dependencies = [
     "djangorestframework",
     "dropbox",
     "elasticsearch6>=6.0.0,<7.0.0",
+    "elasticsearch9>=9.5,<10",
     "ethiopian-date-converter",
     "eulxml",
     "geoip2", # USH - used for IPAccessMiddleware

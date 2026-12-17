@@ -600,6 +600,7 @@ dependencies = [
     { name = "djangorestframework" },
     { name = "dropbox" },
     { name = "elasticsearch6" },
+    { name = "elasticsearch9" },
     { name = "ethiopian-date-converter" },
     { name = "eulxml" },
     { name = "geoip2" },
@@ -763,6 +764,7 @@ requires-dist = [
     { name = "djangorestframework" },
     { name = "dropbox" },
     { name = "elasticsearch6", specifier = ">=6.0.0,<7.0.0" },
+    { name = "elasticsearch9", specifier = ">=9.5,<10" },
     { name = "ethiopian-date-converter" },
     { name = "eulxml" },
     { name = "geoip2" },
@@ -1424,6 +1426,20 @@ wheels = [
 ]
 
 [[package]]
+name = "elastic-transport"
+version = "9.6.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "certifi" },
+    { name = "sniffio" },
+    { name = "urllib3" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a9/c0/869bc90ea94d03f012a2fa7b9300e91c3503e22fcc141f33ca1c0733aeae/elastic_transport-9.6.0.tar.gz", hash = "sha256:94a2896b4447d5e54867854441d35d19ee927e6979404980d631dd8151d201a6", size = 86237, upload-time = "2026-12-07T17:37:57.216Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/16/e9/3b65014e3cc3ce7ca6e17e09d0b51fcdb44428d0f926e66150e6c6e69374/elastic_transport-9.6.0-py3-none-any.whl", hash = "sha256:0195bc58ad4935c758a67d4ab5154f77a6d093919e824014b02467b2ba5d5a87", size = 69151, upload-time = "2026-12-07T17:37:56.1Z" },
+]
+
+[[package]]
 name = "elasticsearch6"
 version = "6.8.2"
 source = { registry = "https://pypi.org/simple" }
@@ -1433,6 +1449,22 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/f6/49/a52ee8d3c67ab842d7a1ccf2b3810565bb69bffa5c60e3751617c5a43060/elasticsearch6-6.8.2.tar.gz", hash = "sha256:7c215910b6bc18928d24d6c1d0b09b0684c824af609906d5e007a9a268109678", size = 85267, upload-time = "2021-03-09T22:07:02.399Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/bc/f2/64d906ab33791f5fcecb1137b0f9595ea6c9f9590b47581bbcad2cd37c82/elasticsearch6-6.8.2-py2.py3-none-any.whl", hash = "sha256:4edf2d61f854f642185d5af915b23c57e70d9f2b54f558b62ae55fa720583f5e", size = 90789, upload-time = "2021-03-09T22:06:59.37Z" },
+]
+
+[[package]]
+name = "elasticsearch9"
+version = "9.6.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "anyio" },
+    { name = "elastic-transport" },
+    { name = "python-dateutil" },
+    { name = "sniffio" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/7f/23/f89b168a67f793ed71ed8c9ab626ca22cd2ef9f4c01d1963ed6e18281760/elasticsearch9-9.6.1.tar.gz", hash = "sha256:c34915d02127f64b1e53832655e5b63f24cd81c75374834edcd393ea94e0a82d", size = 970879, upload-time = "2026-12-10T16:07:35.601Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ca/20/dcc8ccfac9eba41581e7d1f01e13bc40f39ad92e2f779214dc848fa2a249/elasticsearch9-9.6.1-py3-none-any.whl", hash = "sha256:b17a85d78e28b6cfa73da075c109bd8f7fcd2098adfb5e1a5f90f9a8e170c704", size = 1051977, upload-time = "2026-12-10T16:07:32.649Z" },
 ]
 
 [[package]]
