@@ -67,6 +67,9 @@ class TestGetHardBouncedEmails(TestCase):
     def test_email_is_not_blocked_without_bounces(self):
         assert EMAIL not in BouncedEmail.get_hard_bounced_emails([EMAIL])
 
+    def test_nothing_is_blocked_without_emails(self):
+        assert BouncedEmail.get_hard_bounced_emails([]) == set()
+
     def test_email_is_blocked_when_domain_is_blocked(self):
         BLOCKED_EMAIL_DOMAIN_RECIPIENTS.set(
             'example.com', True, namespace=NAMESPACE_EMAIL_DOMAIN
@@ -110,6 +113,10 @@ class TestGetHardBouncedEmails(TestCase):
         )
         assert EMAIL in BouncedEmail.get_hard_bounced_emails([EMAIL])
 
+    def test_email_is_not_blocked_by_bounce_record_alone(self):
+        BouncedEmail.objects.create(email=EMAIL)
+        assert EMAIL not in BouncedEmail.get_hard_bounced_emails([EMAIL])
+
     def test_email_is_not_blocked_after_general_bounce(self):
         _create_permanent(EMAIL, BounceSubType.GENERAL)
         assert EMAIL not in BouncedEmail.get_hard_bounced_emails([EMAIL])
@@ -135,6 +142,28 @@ class TestGetHardBouncedEmails(TestCase):
     def test_email_is_not_blocked_by_expired_transient_bounces(self):
         _create_transient(EMAIL, BOUNCE_EVENT_THRESHOLD + 1, expired=True)
         assert EMAIL not in BouncedEmail.get_hard_bounced_emails([EMAIL])
+
+    def test_email_is_not_blocked_when_mixed_bounces_at_threshold(self):
+        _create_permanent(EMAIL, BounceSubType.GENERAL)
+        _create_transient(EMAIL, BOUNCE_EVENT_THRESHOLD - 1)
+        assert EMAIL not in BouncedEmail.get_hard_bounced_emails([EMAIL])
+
+    def test_email_is_blocked_when_mixed_bounces_above_threshold(self):
+        _create_permanent(EMAIL, BounceSubType.GENERAL)
+        _create_transient(EMAIL, BOUNCE_EVENT_THRESHOLD)
+        assert EMAIL in BouncedEmail.get_hard_bounced_emails([EMAIL])
+
+    def test_expired_transient_bounces_are_not_added_to_general_bounces(self):
+        _create_permanent(EMAIL, BounceSubType.GENERAL, BOUNCE_EVENT_THRESHOLD)
+        _create_transient(EMAIL, 1, expired=True)
+        assert EMAIL not in BouncedEmail.get_hard_bounced_emails([EMAIL])
+
+    @override_settings(SOFT_ASSERT_EMAIL=SYSTEM_EMAIL)
+    def test_system_email_is_whitelisted_after_suppressed_bounce(self):
+        _create_permanent(SYSTEM_EMAIL, BounceSubType.SUPPRESSED)
+        assert SYSTEM_EMAIL not in BouncedEmail.get_hard_bounced_emails(
+            [SYSTEM_EMAIL]
+        )
 
     @override_settings(SOFT_ASSERT_EMAIL=SYSTEM_EMAIL)
     def test_system_email_is_whitelisted_when_above_threshold(self):
