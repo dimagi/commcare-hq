@@ -395,3 +395,28 @@ class TestCopyCheckpointsBeforeIndexSwap(TestCase):
 
         # Checkpoints for new index should match the checkpoints from previous index
         self.assertEqual(updated_checkpoints, new_index_checkpoints)
+
+
+@patch.object(ESSyncUtil, '_prepare_index_for_normal_usage')
+@patch('corehq.apps.es.management.commands.elastic_sync_multiplexed.doc_adapter_from_cname')
+class TestSetReplicasForSecondaryIndex(SimpleTestCase):
+    """The reindex flags come from ``es_consts``: environments need not define them in settings."""
+
+    @patch.object(es_consts, 'ES_APPS_INDEX_MULTIPLEXED', True)
+    @patch.object(es_consts, 'ES_APPS_INDEX_SWAPPED', False)
+    def test_sets_replicas_on_the_secondary_index(self, adapter_patch, prepare_patch):
+        ESSyncUtil().set_replicas_for_secondary_index('apps')
+        prepare_patch.assert_called_once_with(adapter_patch.return_value.secondary)
+
+    @patch.object(es_consts, 'ES_APPS_INDEX_MULTIPLEXED', False)
+    def test_raises_on_index_that_is_not_multiplexed(self, adapter_patch, prepare_patch):
+        with self.assertRaises(IndexNotMultiplexedException):
+            ESSyncUtil().set_replicas_for_secondary_index('apps')
+        prepare_patch.assert_not_called()
+
+    @patch.object(es_consts, 'ES_APPS_INDEX_MULTIPLEXED', True)
+    @patch.object(es_consts, 'ES_APPS_INDEX_SWAPPED', True)
+    def test_raises_on_swapped_index(self, adapter_patch, prepare_patch):
+        with self.assertRaises(IndexAlreadySwappedException):
+            ESSyncUtil().set_replicas_for_secondary_index('apps')
+        prepare_patch.assert_not_called()
