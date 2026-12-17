@@ -693,7 +693,7 @@ class TestElasticManageAdapter(AdapterWithIndexTestCase):
         with patch.object(self.adapter._es.indices, "flush") as patched:
             self.adapter.index_flush(self.index)
             flush_index(self.index)  # also perform the actual Elastic request
-            patched.assert_called_once_with(self.index, expand_wildcards="none")
+            patched.assert_called_once_with(index=self.index, expand_wildcards="none")
 
     def test_index_close(self):
         with temporary_index(test_adapter.index_name):
