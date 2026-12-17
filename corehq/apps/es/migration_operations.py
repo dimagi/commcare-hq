@@ -28,13 +28,34 @@ class BaseElasticOperation(RunPython):
         The mappings should be applied on ES if running version of ES is same as the targetted es versions.
         :param mapping_es_major_version: an list consisting of all major versions that the mapping support
         """
-        from corehq.apps.es.client import manager
-        current_es_major_version = manager.elastic_major_version
-        if current_es_major_version in mapping_es_major_versions:
+        if self._target_manager(mapping_es_major_versions) is not None:
             return False
         log.info(f"The mappings were created for Elasticsearch version/s {mapping_es_major_versions}")
-        log.info(f"Current Elasticsearch version in {current_es_major_version}. Skipping the operation.")
+        log.info("No configured Elasticsearch cluster runs those versions. Skipping the operation.")
         return True
+
+    @staticmethod
+    def _target_manager(es_versions):
+        """Return the manager of the first configured cluster whose major
+        version is in ``es_versions`` (any cluster's when empty), or None.
+
+        During the ES6 -> ES9 upgrade two clusters are configured; an
+        operation pinned to ``[9]`` runs against the ES9 cluster.
+        """
+        from corehq.apps.es.backends import (
+            DEFAULT_CLUSTER,
+            SECONDARY_CLUSTER,
+            secondary_cluster_configured,
+        )
+        from corehq.apps.es.client import get_manager
+        clusters = [DEFAULT_CLUSTER]
+        if secondary_cluster_configured():
+            clusters.append(SECONDARY_CLUSTER)
+        for cluster in clusters:
+            mgr = get_manager(cluster)
+            if not es_versions or mgr.elastic_major_version in es_versions:
+                return mgr
+        return None
 
     def __repr__(self):
         return f"<{type(self).__name__} index={self.name!r}>"
@@ -86,14 +107,15 @@ class CreateIndex(BaseElasticOperation):
             # and mapping is created for a differnt es version
             return
 
-        from corehq.apps.es.client import manager
-        log.info("Creating Elasticsearch index: %s" % self.name)
+        manager = self._target_manager(self.es_versions)
+        log.info("Creating Elasticsearch index: %s on %s cluster" % (self.name, manager.cluster))
         manager.index_create(self.name, self.render_index_metadata(
             self.type,
             self.mapping,
             self.analysis,
             self.settings_key,
             self.comment,
+            major_version=manager.elastic_major_version,
         ))
         manager.index_configure_for_standard_ops(self.name)
 
@@ -106,7 +128,7 @@ class CreateIndex(BaseElasticOperation):
         return f"Create Elasticsearch index {self.name!r}"
 
     @staticmethod
-    def render_index_metadata(type_, mapping, analysis, settings_key, comment):
+    def render_index_metadata(type_, mapping, analysis, settings_key, comment, major_version=6):
         # NOTE: mapping might be JsonObject.DictProperty, handle with care:
         #       Do not make copies of JsonObject properties, those objects have
         #       some nasty bugs that will bite in really obscure ways.
@@ -126,10 +148,13 @@ class CreateIndex(BaseElasticOperation):
         mapping = dict(mapping)
         mapping["_meta"] = dict(mapping.pop("_meta", {}))
         mapping["_meta"].update(make_mapping_meta(comment))
+        if major_version >= 7:
+            mapping = mapping_for_es9(mapping)
+            analysis = analysis_for_es9(analysis)
         settings = {"analysis": analysis}
         settings.update(render_index_tuning_settings(settings_key))
         return {
-            "mappings": {type_: mapping},
+            "mappings": {type_: mapping} if major_version < 7 else mapping,
             "settings": settings,
         }
 
@@ -178,7 +203,7 @@ class DeleteIndex(BaseElasticOperation):
     def run(self, *args, **kw):
         if self.es_versions and self._should_skip_operation(self.es_versions):
             return
-        from corehq.apps.es.client import manager
+        manager = self._target_manager(self.es_versions)
         log.info("Deleting Elasticsearch index: %s" % self.name)
         manager.index_delete(self.name)
 
@@ -401,3 +426,42 @@ class DeleteOnlyIfIndexExists(DeleteIndex):
 
 class MappingUpdateFailed(Exception):
     """The mapping update operation failed."""
+
+
+def mapping_for_es9(mapping):
+    """Return a copy of an (ES6-era) HQ mapping that ES 7+ accepts.
+
+    - ``_all`` was removed in ES7.
+    - Joda date formats become java.time formats.
+    """
+    import copy
+
+    from corehq.pillows.core import DATE_FORMATS_STRING, ES9_DATE_FORMATS_STRING
+
+    def fix(node):
+        if isinstance(node, dict):
+            out = {}
+            for key, value in node.items():
+                if key == "format" and isinstance(value, str) and DATE_FORMATS_STRING in value:
+                    value = value.replace(DATE_FORMATS_STRING, ES9_DATE_FORMATS_STRING)
+                out[key] = fix(value)
+            return out
+        if isinstance(node, list):
+            return [fix(v) for v in node]
+        return node
+
+    mapping = fix(copy.deepcopy(dict(mapping)))
+    mapping.pop("_all", None)
+    if "date_formats" in mapping:
+        mapping["dynamic_date_formats"] = mapping.pop("date_formats")
+    return mapping
+
+
+def analysis_for_es9(analysis):
+    """The ``standard`` token filter was removed in ES7 (it was a no-op)."""
+    import copy
+    analysis = copy.deepcopy(dict(analysis))
+    for analyzer in analysis.get("analyzer", {}).values():
+        if "filter" in analyzer:
+            analyzer["filter"] = [f for f in analyzer["filter"] if f != "standard"]
+    return analysis
