@@ -84,14 +84,18 @@ def _get_bulk_cases(request, case_ids=None, external_ids=None):
     return JsonResponse(res)
 
 
+class _CaseNotFound(Exception):
+    pass
+
+
 def _get_single_case(request, case_id):
     try:
         case = case_search_adapter.get(case_id)
         if case['domain'] != request.domain:
-            raise NotFoundError()
+            raise _CaseNotFound()
         if not user_can_access_case(request.domain, request.couch_user, case, es_case=True):
             raise PermissionDenied()
-    except NotFoundError:
+    except (NotFoundError, _CaseNotFound):
         return JsonResponse({'error': f"Case '{case_id}' not found"}, status=404)
     except PermissionDenied:
         return JsonResponse({'error': f"Insufficient permission for Case '{case_id}'"}, status=403)
@@ -109,10 +113,10 @@ def _handle_ext_get(request, external_id):
 
     try:
         if case.domain != request.domain:
-            raise NotFoundError()
+            raise _CaseNotFound()
         if not user_can_access_case(request.domain, request.couch_user, case):
             raise PermissionDenied()
-    except NotFoundError:
+    except _CaseNotFound:
         return JsonResponse(
             {'error': f"Case '{case.case_id}' not found"},
             status=404,
