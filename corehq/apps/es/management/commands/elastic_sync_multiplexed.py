@@ -384,10 +384,10 @@ class ESSyncUtil:
     def set_replicas_for_secondary_index(self, cname):
         adapter = doc_adapter_from_cname(cname)
 
-        if not getattr(settings, f'ES_{cname.upper()}_INDEX_MULTIPLEXED'):
+        if not getattr(es_consts, f'ES_{cname.upper()}_INDEX_MULTIPLEXED'):
             raise IndexNotMultiplexedException("""This command supports setting replicas
                                                only in secondary index of multiplexed Indices.""")
-        if getattr(settings, f'ES_{cname.upper()}_INDEX_SWAPPED'):
+        if getattr(es_consts, f'ES_{cname.upper()}_INDEX_SWAPPED'):
             raise IndexAlreadySwappedException("Replicas can only be set before swapping indexes.")
         self._prepare_index_for_normal_usage(adapter.secondary)
         logger.info(f"Successfully set replicas for index {adapter.secondary.index_name}")
