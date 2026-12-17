@@ -1,4 +1,3 @@
-from datetime import datetime
 from looseversion import LooseVersion
 
 from couchdbkit.exceptions import BadValueError, ResourceNotFound
@@ -56,12 +55,9 @@ def validate_semantic_version(value):
 class CommCareMobileBuild(models.Model):
     version = models.CharField(max_length=11, null=False, validators=[validate_semantic_version])
     build_number = models.IntegerField(null=True, blank=True)
-    time = models.DateTimeField(null=False)
+    time = models.DateTimeField(auto_now_add=True)
 
     def save(self, *args, **kwargs):
-        # TODO: replace with auto_now_add=True after couch2sql migration is complete
-        if not self.time:
-            self.time = datetime.utcnow()
         self.full_clean()
         super().save(*args, **kwargs)
 
