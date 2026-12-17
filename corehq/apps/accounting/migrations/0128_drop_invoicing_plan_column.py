@@ -26,7 +26,7 @@ class Migration(migrations.Migration):
     """
 
     dependencies = [
-        ('accounting', '0122_stop_declaring_invoicing_plan'),
+        ('accounting', '0127_remove_billingaccount_bill_web_user'),
     ]
 
     operations = [
