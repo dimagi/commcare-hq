@@ -4,17 +4,20 @@ import uuid
 from contextlib import contextmanager
 from copy import deepcopy
 from unittest.mock import ANY, patch
+
 from django.conf import settings
 from django.test import SimpleTestCase, override_settings
-
-from corehq.tests.tools import nottest
+from elasticsearch6 import Elasticsearch
 
 from corehq.apps.es import const
-from corehq.apps.es.utils import check_task_progress, get_es_reindex_setting_value
+from corehq.apps.es.utils import (
+    check_task_progress,
+    get_es_reindex_setting_value,
+)
 from corehq.apps.users.models import CommCareUser
+from corehq.tests.tools import nottest
 from corehq.util.es.elasticsearch import (
     BulkIndexError,
-    Elasticsearch,
     ElasticsearchException,
     NotFoundError,
     TransportError,
@@ -25,10 +28,8 @@ from ..client import (
     BulkActionItem,
     ElasticMultiplexAdapter,
     Tombstone,
-    _client_default,
-    _client_for_export,
-    _elastic_hosts,
     create_document_adapter,
+    get_backend,
     get_client,
     manager,
 )
@@ -51,6 +52,11 @@ from .utils import (
 )
 
 
+def _elastic_hosts():
+    from ..backends import get_cluster_config
+    return [{"host": h, "port": p} for h, p in get_cluster_config().host_port_pairs()]
+
+
 @override_settings(ELASTICSEARCH_HOSTS=["localhost"],
                    ELASTICSEARCH_PORT=9200)
 @es_test
@@ -59,8 +65,7 @@ class TestClient(SimpleTestCase):
     def tearDown(self):
         # discard the memoized clients so other tests don't get the ones with
         # overridden settings from this test class.
-        _client_default.reset_cache()
-        _client_for_export.reset_cache()
+        get_backend.reset_cache()
 
     def test_elastic_host(self):
         expected = [{"host": "localhost", "port": 9200}]
@@ -141,12 +146,12 @@ class TestBaseAdapter(SimpleTestCase):
         # verify that the current (new or cached) client works
         self.assertTrue(BaseAdapter().ping())
         # discard cached client so we get a new one
-        _client_default.reset_cache()
+        get_backend.reset_cache()
         with override_settings(ELASTICSEARCH_HOSTS=["localhost:65536"]):  # bad port
             ping_fail_adapter = BaseAdapter()
             self.assertFalse(ping_fail_adapter.ping())
         # discard again so later tests get a valid client
-        _client_default.reset_cache()
+        get_backend.reset_cache()
         # verify that the cache clear was successful
         self.assertTrue(BaseAdapter().ping())
 

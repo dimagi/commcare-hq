@@ -1,7 +1,10 @@
 from unittest import expectedFailure
+
 from django.test import SimpleTestCase
+from elasticsearch6 import Elasticsearch
+
 from corehq.apps.es.tests.utils import es_test
-from corehq.util.es.elasticsearch import Elasticsearch
+
 from .utils import require_elasticsearch
 
 
