@@ -44,8 +44,10 @@ from .exceptions import (
 )
 from .backends import (
     DEFAULT_CLUSTER,
+    SECONDARY_CLUSTER,
     get_cluster_config,
     make_backend,
+    secondary_cluster_configured,
 )
 from .index.analysis import DEFAULT_ANALYSIS
 from .utils import index_runtime_name
@@ -1154,7 +1156,9 @@ class BulkActionItem:
 class ElasticMultiplexAdapter(BaseAdapter):
 
     def __init__(self, primary_adapter, secondary_adapter):
-        super().__init__()
+        # The multiplexer has no client of its own: the primary and secondary
+        # may live on different clusters (ES6 -> ES9 upgrade).
+        self.cluster = primary_adapter.cluster
         self.index_name = primary_adapter.index_name
         self.type = primary_adapter.type
 
@@ -1162,6 +1166,14 @@ class ElasticMultiplexAdapter(BaseAdapter):
         self.secondary = secondary_adapter
         # TODO document this better
         self.secondary.from_python = self.from_python
+
+    @property
+    def _backend(self):
+        return self.primary._backend
+
+    @property
+    def manager(self):
+        return self.primary.manager
 
     @property
     def mapping(self):
@@ -1221,11 +1233,20 @@ class ElasticMultiplexAdapter(BaseAdapter):
     def search(self, *args, **kw):
         return self.primary.search(*args, **kw)
 
-    def _get_case_search_sub_index_docs(self, action):
+    def _get_case_search_sub_index_targets(self, action):
+        """Return the concrete sub-index adapters that ``action`` must also be
+        written to (a multiplexed sub-index expands to its primary and
+        secondary, which may be on different clusters).
+        """
         from corehq.apps.es.case_search import multiplex_to_adapter
-        if self.canonical_name == HQ_CASE_SEARCH_INDEX_CANONICAL_NAME:
-            sub_index_adapter = multiplex_to_adapter(self.primary._get_domain_from_doc(action.doc))
-            return sub_index_adapter._render_bulk_action(action) if sub_index_adapter else None
+        if self.canonical_name != HQ_CASE_SEARCH_INDEX_CANONICAL_NAME:
+            return []
+        sub_index_adapter = multiplex_to_adapter(self.primary._get_domain_from_doc(action.doc))
+        if sub_index_adapter is None:
+            return []
+        if isinstance(sub_index_adapter, ElasticMultiplexAdapter):
+            return [sub_index_adapter.primary, sub_index_adapter.secondary]
+        return [sub_index_adapter]
 
     # Elastic index write methods (multiplexed between both adapters)
     def bulk(self, actions, refresh=False, raise_errors=True):
@@ -1243,31 +1264,37 @@ class ElasticMultiplexAdapter(BaseAdapter):
         success_count = 0
         errors = []
         for chunk in chunked(self._iter_pruned_actions(actions), 250):
-            payload = []
+            # Payloads are grouped by cluster: one bulk request per cluster.
+            payloads = {}  # cluster -> (backend, [actions])
+
+            def add(adapter, raw_action):
+                backend, items = payloads.setdefault(adapter.cluster, (adapter._backend, []))
+                items.append(raw_action)
+
             for action in chunk:
-                # apply the chunk to both indexes in parallel
-                payload.append(self.primary._render_bulk_action(action))
+                add(self.primary, self.primary._render_bulk_action(action))
                 if action.is_delete:
                     # Always create a tombstone on secondary index when delete is issued on primary
                     if action.doc is None:
                         doc_id = action.doc_id
                     else:
                         doc_id = self.from_python(action.doc)[0]
-                    payload.append(
-                        self.secondary._render_bulk_action(
-                            BulkActionItem.index(Tombstone(doc_id)),
-                            forbid_tombstones=False
-                        )
-                    )
+                    add(self.secondary, self.secondary._render_bulk_action(
+                        BulkActionItem.index(Tombstone(doc_id)),
+                        forbid_tombstones=False
+                    ))
                 else:
-                    payload.append(self.secondary._render_bulk_action(action))
-                    sub_index_docs = self._get_case_search_sub_index_docs(action)
-                    if sub_index_docs:
-                        payload.append(sub_index_docs)
+                    add(self.secondary, self.secondary._render_bulk_action(action))
+                    for sub_adapter in self._get_case_search_sub_index_targets(action):
+                        add(sub_adapter, sub_adapter._render_bulk_action(action))
 
-            _, chunk_errs = self._backend.bulk(payload, chunk_size=len(payload),
-                                               refresh=refresh, raise_on_error=False,
-                                               raise_on_exception=raise_errors)
+            chunk_errs = []
+            for backend, payload in payloads.values():
+                _, errs = backend.bulk(payload, chunk_size=len(payload),
+                                       refresh=self._refresh_value(refresh),
+                                       raise_on_error=False,
+                                       raise_on_exception=raise_errors)
+                chunk_errs.extend(errs)
             deduped_errs = {}
             for error in chunk_errs:
                 doc_id, index_name = self._parse_bulk_error(error)
@@ -1347,6 +1374,8 @@ class ElasticMultiplexAdapter(BaseAdapter):
 
         for seq, action in sorted(flatten(by_id)):
             yield action
+
+    _refresh_value = staticmethod(ElasticDocumentAdapter._refresh_value)
 
     def bulk_index(self, docs, **bulk_kw):
         return ElasticDocumentAdapter.bulk_index(self, docs, **bulk_kw)
@@ -1433,6 +1462,11 @@ def get_manager(cluster=DEFAULT_CLUSTER):
     return ElasticManageAdapter(cluster)
 
 
+def secondary_index_cluster():
+    """The cluster where secondary (multiplexed-to) indexes live."""
+    return SECONDARY_CLUSTER if secondary_cluster_configured() else DEFAULT_CLUSTER
+
+
 def create_document_adapter(cls, index_name, type_, *, secondary=None):
     """Creates and returns a document adapter instance for the parameters
     provided.
@@ -1475,7 +1509,7 @@ def create_document_adapter(cls, index_name, type_, *, secondary=None):
     if secondary is None:
         return doc_adapter
 
-    secondary_adapter = cls(index_runtime_name(secondary), type_)
+    secondary_adapter = cls(index_runtime_name(secondary), type_, cluster=secondary_index_cluster())
 
     if index_multiplexed(cls) and index_swapped(cls):
         doc_adapter = ElasticMultiplexAdapter(secondary_adapter, doc_adapter)
