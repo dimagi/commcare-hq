@@ -160,6 +160,11 @@ class ElasticManageAdapter(BaseAdapter):
             task_details = self._es.tasks.get(task_id=task_id)
             task_info = task_details['task']
             task_info['completed'] = task_details['completed']
+            # A finished task carries its outcome: "error" when it failed
+            # (e.g. remote host not whitelisted), else "response".
+            for key in ("error", "response"):
+                if key in task_details:
+                    task_info[key] = task_details[key]
         except NotFoundError as e:
             # unknown task id provided
             raise TaskMissing(e)

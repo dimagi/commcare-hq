@@ -1,6 +1,8 @@
 from datetime import date, datetime
+from unittest.mock import patch
 
 import pytest
+from django.core.management.base import CommandError
 from django.test.testcases import SimpleTestCase
 from pytz import UTC, timezone
 
@@ -8,6 +10,7 @@ from .utils import es_test
 from ..utils import (
     ElasticJSONSerializer,
     SerializationError,
+    check_task_progress,
     es_format_datetime,
     sorted_mapping,
 )
@@ -57,3 +60,49 @@ class TestMappingsUtilsNoIndex(SimpleTestCase):
         self.assertEqual(expected_order, list(mapping))
         self.assertEqual(expected_order, list(mapping["items"][0]))
         self.assertEqual(expected_order, list(mapping["properties"]))
+
+
+def _reindex_task(**extra):
+    status = {"total": 2, "created": 2, "updated": 0, "deleted": 0, "version_conflicts": 0}
+    return {"status": status, "running_time_in_nanos": 1000, "completed": True, **extra}
+
+
+@patch("corehq.apps.es.client.manager.get_node_info", lambda *a, **k: "node-1")
+class TestCheckTaskProgress(SimpleTestCase):
+
+    def test_failed_task_raises(self):
+        task = _reindex_task(error={"type": "illegal_argument_exception", "reason": "not whitelisted"})
+        with patch("corehq.apps.es.client.manager.get_task", return_value=task):
+            with self.assertRaisesRegex(CommandError, "not whitelisted"):
+                check_task_progress("node:1")
+
+    def test_failed_task_raises_when_checked_once(self):
+        task = _reindex_task(error={"reason": "boom"})
+        with patch("corehq.apps.es.client.manager.get_task", return_value=task):
+            with self.assertRaisesRegex(CommandError, "boom"):
+                check_task_progress("node:1", just_once=True)
+
+    def test_completed_task_prints_failures(self):
+        response = {"created": 1, "updated": 0, "version_conflicts": 0,
+                    "failures": [{"id": "doc1", "cause": {"type": "mapper_parsing_exception"}}]}
+        task = _reindex_task(response=response)
+        with (
+            patch("corehq.apps.es.client.manager.get_task", return_value=task),
+            patch("builtins.print") as print_,
+        ):
+            check_task_progress("node:1")
+        output = "\n".join(str(c.args[0]) for c in print_.call_args_list)
+        assert "WARNING: the task reported failures" in output
+        assert "created=1" in output
+        assert "mapper_parsing_exception" in output
+
+    def test_completed_task_without_failures(self):
+        response = {"created": 2, "updated": 0, "version_conflicts": 0, "failures": []}
+        with (
+            patch("corehq.apps.es.client.manager.get_task", return_value=_reindex_task(response=response)),
+            patch("builtins.print") as print_,
+        ):
+            check_task_progress("node:1")
+        output = "\n".join(str(c.args[0]) for c in print_.call_args_list)
+        assert "WARNING" not in output
+        assert "created=2" in output
