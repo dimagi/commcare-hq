@@ -83,13 +83,6 @@
         "full_class_name": "pillowtop.pillow.interface.ConstructedPillow",
         "name": "UnknownUsersPillow"
     },
-    "UserCacheInvalidatePillow": {
-        "advertised_name": "UserCacheInvalidatePillow",
-        "change_feed_type": "CouchChangeFeed",
-        "checkpoint_id": "cache_invalidate_pillow_test_commcarehq__users",
-        "full_class_name": "pillowtop.pillow.interface.ConstructedPillow",
-        "name": "UserCacheInvalidatePillow"
-    },
     "UserGroupsDbKafkaPillow": {
         "advertised_name": "UserGroupsDbKafkaPillow",
         "change_feed_type": "CouchChangeFeed",
