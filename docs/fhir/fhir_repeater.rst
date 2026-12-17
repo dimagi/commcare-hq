@@ -1,6 +1,8 @@
 Forwarding Cases to a FHIR API
 ==============================
 
+.. note:: Deprecated. Not for new projects. See :doc:`index`.
+
 Overview
 --------
 

@@ -1,6 +1,8 @@
 The FHIR API
 ============
 
+.. note:: Deprecated. Not for new projects. See :doc:`index`.
+
 CommCare offers a FHIR R4 API. It returns responses in JSON.
 
 The FHIR API is not yet targeted at external users. API users must be
