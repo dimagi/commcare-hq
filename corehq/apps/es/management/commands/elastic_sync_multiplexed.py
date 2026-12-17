@@ -303,7 +303,7 @@ class ESSyncUtil:
         all_pillows = get_all_pillow_instances()
         if 'all' in cnames:
             assert len(cnames) == 1, f"Unexpected cnames provided with 'all': {cnames}"
-            cnames = iter_index_cnames()
+            cnames = list(iter_index_cnames())  # iterated twice below
         for cname in cnames:
             adapter = doc_adapter_from_cname(cname)
             if not isinstance(adapter, ElasticMultiplexAdapter):
