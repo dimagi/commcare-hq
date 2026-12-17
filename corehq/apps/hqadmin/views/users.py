@@ -953,7 +953,7 @@ def email_status(request):
             context.update({
                 'email': email,
                 'statuses': statuses,
-                'block_status': get_block_status(email, statuses),
+                'block_status': get_block_status(statuses),
                 'bounce_details': get_bounce_details(email),
             })
 
