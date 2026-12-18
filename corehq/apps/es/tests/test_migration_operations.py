@@ -677,32 +677,23 @@ class TestUpdateIndexMapping(BaseCase):
             patch.object(update_op, "stream", stream),
         ):
             TestMigration(update_op).apply()
-        self.assertEqual(
-            dedent("""\
-                --- before.py
-                +++ after.py
-                @@ -3,7 +3,7 @@
-                         "enabled": False
-                     },
+        diff = stream.getvalue()
+        # Hunk positions depend on the Elasticsearch version (ES6 mappings
+        # start with "_all"), so check the header and the changed lines.
+        self.assertTrue(diff.startswith("--- before.py\n+++ after.py\n@@ "), diff)
+        self.assertIn(dedent("""\
                      "_meta": {
                 -        "created": "initial"
                 +        "created": "updated"
                      },
-                     "date_detection": False,
-                     "dynamic": "true",
-                @@ -11,6 +11,9 @@
-                         "yyyy-MM-dd"
-                     ],
+            """), diff)
+        self.assertIn(dedent("""\
                      "properties": {
                 +        "number": {
                 +            "type": "integer"
                 +        },
                          "prop": {
-                             "type": "text"
-                         }
-            """),
-            stream.getvalue(),
-        )
+            """), diff)
 
     def test_mapping_update_with_print_diff_false_does_not_generate_diff(self):
         update_op = UpdateIndexMapping(
