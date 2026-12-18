@@ -228,7 +228,7 @@ function _run_tests {
             _test_javascript
             ./manage.py static_analysis
             ;;
-        python|python-sharded|python-elasticsearch-v5)
+        python|python-sharded|python-elasticsearch-v6)
             _test_python
             ;;
         javascript)
