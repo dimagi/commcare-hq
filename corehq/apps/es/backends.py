@@ -8,9 +8,41 @@ to one Elasticsearch major version with the matching client library.
   (keyword arguments only).
 - ``Es6Backend``: the ``elasticsearch6`` library and typed APIs
   (``doc_type``).
+
+Every public backend method raises HQ's exceptions (``exceptions.py``), never
+the client library's.
 """
+import functools
+
 import elasticsearch6
 import elasticsearch6.helpers
+
+from .exceptions import (
+    ESAuthorizationError,
+    ESBulkIndexError,
+    ESConflict,
+    ESConnectionError,
+    ESConnectionTimeout,
+    ESNotFound,
+    ESRequestError,
+    ESTransportError,
+)
+
+
+def _translate_errors(method):
+    @functools.wraps(method)
+    def wrapper(self, *args, **kw):
+        try:
+            return method(self, *args, **kw)
+        except self.lib_errors as exc:
+            raise self.translate_error(exc) from exc
+    return wrapper
+
+
+def _wrap_public_methods(cls):
+    for name, value in list(vars(cls).items()):
+        if not name.startswith("_") and name != "translate_error" and callable(value):
+            setattr(cls, name, _translate_errors(value))
 
 
 class ElasticBackend:
@@ -21,6 +53,11 @@ class ElasticBackend:
     """
     major_version = None
     lib = None
+    lib_errors = ()  # library exception classes to translate
+
+    def __init_subclass__(cls, **kw):
+        super().__init_subclass__(**kw)
+        _wrap_public_methods(cls)
 
     def __init__(self, hosts, *, timeout, for_export=False):
         """
@@ -35,6 +72,10 @@ class ElasticBackend:
 
     def __repr__(self):
         return f"<{type(self).__name__} {self.client!r}>"
+
+    def translate_error(self, exc):
+        """Return the HQ exception for a client library exception."""
+        raise NotImplementedError
 
     def bulk(self, payload, **kw):
         return self.lib.helpers.bulk(self.client, payload, **kw)
@@ -107,9 +148,34 @@ class ElasticBackend:
             repository=repository, snapshot=snapshot, body=body, **kw)
 
 
+_wrap_public_methods(ElasticBackend)
+
+
 class Es6Backend(ElasticBackend):
     major_version = 6
     lib = elasticsearch6
+    lib_errors = (elasticsearch6.ElasticsearchException, elasticsearch6.helpers.BulkIndexError)
+    _error_classes = [  # most specific first
+        (elasticsearch6.ConnectionTimeout, ESConnectionTimeout),
+        (elasticsearch6.ConnectionError, ESConnectionError),
+        (elasticsearch6.NotFoundError, ESNotFound),
+        (elasticsearch6.ConflictError, ESConflict),
+        (elasticsearch6.RequestError, ESRequestError),
+        (elasticsearch6.AuthorizationException, ESAuthorizationError),
+    ]
+
+    def translate_error(self, exc):
+        if isinstance(exc, elasticsearch6.helpers.BulkIndexError):
+            message, errors = exc.args
+            return ESBulkIndexError(message, errors)
+        if not isinstance(exc, elasticsearch6.TransportError):
+            return ESTransportError("N/A", str(exc), exc)
+        for lib_class, hq_class in self._error_classes:
+            if isinstance(exc, lib_class):
+                break
+        else:
+            hq_class = ESTransportError
+        return hq_class(exc.status_code, exc.error, exc.info)
 
     def _make_client(self, hosts, timeout, for_export):
         from .utils import ElasticJSONSerializer

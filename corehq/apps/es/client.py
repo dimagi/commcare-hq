@@ -13,12 +13,6 @@ from dimagi.utils.chunked import chunked
 
 from corehq.apps.es import const
 from corehq.apps.es.filters import term
-from corehq.util.es.elasticsearch import (
-    BulkIndexError,
-    ElasticsearchException,
-    NotFoundError,
-    TransportError,
-)
 from corehq.toggles import ES_QUERY_PREFERENCE
 from corehq.util.global_request import get_request_domain
 from corehq.util.metrics import (
@@ -36,9 +30,12 @@ from .const import (
     SCROLL_SIZE,
 )
 from .exceptions import (
+    ESBulkIndexError,
     ESError,
+    ESNotFound,
     ESSearchRejected,
     ESShardFailure,
+    ESTransportError,
     TaskError,
     TaskMissing,
 )
@@ -67,14 +64,14 @@ class BaseAdapter:
         """Return the Elasticsearch server info."""
         try:
             return self._backend.info()
-        except ElasticsearchException as exc:
+        except ESTransportError as exc:
             raise ESError("Elasticsearch is unavailable") from exc
 
     def ping(self):
         """Ping the Elasticsearch service."""
         try:
             return self._backend.ping()
-        except ElasticsearchException as exc:
+        except ESTransportError as exc:
             raise ESError("Elasticsearch is unavailable") from exc
 
     @property
@@ -106,7 +103,7 @@ class ElasticManageAdapter(BaseAdapter):
         try:
             if self._backend.indices_get(index, expand_wildcards="none"):
                 return True
-        except NotFoundError:
+        except ESNotFound:
             pass
         return False
 
@@ -171,7 +168,7 @@ class ElasticManageAdapter(BaseAdapter):
             for key in ("error", "response"):
                 if key in task_details:
                     task_info[key] = task_details[key]
-        except NotFoundError as e:
+        except ESNotFound as e:
             # unknown task id provided
             raise TaskMissing(e)
         return task_info
@@ -635,7 +632,7 @@ class ElasticDocumentAdapter(BaseAdapter):
         query = self._prepare_count_query(query)
         try:
             return self._backend.count(self.index_name, self.type, query).get("count")
-        except TransportError as exc:
+        except ESTransportError as exc:
             if self._is_search_rejection(exc):
                 raise ESSearchRejected(exc)
             raise
@@ -704,7 +701,7 @@ class ElasticDocumentAdapter(BaseAdapter):
             result = self._search(query, **kw)
             self._fix_hits_in_result(result)
             self._report_and_fail_on_shard_failures(result, {"index": self.canonical_name})
-        except ElasticsearchException as exc:
+        except ESTransportError as exc:
             if self._is_search_rejection(exc):
                 raise ESSearchRejected(exc)
             raise ESError(exc)
@@ -750,7 +747,7 @@ class ElasticDocumentAdapter(BaseAdapter):
                 self._fix_hits_in_result(result)
                 for hit in result["hits"]["hits"]:
                     yield hit
-        except ElasticsearchException as e:
+        except ESTransportError as e:
             if self._is_search_rejection(e):
                 raise ESSearchRejected(e)
             raise ESError(e)
@@ -1063,7 +1060,7 @@ class ElasticDocumentAdapter(BaseAdapter):
 
     def _is_search_rejection(self, exc):
         return (
-            isinstance(exc, TransportError)
+            isinstance(exc, ESTransportError)
             and exc.status_code == 429
             and self._all_rejected(exc.info["error"].get("failed_shards", []))
         )
@@ -1289,7 +1286,7 @@ class ElasticMultiplexAdapter(BaseAdapter):
             errors.extend(deduped_errs.values())
             if raise_errors and errors:
                 # raise the same as elasticsearch-py does
-                raise BulkIndexError(f"{len(errors)} document(s) failed to index.", errors)
+                raise ESBulkIndexError(f"{len(errors)} document(s) failed to index.", errors)
             success_count += (len(chunk) - len(deduped_errs))
         return success_count, errors
 
@@ -1369,9 +1366,9 @@ class ElasticMultiplexAdapter(BaseAdapter):
         """
         try:
             self.bulk_delete([doc_id], refresh=refresh)
-        except BulkIndexError as exc:
+        except ESBulkIndexError as exc:
             resp = list(exc.errors[0].values())[0]
-            raise NotFoundError(resp.pop("status"), str(resp), resp) from exc
+            raise ESNotFound(resp.pop("status"), str(resp), resp) from exc
 
     def index(self, doc, refresh=False):
         """Index into both primary and secondary via the ``bulk()`` method in
@@ -1379,9 +1376,9 @@ class ElasticMultiplexAdapter(BaseAdapter):
         """
         try:
             self.bulk_index([doc], refresh=refresh)
-        except BulkIndexError as exc:
+        except ESBulkIndexError as exc:
             resp = list(exc.errors[0].values())[0]
-            raise TransportError(resp.pop("status"), str(resp), resp) from exc
+            raise ESTransportError(resp.pop("status"), str(resp), resp) from exc
 
     def update(self, doc_id, fields, return_doc=False, refresh=False,
                _upsert=False, **kw):
@@ -1440,6 +1437,14 @@ def _backend_for_export():
 
 
 def _make_backend(for_export=False):
+    version = settings.ELASTICSEARCH_MAJOR_VERSION
+    if version < 6:
+        raise RuntimeError(
+            f"Elasticsearch {version} is no longer supported. Please upgrade Elasticsearch. Details: "
+            "https://commcare-cloud.readthedocs.io/en/latest/changelog/0087-upgrade-to-es-6.html"
+        )
+    if version != 6:
+        raise ValueError(f"ELASTICSEARCH_MAJOR_VERSION must be 6, given {version}")
     return Es6Backend(_elastic_hosts(), timeout=settings.ES_SEARCH_TIMEOUT, for_export=for_export)
 
 
