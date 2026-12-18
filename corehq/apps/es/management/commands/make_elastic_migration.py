@@ -65,6 +65,8 @@ class Command(makemigrations.Command):
         self.empty = options["empty"]
         # self.migration_name is also required by 'write_migration_files()'
         self.migration_name = options["name"]
+        # used in super().log()
+        self.scriptable = options["scriptable"]
 
         self.target_versions = options['target_versions']
 
