@@ -27,63 +27,28 @@ EMAIL = 'bouncer@example.com'
 SYSTEM_EMAIL = 'system_email@example.com'
 
 
-class TestBouncedEmails(TestCase):
-    EXPIRED_TRANSIENT_AT_THRESH = 'expired_transient@gmail.com'
-    SYSTEM_EMAIL = 'system_email_dont_bounce@dimagi.com'
-
-    @staticmethod
-    def _create_permanent_meta(email_address, sub_type, num_records=1):
-        bounced_email = BouncedEmail.objects.create(email=email_address)
-        for rec_num in range(0, num_records):
-            PermanentBounceMeta.objects.create(
-                bounced_email=bounced_email,
-                timestamp=datetime.datetime.utcnow(),
-                sub_type=sub_type,
-            )
-
-    @staticmethod
-    def _create_transient_meta(email_address, num_records=1, timestamp=None):
-        for rec_num in range(0, num_records):
-            transient_bounce = TransientBounceEmail.objects.create(
-                email=email_address,
-                timestamp=timestamp or datetime.datetime.utcnow(),
-            )
-            if timestamp:
-                transient_bounce.created = timestamp
-                transient_bounce.save()
-
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        cls._create_permanent_meta(
-            cls.SYSTEM_EMAIL,
-            BounceSubType.GENERAL,
-            BOUNCE_EVENT_THRESHOLD + 1,
-        )
-
-    def setUp(self):
-        super().setUp()
-        self._create_transient_meta(
-            self.EXPIRED_TRANSIENT_AT_THRESH,
-            BOUNCE_EVENT_THRESHOLD + 1,
-            timestamp=datetime.datetime.utcnow() - datetime.timedelta(days=2)
-        )
-
-    def test_expired_transient_cleanup(self):
-        self.assertEqual(
-            TransientBounceEmail.get_expired_query().count(),
+class TestDeleteExpiredBounces(TestCase):
+    def test_expired_transient_bounces_are_deleted(self):
+        _create_transient(EMAIL, BOUNCE_EVENT_THRESHOLD + 1, expired=True)
+        assert TransientBounceEmail.get_expired_query().count() == (
             BOUNCE_EVENT_THRESHOLD + 1
         )
+
         TransientBounceEmail.delete_expired_bounces()
-        self.assertEqual(
-            TransientBounceEmail.get_expired_query().count(),
-            0
-        )
 
+        assert TransientBounceEmail.get_expired_query().count() == 0
+
+
+class TestGetBouncedSystemEmails(TestCase):
     @override_settings(SOFT_ASSERT_EMAIL=SYSTEM_EMAIL)
-    def test_get_bounced_system_emails(self):
-        self.assertEqual(get_bounced_system_emails(), [self.SYSTEM_EMAIL])
+    def test_bounced_system_email_is_returned(self):
+        _create_permanent(
+            SYSTEM_EMAIL, BounceSubType.GENERAL, BOUNCE_EVENT_THRESHOLD + 1
+        )
+        assert get_bounced_system_emails() == [SYSTEM_EMAIL]
 
+
+class TestGetValidRecipients(TestCase):
     def test_recipients_are_dropped_only_when_sender_domain_is_blocked(self):
         recipients = ['imok@gmail.com', 'foo@gmail.com', 'jdoe@dimagi.com']
         assert get_valid_recipients(recipients) == recipients
