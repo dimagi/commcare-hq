@@ -26,7 +26,7 @@ class Command(BaseCommand):
         for adapter in es_indices:
             old_settings = es_manager.index_get_settings(adapter.index_name)
             old_number_of_replicas = int(old_settings['number_of_replicas'])
-            new_number_of_replicas = render_index_tuning_settings(adapter.index_name)['number_of_replicas']
+            new_number_of_replicas = render_index_tuning_settings(adapter.settings_key)['number_of_replicas']
 
             if old_number_of_replicas != new_number_of_replicas:
                 print("[{}]:\n  Number of replicas changing from {!r} to {!r}".format(
