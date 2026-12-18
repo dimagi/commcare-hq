@@ -26,7 +26,7 @@ from ..client import (
     get_backend,
     manager,
 )
-from ..backends import Es6Backend, Es9Backend
+from ..backends import Es9Backend, _stable_api
 from ..const import INDEX_CONF_REINDEX, INDEX_CONF_STANDARD, SCROLL_KEEPALIVE
 from ..exceptions import (
     ESBulkIndexError,
@@ -111,14 +111,14 @@ class TestClient(SimpleTestCase):
 
     def test_get_backend(self):
         backend = get_backend()
-        self.assertIsInstance(backend, Es6Backend)
-        self.assertFalse(backend.client.transport.retry_on_timeout)
+        self.assertEqual(backend.major_version, settings.ELASTICSEARCH_MAJOR_VERSION)
+        self.assertFalse(_retries_on_timeout(backend))
 
     def test_get_backend_for_export(self):
         export_backend = get_backend(for_export=True)
-        self.assertIsInstance(export_backend, Es6Backend)
-        self.assertTrue(export_backend.client.transport.retry_on_timeout)
-        self.assertEqual(export_backend.client.transport.kwargs, {"timeout": 300})
+        self.assertEqual(export_backend.major_version, settings.ELASTICSEARCH_MAJOR_VERSION)
+        self.assertTrue(_retries_on_timeout(export_backend))
+        self.assertEqual(_request_timeout(export_backend), 300)
 
     @override_settings(ELASTICSEARCH_MAJOR_VERSION=5)
     def test_get_backend_rejects_old_versions(self):
@@ -159,7 +159,7 @@ class TestBaseAdapter(SimpleTestCase):
         self.assertTrue(BaseAdapter().ping())
         # discard cached client so we get a new one
         _backend_default.reset_cache()
-        with override_settings(ELASTICSEARCH_HOSTS=["localhost:65536"]):  # bad port
+        with override_settings(ELASTICSEARCH_HOSTS=["localhost:65535"]):  # nothing listening
             ping_fail_adapter = BaseAdapter()
             self.assertFalse(ping_fail_adapter.ping())
         # discard again so later tests get a valid client
@@ -268,11 +268,7 @@ class TestElasticManageAdapter(AdapterWithIndexTestCase):
         self.adapter.cluster_routing(enabled=False)
         # now set it and test
         self.adapter.cluster_routing(enabled=True)
-        settings = self.adapter._es.cluster.get_settings(flat_settings=True)
-        self.assertEqual(
-            settings["transient"]["cluster.routing.allocation.enable"],
-            "all",
-        )
+        self.assertEqual(self._cluster_routing_setting(), "all")
         self._clear_cluster_routing()
 
     def test_cluster_routing_disable(self):
@@ -280,11 +276,7 @@ class TestElasticManageAdapter(AdapterWithIndexTestCase):
         self._clear_cluster_routing(verify=True)
         # now set it and test
         self.adapter.cluster_routing(enabled=False)
-        settings = self.adapter._es.cluster.get_settings(flat_settings=True)
-        self.assertEqual(
-            settings["transient"]["cluster.routing.allocation.enable"],
-            "none",
-        )
+        self.assertEqual(self._cluster_routing_setting(), self.adapter._backend.disabled_routing)
         self._clear_cluster_routing()
 
     def _clear_cluster_routing(self, verify=False):
@@ -298,8 +290,13 @@ class TestElasticManageAdapter(AdapterWithIndexTestCase):
             # ESTransportError(400, 'action_request_validation_exception', 'Validation Failed: 1: no settings to update;')  # noqa: E501
             pass
         if verify:
-            settings = self.adapter._es.cluster.get_settings(flat_settings=True)
-            self.assertIsNone(settings["transient"].get("cluster.routing.allocation.enable"))
+            self.assertIsNone(self._cluster_routing_setting())
+
+    def _cluster_routing_setting(self):
+        # ES6 sets it as a transient setting, ES9 as a persistent one
+        settings = self.adapter._es.cluster.get_settings(flat_settings=True)
+        name = "cluster.routing.allocation.enable"
+        return settings["transient"].get(name, settings["persistent"].get(name))
 
     def test_get_node_info(self):
         info = self.adapter._es.nodes.info()
@@ -380,7 +377,8 @@ class TestElasticManageAdapter(AdapterWithIndexTestCase):
         Elasticsearch cluster will _always_ return at least one task (which is
         observed to be true in at least Elasticsearch 2.4).
         """
-        response = self.adapter._es.tasks.list()
+        with _stable_api():
+            response = self.adapter._es.tasks.list()
         parsed = self.adapter._parse_task_result(response, _return_one=False)
         task_id = list(parsed)[0]  # get the first task_id
         # prune the response of all tasks but one
@@ -541,8 +539,8 @@ class TestElasticManageAdapter(AdapterWithIndexTestCase):
                 )
                 # After reindex `doc_id` should be present in all the docs
                 for doc_id in all_ids:
-                    result = manager._es.get(index=SECONDARY_INDEX, doc_type=test_adapter.type, id=doc_id)
-                    self.assertEqual(doc_id, result['_source']['doc_id'])
+                    source = manager._backend.get_source(SECONDARY_INDEX, test_adapter.type, doc_id)
+                    self.assertEqual(doc_id, source['doc_id'])
 
                 self.assertEqual(self._get_all_doc_ids_in_index(SECONDARY_INDEX), all_ids)
 
@@ -623,12 +621,12 @@ class TestElasticManageAdapter(AdapterWithIndexTestCase):
                     id, source = user_adapter.from_python(mobile_user)
                     # Manually set password field because now it is removed in from_python
                     source['password'] = '12345678'
-                    manager._es.index(
+                    manager._backend.index(
                         user_adapter.index_name,
                         user_adapter.type,
-                        source,
                         id,
-                        refresh=True
+                        source,
+                        refresh=True,
                     )
 
                 # Get the saved user from ES
@@ -679,7 +677,7 @@ class TestElasticManageAdapter(AdapterWithIndexTestCase):
         return all_ids
 
     def _get_all_doc_ids_in_index(self, index):
-        docs = test_adapter._es.search(index, body={}, _source=False)
+        docs = test_adapter._es.search(index=index, body={"_source": False})
         return set([doc['_id'] for doc in docs['hits']['hits']])
 
     def test_indices_refresh(self):
@@ -700,6 +698,7 @@ class TestElasticManageAdapter(AdapterWithIndexTestCase):
         self.assertEqual([{"_id": "1", "entropy": 3, "value": "test"}], docs)
 
     def test_indices_refresh_requires_list_similar(self):
+        self.adapter.index_create(self.index)
         self.adapter.indices_refresh([self.index])  # does not raise for list
         self.adapter.indices_refresh((self.index,))  # does not raise for tuple
         self.adapter.indices_refresh({self.index})  # does not raise for set
@@ -825,8 +824,8 @@ class TestElasticManageAdapter(AdapterWithIndexTestCase):
 
     def _get_index_settings(self, index, setting_name=None):
         info = self.adapter._es.indices.get_settings(
-            index,
-            setting_name,
+            index=index,
+            name=setting_name,
             flat_settings=True,
             # include_defaults=True,  # not supported in Elastic 2.4
         )[index]["settings"]
@@ -1147,7 +1146,7 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
             doc_id = hit["_id"]
             self.assertEqual(hit, {
                 "_index": self.adapter.index_name,
-                "_type": self.adapter.type,
+                **_type_meta(self.adapter),
                 "_id": doc_id,
                 "_source": by_id[doc_id],
             })
@@ -1216,7 +1215,7 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
                 doc_id = hit["_id"]
                 self.assertEqual(hit, {
                     "_index": self.adapter.index_name,
-                    "_type": self.adapter.type,
+                    **_type_meta(self.adapter),
                     "_id": doc_id,
                     "_source": by_id[doc_id],
                 })
@@ -1439,7 +1438,7 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
         self.assertEqual(error_info, {
             "result": "not_found",
             "_index": self.adapter.index_name,
-            "_type": self.adapter.type,
+            **_type_meta(self.adapter),
             "_id": missing_id,
         })
 
@@ -1599,7 +1598,7 @@ class TestElasticDocumentAdapterWithoutRequests(SimpleTestCase):
         doc_id, source = self.adapter.from_python(doc)
         expected = {
             "_index": self.adapter.index_name,
-            "_type": self.adapter.type,
+            **_type_meta(self.adapter),
             "_op_type": "index",
             "_id": doc_id,
             "_source": source,
@@ -1611,7 +1610,7 @@ class TestElasticDocumentAdapterWithoutRequests(SimpleTestCase):
         action = BulkActionItem.delete(doc)
         expected = {
             "_index": self.adapter.index_name,
-            "_type": self.adapter.type,
+            **_type_meta(self.adapter),
             "_op_type": "delete",
             "_id": doc.id,
         }
@@ -1622,7 +1621,7 @@ class TestElasticDocumentAdapterWithoutRequests(SimpleTestCase):
         action = BulkActionItem.delete_id(doc.id)
         expected = {
             "_index": self.adapter.index_name,
-            "_type": self.adapter.type,
+            **_type_meta(self.adapter),
             "_op_type": "delete",
             "_id": doc.id,
         }
@@ -2359,3 +2358,22 @@ class OneshotIterable:
 
 class IterableExhaustedError(Exception):
     pass
+
+
+def _type_meta(adapter):
+    """Return the ``_type`` metadata that ES6 adds to documents and bulk
+    actions. ES9 has no mapping types.
+    """
+    return {"_type": adapter.type} if adapter._backend.major_version == 6 else {}
+
+
+def _retries_on_timeout(backend):
+    if backend.major_version == 6:
+        return backend.client.transport.retry_on_timeout
+    return backend.client._retry_on_timeout is True
+
+
+def _request_timeout(backend):
+    if backend.major_version == 6:
+        return backend.client.transport.kwargs["timeout"]
+    return backend.client._request_timeout

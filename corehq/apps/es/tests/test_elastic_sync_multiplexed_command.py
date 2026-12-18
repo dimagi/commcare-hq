@@ -253,7 +253,7 @@ class TestESSyncUtil(SimpleTestCase):
         manager.index_create(closed_index_name, {"mappings": {type_: mappings}, "settings": settings})
 
         # Index a doc before closing it
-        manager._es.index(closed_index_name, doc_type=type_, body={'value': 'a test doc'}, id="1234", timeout='5m')
+        manager._backend.index(closed_index_name, type_, "1234", {'value': 'a test doc'}, refresh=False)
         manager.index_close(closed_index_name)
 
         # Ensure the closed index exist
@@ -289,7 +289,7 @@ class TestESSyncUtil(SimpleTestCase):
             manager.index_create(index, {"mappings": {type_: mappings}, "settings": settings})
 
         # Create a closed index too
-        manager._es.index(residual_index_names[0], doc_type=type_, body={'value': 'a test doc'}, id="1234")
+        manager._backend.index(residual_index_names[0], type_, "1234", {'value': 'a test doc'}, refresh=False)
         manager.index_close(residual_index_names[0])
 
         # Ensure all indices exists
