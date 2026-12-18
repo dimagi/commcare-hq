@@ -23,7 +23,7 @@
     <i class="fa fa-download" aria-hidden="true"></i>
     {% trans "Download" %}
   </a>
-  <!-- ko if: failure() && !hasFailedCases() -->
+  <!-- ko if: failure() && !hasFailureDetails() -->
   <div
     class="text-danger small mt-1"
     role="alert"
@@ -34,7 +34,7 @@
     class="modal fade"
     tabindex="-1"
     role="dialog"
-    data-bind="modal: hasFailedCases, event: {'hidden.bs.modal': onFailuresHidden}"
+    data-bind="modal: hasFailureDetails, event: {'hidden.bs.modal': onFailureDetailsHidden}"
   >
     <div class="modal-dialog modal-dialog-scrollable">
       <div class="modal-content">
@@ -71,7 +71,7 @@
           <button
             type="button"
             class="btn btn-primary"
-            data-bind="click: onClickGenerateRemaining, visible: canGenerateRemaining"
+            data-bind="click: onClickGeneratePartial, visible: canGeneratePartial"
           >
             {% trans "Generate for remaining cases" %}
           </button>
