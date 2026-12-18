@@ -25,7 +25,7 @@ from corehq.apps.change_feed.connection import (
     get_kafka_client,
     get_kafka_consumer,
 )
-from corehq.apps.es.client import manager
+from corehq.apps.es.client import configured_clusters
 from corehq.apps.es.groups import group_adapter
 from corehq.apps.formplayer_api.utils import get_formplayer_url
 from corehq.apps.hqadmin.escheck import check_es_cluster_health
@@ -87,18 +87,21 @@ def check_kafka():
 
 @change_log_level('urllib3.connectionpool', logging.WARNING)
 def check_elasticsearch():
-    try:
-        cluster_health = check_es_cluster_health()
-    except Exception:
-        notify_exception(None, message="Error while checking elasticsearch cluster health")
-        return ServiceStatus(False, "Something went wrong checking cluster health")
+    clusters = configured_clusters()
+    for cluster in clusters:
+        name = f"{cluster.capitalize()} cluster" if len(clusters) > 1 else "Cluster"
+        try:
+            cluster_health = check_es_cluster_health(cluster)
+        except Exception:
+            notify_exception(None, message=f"Error while checking elasticsearch {cluster} cluster health")
+            return ServiceStatus(False, f"Something went wrong checking {name.lower()} health")
 
-    if cluster_health == 'red':
-        return ServiceStatus(False, "Cluster health at %s" % cluster_health)
+        if cluster_health == 'red':
+            return ServiceStatus(False, f"{name} health at {cluster_health}")
 
     # Writing to a missing index would make Elasticsearch create it with
     # guessed mappings, which HQ's index creation then skips.
-    if not manager.index_exists(group_adapter.index_name):
+    if not group_adapter.manager.index_exists(group_adapter.index_name):
         return ServiceStatus(False, f"Index {group_adapter.index_name} does not exist")
 
     doc_id = f'elasticsearch-service-check-{uuid.uuid4().hex[:7]}'

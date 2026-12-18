@@ -1,7 +1,7 @@
-from corehq.apps.es.client import manager
+from corehq.apps.es.client import DEFAULT_CLUSTER, get_manager
 
 
-def check_es_cluster_health():
+def check_es_cluster_health(cluster=DEFAULT_CLUSTER):
     """Get an indicator of how the ElasticSearch cluster is running
 
     The color state of the cluster health is just a simple indicator for
@@ -11,4 +11,4 @@ def check_es_cluster_health():
     There are better realtime tools for monitoring ES clusters which
     should probably be looked at. specifically paramedic or bigdesk
     """
-    return manager.cluster_health()["status"]
+    return get_manager(cluster).cluster_health()["status"]
