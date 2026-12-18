@@ -341,8 +341,8 @@ class ESQuery(object):
         source = include
         if exclude:
             source = {
-                'include': include,
-                'exclude': exclude
+                'includes': include,
+                'excludes': exclude
             }
         query = self.clone()
         query._source = source

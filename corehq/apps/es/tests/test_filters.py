@@ -340,3 +340,14 @@ class TestFiltersRun(SimpleTestCase):
             FormES().remove_default_filters().doc_id(ids).exclude_source().run().doc_ids,
             ids
         )
+
+    def test_source_includes_and_excludes_fields(self):
+        form_adapter.index({
+            '_id': 'doc1',
+            'domain': 'd',
+            'app_id': 'a',
+            'form': {'question': 'yes', 'meta': {'username': 'someone'}},
+        }, refresh=True)
+        query = FormES().remove_default_filters().source(['form'], exclude=['form.meta'])
+
+        assert query.run().hits == [{'_id': 'doc1', 'form': {'question': 'yes'}}]
