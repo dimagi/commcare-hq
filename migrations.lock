@@ -538,6 +538,7 @@ es
  0016_add_new_index_for_cc_perf
  0017_add_is_account_confirmed
  0018_add_new_index_for_philly_ubr
+ 0019_add_indices_for_es9
 experiments
  0001_initial
 export
