@@ -39,7 +39,7 @@ from .exceptions import (
     TaskError,
     TaskMissing,
 )
-from .backends import Es6Backend
+from .backends import Es6Backend, Es9Backend
 from .index.analysis import DEFAULT_ANALYSIS
 from .utils import index_runtime_name
 
@@ -1443,9 +1443,10 @@ def _make_backend(for_export=False):
             f"Elasticsearch {version} is no longer supported. Please upgrade Elasticsearch. Details: "
             "https://commcare-cloud.readthedocs.io/en/latest/changelog/0087-upgrade-to-es-6.html"
         )
-    if version != 6:
-        raise ValueError(f"ELASTICSEARCH_MAJOR_VERSION must be 6, given {version}")
-    return Es6Backend(_elastic_hosts(), timeout=settings.ES_SEARCH_TIMEOUT, for_export=for_export)
+    backend_class = {6: Es6Backend, 9: Es9Backend}.get(version)
+    if backend_class is None:
+        raise ValueError(f"ELASTICSEARCH_MAJOR_VERSION must be 6 or 9, given {version}")
+    return backend_class(_elastic_hosts(), timeout=settings.ES_SEARCH_TIMEOUT, for_export=for_export)
 
 
 def _elastic_hosts():

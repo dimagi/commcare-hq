@@ -21,11 +21,12 @@ from ..client import (
     _backend_default,
     _backend_for_export,
     _elastic_hosts,
+    _make_backend,
     create_document_adapter,
     get_backend,
     manager,
 )
-from ..backends import Es6Backend
+from ..backends import Es6Backend, Es9Backend
 from ..const import INDEX_CONF_REINDEX, INDEX_CONF_STANDARD, SCROLL_KEEPALIVE
 from ..exceptions import (
     ESBulkIndexError,
@@ -124,9 +125,13 @@ class TestClient(SimpleTestCase):
         with self.assertRaisesRegex(RuntimeError, "no longer supported"):
             get_backend()
 
+    @override_settings(ELASTICSEARCH_MAJOR_VERSION=9)
+    def test_make_backend_for_es9(self):
+        self.assertIsInstance(_make_backend(), Es9Backend)
+
     @override_settings(ELASTICSEARCH_MAJOR_VERSION=7)
     def test_get_backend_rejects_unknown_versions(self):
-        with self.assertRaisesRegex(ValueError, "must be 6"):
+        with self.assertRaisesRegex(ValueError, "must be 6 or 9"):
             get_backend()
 
     def test_get_backend_is_memoized(self):
