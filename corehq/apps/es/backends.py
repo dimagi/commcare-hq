@@ -17,6 +17,8 @@ Every public backend method raises HQ's exceptions (``exceptions.py``), never
 the client library's.
 """
 import functools
+import warnings
+from contextlib import contextmanager
 
 import elasticsearch6
 import elasticsearch6.helpers
@@ -287,6 +289,18 @@ class _CompatNdjsonSerializer(_CommCareJsonMixin, es9_serializer.CompatibilityMo
     pass
 
 
+@contextmanager
+def _stable_api():
+    """Silence the library's warning that an API is a technical preview.
+
+    The tasks API has been in Elasticsearch since 2.3; the library marks it
+    experimental because its response format is not specified.
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", elasticsearch9.exceptions.GeneralAvailabilityWarning)
+        yield
+
+
 class Es9Backend(ElasticBackend):
     major_version = 9
     lib = elasticsearch9
@@ -379,3 +393,56 @@ class Es9Backend(ElasticBackend):
 
     def bulk_action(self, action, type_):
         return action
+
+    # management
+
+    def indices_create(self, index, metadata):
+        self.client.indices.create(index=index, body=es9_dialect.rewrite_index_metadata(metadata))
+
+    def indices_validate_query(self, index, query, params):
+        return self._response(self.client.indices.validate_query(
+            index=index, body=es9_dialect.rewrite_query(query), **(params or {})))
+
+    def cluster_put_settings(self, settings, transient=True, flat_settings=True):
+        # Transient cluster settings are deprecated since 7.16.
+        self.client.cluster.put_settings(persistent=settings, flat_settings=flat_settings)
+
+    def indices_put_mapping(self, index, type_, mapping):
+        mapping = es9_dialect.rewrite_mapping(mapping)
+        return self._response(self.client.indices.put_mapping(
+            index=index, body=mapping, expand_wildcards="none"))
+
+    def indices_get_mapping(self, index, type_):
+        response = self._response(
+            self.client.indices.get_mapping(index=index, expand_wildcards="none"))
+        try:
+            return response[index]["mappings"] or None
+        except KeyError:
+            return None  # index exists but does not have a mapping
+
+    def indices_get_alias(self):
+        # Leave out hidden and system indexes (e.g. .tasks), as ES6 had none.
+        return self._response(self.client.indices.get_alias(expand_wildcards="open,closed"))
+
+    def indices_update_aliases(self, actions):
+        # "_all" includes system indexes, which ES9 warns about. With "*" a
+        # remove action ignores indexes that lack the alias, as with "_all".
+        actions = {"actions": [
+            {op: {**params, "index": "*"} if params.get("index") == "_all" else params}
+            for action in actions["actions"] for op, params in action.items()
+        ]}
+        self.client.indices.update_aliases(body=actions)
+
+    def tasks_get(self, task_id):
+        with _stable_api():
+            return self._response(self.client.tasks.get(task_id=task_id))
+
+    def tasks_cancel(self, task_id):
+        with _stable_api():
+            return self._response(self.client.tasks.cancel(task_id=task_id))
+
+    def reindex_dest_options(self):
+        # ES 7+ rejects op_type=create together with version_type=external
+        # (HTTP 400). External versioning alone would overwrite the tombstones
+        # the multiplexer writes during a reindex, bringing deleted docs back.
+        return {"op_type": "create"}

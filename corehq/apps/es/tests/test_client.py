@@ -649,6 +649,22 @@ class TestElasticManageAdapter(AdapterWithIndexTestCase):
                 self.assertEqual(user['doc_id'], '1')
                 assert 'password' not in user, "password exists in source index"
 
+    def test_reindex_keeps_tombstones_in_the_destination(self):
+        # The multiplexer writes a tombstone when a document is deleted
+        # during a reindex; the reindex must not bring the document back.
+        secondary_adapter = create_document_adapter(test_adapter.__class__, 'secondary_index', test_adapter.type)
+        dest = secondary_adapter.index_name
+
+        with temporary_index(test_adapter.index_name, test_adapter.type, test_adapter.mapping):
+            test_adapter.index(TestDoc("1", "val_1"), refresh=True)
+
+            with temporary_index(dest, test_adapter.type, test_adapter.mapping):
+                secondary_adapter._index("1", Tombstone.create_document(), True)
+
+                manager.reindex(test_adapter.index_name, dest, wait_for_completion=True, refresh=True)
+
+                self.assertEqual(secondary_adapter.get("1"), {"_id": "1", **Tombstone.create_document()})
+
     def _index_test_docs_for_reindex(self):
         all_ids = set([str(i) for i in range(1, 10)])
 
