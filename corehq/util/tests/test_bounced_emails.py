@@ -126,10 +126,6 @@ class TestBouncedEmails(TestCase):
             timestamp=datetime.datetime.utcnow() - datetime.timedelta(days=2)
         )
 
-    def tearDown(self):
-        TransientBounceEmail.objects.all().delete()
-        super().tearDown()
-
     @classmethod
     def tearDownClass(cls):
         BLOCKED_EMAIL_DOMAIN_RECIPIENTS.set(
@@ -138,9 +134,6 @@ class TestBouncedEmails(TestCase):
         BLOCKED_DOMAIN_EMAIL_SENDERS.set(
             cls.bad_domain, False, namespace=NAMESPACE_DOMAIN
         )
-        ComplaintBounceMeta.objects.all().delete()
-        PermanentBounceMeta.objects.all().delete()
-        BouncedEmail.objects.all().delete()
         super().tearDownClass()
 
     @override_settings(SOFT_ASSERT_EMAIL=SYSTEM_EMAIL)
