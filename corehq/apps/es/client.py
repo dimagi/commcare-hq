@@ -1170,7 +1170,9 @@ class BulkActionItem:
 class ElasticMultiplexAdapter(BaseAdapter):
 
     def __init__(self, primary_adapter, secondary_adapter):
-        super().__init__()
+        # No backend of its own: the primary and secondary may live on
+        # different clusters, and writes go to each index's cluster.
+        self.cluster = primary_adapter.cluster
         self.index_name = primary_adapter.index_name
         self.type = primary_adapter.type
 
@@ -1178,6 +1180,10 @@ class ElasticMultiplexAdapter(BaseAdapter):
         self.secondary = secondary_adapter
         # TODO document this better
         self.secondary.from_python = self.from_python
+
+    @property
+    def _backend(self):
+        return self.primary._backend
 
     @property
     def mapping(self):
@@ -1237,11 +1243,10 @@ class ElasticMultiplexAdapter(BaseAdapter):
     def search(self, *args, **kw):
         return self.primary.search(*args, **kw)
 
-    def _get_case_search_sub_index_docs(self, action):
+    def _get_case_search_sub_index_adapter(self, action):
         from corehq.apps.es.case_search import multiplex_to_adapter
         if self.canonical_name == HQ_CASE_SEARCH_INDEX_CANONICAL_NAME:
-            sub_index_adapter = multiplex_to_adapter(self.primary._get_domain_from_doc(action.doc))
-            return sub_index_adapter._render_bulk_action(action) if sub_index_adapter else None
+            return multiplex_to_adapter(self.primary._get_domain_from_doc(action.doc))
 
     # Elastic index write methods (multiplexed between both adapters)
     def bulk(self, actions, refresh=False, raise_errors=True):
@@ -1255,35 +1260,43 @@ class ElasticMultiplexAdapter(BaseAdapter):
         indexes in parallel. Tombstone documents are indexed on the secondary
         for any ``delete`` actions which succeed on the primary but fail on the
         secondary.
+
+        When the indexes live on different clusters, each chunk is sent as one
+        bulk request per cluster, and the errors of both are merged.
         """
         success_count = 0
         errors = []
         for chunk in chunked(self._iter_pruned_actions(actions), 250):
-            payload = []
+            payloads = {}  # {cluster: (backend, [action, ...])}
+
+            def add(adapter, bulk_action):
+                backend, payload = payloads.setdefault(adapter.cluster, (adapter._backend, []))
+                payload.append(bulk_action)
+
             for action in chunk:
-                # apply the chunk to both indexes in parallel
-                payload.append(self.primary._render_bulk_action(action))
+                add(self.primary, self.primary._render_bulk_action(action))
                 if action.is_delete:
                     # Always create a tombstone on secondary index when delete is issued on primary
                     if action.doc is None:
                         doc_id = action.doc_id
                     else:
                         doc_id = self.from_python(action.doc)[0]
-                    payload.append(
-                        self.secondary._render_bulk_action(
-                            BulkActionItem.index(Tombstone(doc_id)),
-                            forbid_tombstones=False
-                        )
-                    )
+                    add(self.secondary, self.secondary._render_bulk_action(
+                        BulkActionItem.index(Tombstone(doc_id)),
+                        forbid_tombstones=False
+                    ))
                 else:
-                    payload.append(self.secondary._render_bulk_action(action))
-                    sub_index_docs = self._get_case_search_sub_index_docs(action)
-                    if sub_index_docs:
-                        payload.append(sub_index_docs)
+                    add(self.secondary, self.secondary._render_bulk_action(action))
+                    sub_index_adapter = self._get_case_search_sub_index_adapter(action)
+                    if sub_index_adapter:
+                        add(sub_index_adapter, sub_index_adapter._render_bulk_action(action))
 
-            _, chunk_errs = self._backend.bulk(payload, chunk_size=len(payload),
-                                               refresh=refresh, raise_on_error=False,
-                                               raise_on_exception=raise_errors)
+            chunk_errs = []
+            for backend, payload in payloads.values():
+                _, errs = backend.bulk(payload, chunk_size=len(payload),
+                                       refresh=refresh, raise_on_error=False,
+                                       raise_on_exception=raise_errors)
+                chunk_errs.extend(errs)
             deduped_errs = {}
             for error in chunk_errs:
                 doc_id, index_name = self._parse_bulk_error(error)

@@ -191,26 +191,28 @@ class ElasticCaseSearch(ElasticDocumentAdapter):
         """
         Selectively multiplexes writes to a sub index based on the domain of the doc.
         """
-        sub_index_adapter = multiplex_to_adapter(self._get_domain_from_doc(doc))
-        if sub_index_adapter:
-            # If we get a valid sub index adapter then we multiplex writes
-            doc_obj = BulkActionItem.index(doc)
-            payload = [self._render_bulk_action(doc_obj), sub_index_adapter._render_bulk_action(doc_obj)]
-            return self._bulk(payload, refresh=refresh, raise_errors=True)
-        # If adapter is None then simply index the docs
+        if multiplex_to_adapter(self._get_domain_from_doc(doc)):
+            return self.bulk([BulkActionItem.index(doc)], refresh=refresh)
         super().index(doc, refresh=refresh)
 
     def bulk(self, actions, refresh=False, raise_errors=True):
         """
         Iterates over the list of actions and multiplexes writes to a sub index based on the domain of the doc.
+        A sub index can be on another cluster, so each cluster gets its own bulk request.
         """
-        payload = []
+        payloads = {self.cluster: (self, [])}
         for action in actions:
-            payload.append(self._render_bulk_action(action))
+            payloads[self.cluster][1].append(self._render_bulk_action(action))
             adapter = multiplex_to_adapter(self._get_domain_from_doc(action.doc))
             if adapter:
+                _, payload = payloads.setdefault(adapter.cluster, (adapter, []))
                 payload.append(adapter._render_bulk_action(action))
-        return self._bulk(payload, refresh=refresh, raise_errors=raise_errors)
+        success_count, errors = 0, []
+        for adapter, payload in payloads.values():
+            count, errs = adapter._bulk(payload, refresh=refresh, raise_errors=raise_errors)
+            success_count += count
+            errors.extend(errs)
+        return success_count, errors
 
 
 case_search_adapter = create_document_adapter(

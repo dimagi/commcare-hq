@@ -2406,6 +2406,77 @@ class TestSecondaryCluster(SimpleTestCase):
         self.assertIs(adapter.export_adapter()._backend, get_backend(True, SECONDARY_CLUSTER))
 
 
+class CaseSearchTestAdapter(TestDocumentAdapter):
+    canonical_name = const.HQ_CASE_SEARCH_INDEX_CANONICAL_NAME
+
+    def _get_domain_from_doc(self, doc):
+        return "domain"
+
+
+class TestMultiplexerAcrossClusters(SimpleTestCase):
+
+    def setUp(self):
+        self.primary = self.adapter(TestDocumentAdapter, "primary")
+        self.secondary = self.adapter(TestDocumentAdapter, "secondary", SECONDARY_CLUSTER)
+        self.addCleanup(patch.stopall)
+        self.multiplexer = ElasticMultiplexAdapter(self.primary, self.secondary)
+
+    @staticmethod
+    def adapter(cls, index_name, cluster=DEFAULT_CLUSTER):
+        adapter = cls(index_name, "doc")
+        adapter.cluster = cluster
+        backend = patch.object(adapter, "_backend").start()
+        backend.bulk.return_value = (0, [])
+        backend.bulk_action.side_effect = lambda action, type_: action
+        return adapter
+
+    def sent(self, adapter):
+        (payload,), _ = adapter._backend.bulk.call_args
+        return [(action["_op_type"], action["_index"], action["_id"]) for action in payload]
+
+    def test_bulk_sends_one_request_per_cluster(self):
+        self.multiplexer.bulk([
+            BulkActionItem.index(TestDoc("1", "one")),
+            BulkActionItem.delete_id("2"),
+        ])
+        self.assertEqual(self.sent(self.primary), [("index", "primary", "1"), ("delete", "primary", "2")])
+        self.assertEqual(self.sent(self.secondary), [("index", "secondary", "1"), ("index", "secondary", "2")])
+        self.assertEqual(self.primary._backend.bulk.call_count, 1)
+        self.assertEqual(self.secondary._backend.bulk.call_count, 1)
+
+    def test_bulk_writes_a_case_search_sub_index_on_its_own_cluster(self):
+        primary = self.adapter(CaseSearchTestAdapter, "case_search")
+        secondary = self.adapter(CaseSearchTestAdapter, "case_search_secondary", SECONDARY_CLUSTER)
+        sub_index = TestDocumentAdapter("sub_index", "doc")
+        sub_index._backend = primary._backend  # the same cluster as the primary
+        with patch("corehq.apps.es.case_search.multiplex_to_adapter", return_value=sub_index):
+            ElasticMultiplexAdapter(primary, secondary).bulk([BulkActionItem.index(TestDoc("1", "one"))])
+        self.assertEqual(self.sent(primary), [("index", "case_search", "1"), ("index", "sub_index", "1")])
+        self.assertEqual(self.sent(secondary), [("index", "case_search_secondary", "1")])
+
+    def test_bulk_merges_errors_from_both_clusters(self):
+        self.primary._backend.bulk.return_value = (1, [
+            {"delete": {"_id": "2", "_index": "primary", "status": 404}},
+        ])
+        self.secondary._backend.bulk.return_value = (1, [
+            {"index": {"_id": "1", "_index": "secondary", "status": 400}},
+        ])
+        success, errors = self.multiplexer.bulk([
+            BulkActionItem.index(TestDoc("1", "one")),
+            BulkActionItem.delete_id("2"),
+        ], raise_errors=False)
+        # a delete of a missing doc on the primary is not an error
+        self.assertEqual(errors, [{"index": {"_id": "1", "_index": "secondary", "status": 400}}])
+        self.assertEqual(success, 1)
+
+    def test_bulk_raises_errors_from_the_secondary_cluster(self):
+        self.secondary._backend.bulk.return_value = (0, [
+            {"index": {"_id": "1", "_index": "secondary", "status": 400}},
+        ])
+        with self.assertRaises(ESBulkIndexError):
+            self.multiplexer.bulk([BulkActionItem.index(TestDoc("1", "one"))])
+
+
 def _type_meta(adapter):
     """Return the ``_type`` metadata that ES6 adds to documents and bulk
     actions. ES9 has no mapping types.

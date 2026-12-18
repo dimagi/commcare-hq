@@ -1,4 +1,5 @@
-from unittest.mock import patch
+import copy
+from unittest.mock import call, patch
 
 from django.test import TestCase
 
@@ -222,3 +223,19 @@ class TestCaseSearchAdapterAlsoWritesToAnotherIndex(TestCase):
         self.assertEqual(docs_in_bha, [])
         self.assertEqual(len(docs_in_case_search), 1)
         self.assertEqual(docs_in_secondary_case_search, docs_in_case_search)
+
+
+@patch.object(ElasticCaseSearch, '_bulk', autospec=True, return_value=(1, []))
+@patch.object(ElasticCaseSearch, '_render_bulk_action', side_effect=lambda action: action.doc['_id'])
+def test_bulk_writes_a_sub_index_on_another_cluster_separately(render_patch, bulk_patch):
+    sub_index_adapter = copy.copy(case_search_bha_adapter)
+    sub_index_adapter.cluster = 'secondary'
+    actions = [BulkActionItem.index({'_id': 'c1', 'domain': 'd'})]
+    with patch('corehq.apps.es.case_search.multiplex_to_adapter', return_value=sub_index_adapter):
+        result = case_search_adapter.bulk(actions)
+
+    assert bulk_patch.call_args_list == [
+        call(case_search_adapter, ['c1'], refresh=False, raise_errors=True),
+        call(sub_index_adapter, ['c1'], refresh=False, raise_errors=True),
+    ]
+    assert result == (2, [])
