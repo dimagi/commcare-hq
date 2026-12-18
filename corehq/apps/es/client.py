@@ -15,11 +15,9 @@ from corehq.apps.es import const
 from corehq.apps.es.filters import term
 from corehq.util.es.elasticsearch import (
     BulkIndexError,
-    Elasticsearch,
     ElasticsearchException,
     NotFoundError,
     TransportError,
-    bulk,
 )
 from corehq.toggles import ES_QUERY_PREFERENCE
 from corehq.util.global_request import get_request_domain
@@ -44,8 +42,9 @@ from .exceptions import (
     TaskError,
     TaskMissing,
 )
+from .backends import Es6Backend
 from .index.analysis import DEFAULT_ANALYSIS
-from .utils import ElasticJSONSerializer, index_runtime_name
+from .utils import index_runtime_name
 
 log = logging.getLogger(__name__)
 
@@ -54,19 +53,27 @@ class BaseAdapter:
     """Base adapter that includes methods common to all adapters."""
 
     def __init__(self):
-        self._es = get_client()
+        self._backend = get_backend()
+
+    @property
+    def _es(self):
+        """The client library's ``Elasticsearch`` instance.
+
+        Prefer adapter methods: calls made with it are not version-aware.
+        """
+        return self._backend.client
 
     def info(self):
         """Return the Elasticsearch server info."""
         try:
-            return self._es.info()
+            return self._backend.info()
         except ElasticsearchException as exc:
             raise ESError("Elasticsearch is unavailable") from exc
 
     def ping(self):
         """Ping the Elasticsearch service."""
         try:
-            return self._es.ping()
+            return self._backend.ping()
         except ElasticsearchException as exc:
             raise ESError("Elasticsearch is unavailable") from exc
 
@@ -97,7 +104,7 @@ class ElasticManageAdapter(BaseAdapter):
         """
         self._validate_single_index(index)
         try:
-            if self._es.indices.get(index, expand_wildcards="none"):
+            if self._backend.indices_get(index, expand_wildcards="none"):
                 return True
         except NotFoundError:
             pass
@@ -108,7 +115,7 @@ class ElasticManageAdapter(BaseAdapter):
 
         :returns: ``dict``
         """
-        return self._es.indices.get("_all")
+        return self._backend.indices_get("_all")
 
     def get_aliases(self):
         """Return the cluster aliases information.
@@ -116,7 +123,7 @@ class ElasticManageAdapter(BaseAdapter):
         :returns: ``dict`` with format ``{<alias>: [<index>, ...], ...}``
         """
         aliases = {}
-        aliases_obj = self._es.indices.get_alias()
+        aliases_obj = self._backend.indices_get_alias()
         for index, alias_info in aliases_obj.items():
             for alias in alias_info.get("aliases", {}):
                 aliases.setdefault(alias, []).append(index)
@@ -126,7 +133,7 @@ class ElasticManageAdapter(BaseAdapter):
         """Return the Elasticsearch cluster health."""
         if index is not None:
             self._validate_single_index(index)
-        return self._es.cluster.health(index)
+        return self._backend.cluster_health(index)
 
     def cluster_routing(self, *, enabled):
         """Enable or disable cluster routing.
@@ -137,8 +144,7 @@ class ElasticManageAdapter(BaseAdapter):
         self._cluster_put_settings({"cluster.routing.allocation.enable": value})
 
     def _cluster_put_settings(self, settings, transient=True, is_flat=True):
-        set_type = "transient" if transient else "persistent"
-        self._es.cluster.put_settings({set_type: settings}, flat_settings=is_flat)
+        self._backend.cluster_put_settings(settings, transient=transient, flat_settings=is_flat)
 
     def get_node_info(self, node_id, metric):
         """Return a specific metric from the node info for an Elasticsearch node.
@@ -147,7 +153,7 @@ class ElasticManageAdapter(BaseAdapter):
         :param metric: ``str`` name of the metric to fetch
         :returns: deserialized JSON (``dict``, ``list``, ``str``, etc)
         """
-        return self._es.nodes.info(node_id, metric)["nodes"][node_id][metric]
+        return self._backend.nodes_info(node_id, metric)["nodes"][node_id][metric]
 
     def get_task(self, task_id):
         """Return the details for an active task
@@ -157,7 +163,7 @@ class ElasticManageAdapter(BaseAdapter):
         :raises: ``TaskError`` or ``TaskMissing`` (subclass of ``TaskError``)
         """
         try:
-            task_details = self._es.tasks.get(task_id=task_id)
+            task_details = self._backend.tasks_get(task_id)
             task_info = task_details['task']
             task_info['completed'] = task_details['completed']
             # A finished task carries its outcome: "error" when it failed
@@ -178,7 +184,7 @@ class ElasticManageAdapter(BaseAdapter):
         :returns: ``dict`` of task details
         :raises: ``TaskError`` or ``TaskMissing`` (subclass of ``TaskError``)
         """
-        result = self._es.tasks.cancel(task_id)
+        result = self._backend.tasks_cancel(task_id)
         return self._parse_task_result(result)
 
     @staticmethod
@@ -224,7 +230,7 @@ class ElasticManageAdapter(BaseAdapter):
         :param metadata: ``dict`` full index metadata (mappings, settings, etc)
         """
         self._validate_single_index(index)
-        self._es.indices.create(index, metadata)
+        self._backend.indices_create(index, metadata)
 
     def index_delete(self, index):
         """Delete an existing index.
@@ -232,7 +238,7 @@ class ElasticManageAdapter(BaseAdapter):
         :param index: ``str`` index name
         """
         self._validate_single_index(index)
-        self._es.indices.delete(index)
+        self._backend.indices_delete(index)
 
     def index_refresh(self, index):
         """Convenience method for refreshing a single index."""
@@ -247,13 +253,20 @@ class ElasticManageAdapter(BaseAdapter):
             raise ValueError(f"invalid list of indices: {indices}")
         for index in indices:
             self._validate_single_index(index)
-        self._es.indices.refresh(",".join(indices), expand_wildcards="none")
+        self._backend.indices_refresh(",".join(indices))
+
+    def indices_doc_stats(self):
+        """Return per-shard document stats for every index.
+
+        :returns: ``dict`` (the ``_stats/docs`` response at shard level)
+        """
+        return self._backend.indices_doc_stats()
 
     def indices_info(self):
         """Retrieve meta information about all the indices in the cluster. This will also return closed indices
         :returns: ``dict`` A dict with index name in keys and index meta information.
         """
-        indices_info = self._es.cat.indices(format='json', bytes='b')
+        indices_info = self._backend.cat_indices()
         filtered_indices_info = {}
         for info in indices_info:
             if info['index'].startswith('.'):
@@ -274,7 +287,7 @@ class ElasticManageAdapter(BaseAdapter):
         :param index: ``str`` index name
         """
         self._validate_single_index(index)
-        self._es.indices.flush(index, expand_wildcards="none")
+        self._backend.indices_flush(index)
 
     def index_close(self, index):
         """Close an index.
@@ -282,7 +295,21 @@ class ElasticManageAdapter(BaseAdapter):
         :param index: ``str`` index name
         """
         self._validate_single_index(index)
-        self._es.indices.close(index, expand_wildcards="none")
+        self._backend.indices_close(index)
+
+    def indices_close(self, indices):
+        """Close indices given as a comma-separated string (``_all`` closes
+        every open index). Used by snapshot restores.
+        """
+        self._backend.indices_close(indices, expand_wildcards="open")
+
+    def indices_open(self, indices):
+        """Open indices given as a comma-separated string."""
+        self._backend.indices_open(indices)
+
+    def snapshot_restore(self, repository, snapshot, body=None, **kw):
+        """Restore a snapshot (see the Elasticsearch snapshot restore API)."""
+        return self._backend.snapshot_restore(repository, snapshot, body=body, **kw)
 
     def index_put_alias(self, index, name):
         """Assign an alias to an existing index. This uses the
@@ -299,7 +326,7 @@ class ElasticManageAdapter(BaseAdapter):
         self._validate_single_index(index)
         self._validate_single_index(name)
         # remove the alias (if assigned) and (re)assign it in a single request
-        self._es.indices.update_aliases({"actions": [
+        self._backend.indices_update_aliases({"actions": [
             {"remove": {"index": "_all", "alias": name}},
             {"add": {"index": index, "alias": name}},
         ]})
@@ -342,7 +369,7 @@ class ElasticManageAdapter(BaseAdapter):
         if not (list(settings) == ["index"]
                 or all(key.startswith("index.") for key in settings)):
             raise ValueError(f"Invalid index settings: {settings}")
-        return self._es.indices.put_settings(settings, index)
+        return self._backend.indices_put_settings(index, settings)
 
     def index_put_mapping(self, index, type_, mapping):
         """Update the mapping for a doc type on an index.
@@ -352,8 +379,7 @@ class ElasticManageAdapter(BaseAdapter):
         :param mapping: ``dict`` mapping for the provided doc type
         """
         self._validate_single_index(index)
-        return self._es.indices.put_mapping(doc_type=type_, body=mapping, index=index,
-                                            expand_wildcards="none")
+        return self._backend.indices_put_mapping(index, type_, mapping)
 
     def index_get_mapping(self, index, type_):
         """Returns the current mapping for a doc type on an index.
@@ -363,12 +389,7 @@ class ElasticManageAdapter(BaseAdapter):
         :returns: mapping ``dict`` or ``None`` if index does not have a mapping
         """
         self._validate_single_index(index)
-        response = self._es.indices.get_mapping(index, type_, expand_wildcards="none")
-        try:
-            index_data = response[index]
-        except KeyError:
-            return None  # index exists but does not have a mapping
-        return index_data["mappings"][type_]
+        return self._backend.indices_get_mapping(index, type_)
 
     def index_get_settings(self, index, values=None):
         """Returns the current settings for an index.
@@ -381,18 +402,14 @@ class ElasticManageAdapter(BaseAdapter):
         :raises: ``KeyError`` (only if invalid ``values`` are provided)
         """
         self._validate_single_index(index)
-        settings = self._es.indices.get_settings(
-            index,
-            expand_wildcards="none",
-            # include_defaults=bool(values),  # unavailable in elasticsearch2
-        )[index]["settings"]["index"]
+        settings = self._backend.indices_get_settings(index)[index]["settings"]["index"]
         if values is None:
             return settings
         return {k: settings[k] for k in values}
 
     def index_validate_query(self, index, query, params={}):
         """Returns True if passed `query` is valid else will return false"""
-        validation = self._es.indices.validate_query(body=query, index=index, params=params)
+        validation = self._backend.indices_validate_query(index, query, params)
         return validation['valid']
 
     @staticmethod
@@ -451,8 +468,7 @@ class ElasticManageAdapter(BaseAdapter):
             },
             "dest": {
                 "index": dest,
-                "op_type": "create",
-                "version_type": "external"
+                **self._backend.reindex_dest_options(),
             },
             "conflicts": "proceed"
         }
@@ -498,7 +514,7 @@ class ElasticManageAdapter(BaseAdapter):
         if query:
             reindex_body["source"]["query"] = {"term": query}
 
-        reindex_info = self._es.reindex(reindex_body, **reindex_kwargs)
+        reindex_info = self._backend.reindex(reindex_body, **reindex_kwargs)
         if not wait_for_completion:
             return reindex_info['task']
 
@@ -542,7 +558,7 @@ class ElasticDocumentAdapter(BaseAdapter):
         with longer request timeouts, etc).
         """
         adapter = copy.copy(self)
-        adapter._es = get_client(for_export=True)
+        adapter._backend = get_backend(for_export=True)
         return adapter
 
     def from_python(self, doc):
@@ -592,7 +608,7 @@ class ElasticDocumentAdapter(BaseAdapter):
         :param doc_id: ``str`` ID of the document to be checked
         :returns: ``bool``
         """
-        return self._es.exists(self.index_name, self.type, doc_id)
+        return self._backend.exists(self.index_name, self.type, doc_id)
 
     def get(self, doc_id, source_includes=None):
         """Return the document for the provided ``doc_id``
@@ -605,8 +621,7 @@ class ElasticDocumentAdapter(BaseAdapter):
                                 returned.
         :returns: ``dict``
         """
-        kw = {"_source_include": source_includes} if source_includes else {}
-        doc = self._es.get_source(self.index_name, self.type, doc_id, **kw)
+        doc = self._backend.get_source(self.index_name, self.type, doc_id, source_includes)
         # TODO: standardize all result collections returned by this class.
         doc["_id"] = doc_id
         return doc
@@ -619,7 +634,7 @@ class ElasticDocumentAdapter(BaseAdapter):
         """
         query = self._prepare_count_query(query)
         try:
-            return self._es.count(self.index_name, self.type, query).get("count")
+            return self._backend.count(self.index_name, self.type, query).get("count")
         except TransportError as exc:
             if self._is_search_rejection(exc):
                 raise ESSearchRejected(exc)
@@ -672,7 +687,7 @@ class ElasticDocumentAdapter(BaseAdapter):
 
         :param query: ``dict`` mget query
         """
-        return self._es.mget(query, self.index_name, self.type, _source=True)
+        return self._backend.mget(self.index_name, self.type, query)
 
     def search(self, query, **kw):
         """Perform a query (search) and return the result.
@@ -714,7 +729,7 @@ class ElasticDocumentAdapter(BaseAdapter):
                     'domain': limit_domains(domain),
                 },
         ):
-            return self._es.search(self.index_name, self.type, query, **kw)
+            return self._backend.search(self.index_name, self.type, query, **kw)
 
     def scroll(self, query, scroll=SCROLL_KEEPALIVE, size=None):
         """Perfrom a scrolling search, yielding each doc until the entire context
@@ -798,14 +813,14 @@ class ElasticDocumentAdapter(BaseAdapter):
                 # resulting in this method fetching a maximum `size * 2`
                 # documents.
                 # see: https://stackoverflow.com/a/63911571
-                result = self._es.scroll(scroll_id=scroll_id, scroll=scroll)
+                result = self._backend.scroll(scroll_id, scroll)
                 scroll_id = result.get("_scroll_id")
                 yield result
                 if scroll_id is None or not result["hits"]["hits"]:
                     break
         finally:
             if scroll_id:
-                self._es.clear_scroll(body={"scroll_id": [scroll_id]}, ignore=(404,))
+                self._backend.clear_scroll(scroll_id)
 
     def index(self, doc, refresh=False):
         """Index (send) a new document in (to) Elasticsearch
@@ -824,8 +839,8 @@ class ElasticDocumentAdapter(BaseAdapter):
 
     def _index(self, doc_id, source, refresh):
         """Perform the low-level (3rd party library) index operation."""
-        self._es.index(self.index_name, self.type, source, doc_id,
-                       refresh=self._refresh_value(refresh))
+        self._backend.index(self.index_name, self.type, doc_id, source,
+                            refresh=self._refresh_value(refresh))
 
     def update(self, doc_id, fields, return_doc=False, refresh=False,
                _upsert=False, retry_on_conflict=None):
@@ -864,19 +879,11 @@ class ElasticDocumentAdapter(BaseAdapter):
 
     def _update(self, doc_id, fields, return_doc, _upsert, **kw):
         """Perform the low-level (3rd party library) update operation."""
-        if return_doc:
-            major_version = self.elastic_major_version
-            assert major_version in {5, 6, 7, 8}, self.elastic_version
-            if major_version in {5, 6, 7}:
-                # this changed in elasticsearch-py v5.x
-                kw["_source"] = "true"
-            else:
-                # this changes again in elasticsearch-py v8.x
-                kw["source"] = True
         payload = {"doc": fields}
         if _upsert:
             payload["doc_as_upsert"] = True
-        response = self._es.update(self.index_name, self.type, doc_id, payload, **kw)
+        response = self._backend.update(
+            self.index_name, self.type, doc_id, payload, return_doc=return_doc, **kw)
         return response.get("get", {}).get("_source")
 
     def delete(self, doc_id, refresh=False):
@@ -889,8 +896,8 @@ class ElasticDocumentAdapter(BaseAdapter):
         :param refresh: ``bool`` refresh the effected shards to make this
                         operation visible to search
         """
-        self._es.delete(self.index_name, self.type, doc_id,
-                        refresh=self._refresh_value(refresh))
+        self._backend.delete(self.index_name, self.type, doc_id,
+                             refresh=self._refresh_value(refresh))
 
     @staticmethod
     def _refresh_value(refresh):
@@ -924,8 +931,7 @@ class ElasticDocumentAdapter(BaseAdapter):
 
     def _bulk(self, payload, refresh, raise_errors):
         """Perform the bulk operation with the low-level payload object."""
-        return bulk(
-            self._es,
+        return self._backend.bulk(
             payload,
             refresh=self._refresh_value(refresh),
             raise_on_exception=raise_errors,
@@ -963,10 +969,7 @@ class ElasticDocumentAdapter(BaseAdapter):
             the ``_verify_doc_source()`` method.
         :returns: ``dict``
         """
-        for_elastic = {
-            "_index": self.index_name,
-            "_type": self.type,
-        }
+        for_elastic = self._backend.bulk_action({"_index": self.index_name}, self.type)
         if action.is_delete:
             for_elastic["_op_type"] = "delete"
             if action.doc is None:
@@ -1271,9 +1274,9 @@ class ElasticMultiplexAdapter(BaseAdapter):
                     if sub_index_docs:
                         payload.append(sub_index_docs)
 
-            _, chunk_errs = bulk(self._es, payload, chunk_size=len(payload),
-                                 refresh=refresh, raise_on_error=False,
-                                 raise_on_exception=raise_errors)
+            _, chunk_errs = self._backend.bulk(payload, chunk_size=len(payload),
+                                               refresh=refresh, raise_on_error=False,
+                                               raise_on_exception=raise_errors)
             deduped_errs = {}
             for error in chunk_errs:
                 doc_id, index_name = self._parse_bulk_error(error)
@@ -1411,45 +1414,33 @@ class Tombstone:
         return {cls.PROPERTY_NAME: True}
 
 
-def get_client(for_export=False):
-    """Get an elasticsearch client instance.
+def get_backend(for_export=False):
+    """Return the backend for the configured Elasticsearch cluster.
 
     :param for_export: (optional ``bool``) specifies whether the returned
-                          client should be optimized for slow export queries.
-    :returns: `elasticsearch.Elasticsearch` instance.
+                       backend should be optimized for slow export queries.
+    :returns: an ``ElasticBackend`` instance
     """
     if for_export:
-        return _client_for_export()
-    return _client_default()
+        return _backend_for_export()
+    return _backend_default()
 
 
 @memoized
-def _client_default():
-    """Get a configured elasticsearch client instance."""
-    return _client()
+def _backend_default():
+    return _make_backend()
 
 
 @memoized
-def _client_for_export():
-    """Get an elasticsearch client with settings more tolerant of slow queries
-    (better suited for large exports).
+def _backend_for_export():
+    """Backend with settings more tolerant of slow queries (better suited
+    for large exports).
     """
-    return _client(
-        retry_on_timeout=True,
-        max_retries=3,
-        timeout=300,  # query timeout in seconds
-    )
+    return _make_backend(for_export=True)
 
 
-def _client(**override_kw):
-    """Configure an elasticsearch.Elasticsearch instance."""
-    hosts = _elastic_hosts()
-    client_kw = {
-        "timeout": settings.ES_SEARCH_TIMEOUT,
-        "serializer": ElasticJSONSerializer(),
-    }
-    client_kw.update(override_kw)
-    return Elasticsearch(hosts, **client_kw)
+def _make_backend(for_export=False):
+    return Es6Backend(_elastic_hosts(), timeout=settings.ES_SEARCH_TIMEOUT, for_export=for_export)
 
 
 def _elastic_hosts():
@@ -1464,7 +1455,7 @@ def _elastic_hosts():
             port = int(port)
         else:
             port = settings.ELASTICSEARCH_PORT
-        hosts.append({"host": host, "port": port})
+        hosts.append((host, port))
     return hosts
 
 
