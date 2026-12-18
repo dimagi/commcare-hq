@@ -564,6 +564,46 @@ provides the following functionality:
 .. _Bulk API: https://www.elastic.co/guide/en/elasticsearch/reference/2.4/docs-bulk.html
 
 
+Clusters and Backends
+---------------------
+
+HQ talks to one Elasticsearch cluster, the *default* cluster, configured by
+``ELASTICSEARCH_HOSTS`` (or ``ELASTICSEARCH_HOST``), ``ELASTICSEARCH_PORT`` and
+``ELASTICSEARCH_MAJOR_VERSION``. While Elasticsearch is upgraded to a new major
+version, a second, *secondary* cluster runs the new version beside it:
+
+.. code-block:: python
+
+    ELASTICSEARCH_SECONDARY_CLUSTER = {"HOSTS": ["es9-host"], "PORT": 9200, "MAJOR_VERSION": 9}
+
+Secondary indexes (``HQ_<cname>_SECONDARY_INDEX_NAME``) live on the secondary
+cluster when one is configured, and on the default cluster otherwise. So the
+`multiplexer <multiplexing-document-adapters_>`__ writes each document to both
+clusters during an upgrade, and to two indexes of one cluster during an
+ordinary reindex. ``elastic_sync_multiplexed start`` copies an index to the
+other cluster with a remote reindex: the new cluster pulls the documents from
+the old one, which must be listed in its ``reindex.remote.whitelist``.
+
+Each document adapter has a ``cluster`` and a ``manager`` for that cluster
+(``get_manager(cluster)``); ``corehq.apps.es.client.manager`` is the default
+cluster's. Elasticsearch migrations pinned to a version (``es_versions=[9]``)
+run on the configured cluster that runs it, and are skipped when none does.
+
+Adapters do not call an Elasticsearch client library directly. They call a
+backend (``corehq.apps.es.backends``) for the cluster's major version:
+
+- ``Es6Backend`` uses the ``elasticsearch6`` library and typed APIs.
+- ``Es9Backend`` uses the ``elasticsearch9`` library and typeless APIs. It
+  returns responses in the form HQ expects from Elasticsearch 6 (plain
+  ``dict`` objects and an integer ``hits.total``), and rewrites the parts of
+  HQ's queries, mappings and analysis settings that Elasticsearch 9 no longer
+  accepts (``corehq.apps.es.es9_dialect``).
+
+Both backends raise HQ's exceptions (``corehq.apps.es.exceptions``, e.g.
+``ESNotFound``, ``ESTransportError``) instead of the libraries' own, so code
+outside ``corehq.apps.es`` works with either version.
+
+
 Tombstone
 ---------
 

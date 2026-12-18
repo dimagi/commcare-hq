@@ -2,13 +2,13 @@
 
 This document outlines the process for reindexing an Elasticsearch index in CommCare HQ. The process would typically involve:
 1. Creating a secondary index via migrations. ES migrations can be created by following [this](./README.rst#creating-elasticsearch-index-migrations) guide.
-2. Updating [Secondary Index Names](./const.py#L27-L57) with the new secondary index names.
+2. Updating [Secondary Index Names](./const.py) with the new secondary index names.
 3. Multiplexing the HQ index adapters, so that data is written to both primary and secondary indices simultaneously using ElasticSyncMultiplexer.
 4. Reindexing the secondary index using the `elastic_sync_multiplexed` utility.
 5. Swapping the indices.
 6. Turning off the multiplexer
 7. Deleting the older index.
-8. Updating [Index Names](https://github.com/dimagi/commcare-hq/blob/26ddc8f18f9a1c60c2aae6e09ecea4c4e6647758/corehq/apps/es/const.py#L27-L57), and setting primary index name to secondary index name and secondary index name to None.
+8. Updating [Index Names](./const.py), and setting primary index name to secondary index name and secondary index name to None.
 
 
 ### Prerequisites:
@@ -203,7 +203,7 @@ These indices are safe to delete and are not used in any functionality of CommCa
 
 9. Congratulations :tada: You have successfully created new indexes that are active on CommCare HQ.
 
-10. Update [Index Names](./const.py#L27-L57), set Primary index names to secondary index name and secondary index names to `None`.
+10. Update [Index Names](./const.py), set Primary index names to secondary index name and secondary index names to `None`.
 
 11. Set Index swapped variables to False
 
@@ -348,7 +348,7 @@ These indices are safe to delete and are not used in any functionality of CommCa
 
 3. Congratulations :tada: You have successfully created new indexes that are active on CommcareHQ.
 
-4. Update [Index Names](./const.py#L27-L57), set primary index names to secondary index name and secondary index names to `None`.
+4. Update [Index Names](./const.py), set primary index names to secondary index name and secondary index names to `None`.
 
 5. Set Index swapped variables to False
 
@@ -376,6 +376,67 @@ These indices are safe to delete and are not used in any functionality of CommCa
     cchq <env> deploy
     ```
 
+
+### Reindexing Into Another Cluster
+
+To upgrade Elasticsearch to a new major version, HQ copies every index into a
+second cluster that runs the new version, with the same multiplex, reindex and
+swap steps as above. The commcare-cloud changelog for the upgrade lists the
+steps for an environment; this section describes what changes in HQ.
+
+- `ELASTICSEARCH_SECONDARY_CLUSTER` configures the new cluster, and
+  `ES_MULTIPLEX_TO_VERSION` must be set to its major version so the
+  `ES_<index_cname>_INDEX_MULTIPLEXED` and `_SWAPPED` settings take effect.
+- Secondary indexes live on the new cluster. `./manage.py migrate` creates
+  them there: their migration is pinned to the new version. If `migrate` ran
+  before the new cluster was configured, it skipped that migration and
+  recorded it as applied. Run it again:
+    ```sh
+    cchq <env> django-manage migrate es 0018 --fake
+    cchq <env> django-manage migrate es
+    ```
+- `elastic_sync_multiplexed start` runs the reindex on the new cluster, which
+  pulls documents from the old one. The old cluster's address must be in the
+  new cluster's `reindex.remote.whitelist`. Set `ES_REINDEX_REMOTE_HOST` if
+  the new cluster's nodes reach the old one at a different address from HQ.
+  A remote reindex cannot be sliced, so large indexes take longer to copy.
+  `elastic_sync_multiplexed status` and `cancel` look for the task on the new
+  cluster.
+- Before swapping an index, check the copy:
+    ```sh
+    cchq <env> django-manage compare_es_clusters <index_cname> --sample 10000
+    ```
+  It compares document counts, then the `_source` of a random sample of
+  documents.
+- Case search sub-indexes are not multiplexed. They stay on the old cluster,
+  and keep being written and read there, until the new cluster becomes the
+  default. Their migration creates them, empty and under the same names, on
+  the new cluster.
+- After every index is swapped, finish with one settings change: turn
+  multiplexing off, make the new cluster the default (`ELASTICSEARCH_HOSTS`,
+  `ELASTICSEARCH_MAJOR_VERSION`) and remove `ELASTICSEARCH_SECONDARY_CLUSTER`.
+  Swapped adapters then read and write the new indexes on the default
+  cluster. For each project space with a sub-index:
+    1. Before the change, in Django admin, untick "Use dedicated index" on its
+       case search config, so its case search reads the `case_search` index.
+    2. In the same change, set `multiplex_writes` to `False` in
+       `CASE_SEARCH_SUB_INDICES`, so no write goes to the empty sub-index on
+       the new cluster.
+
+  Once the new cluster is the default, set `multiplex_writes` back to `True`,
+  fill the sub-index and check its count:
+    ```sh
+    cchq <env> django-manage elastic_sync_multiplexed backfill_subindex <sub_index_cname> <domain>
+    ```
+  Then tick "Use dedicated index" again. Case search for the project
+  space is slower while it reads the `case_search` index.
+
+If there is no room for a second copy of the data, the new indexes can be
+rebuilt from the primary databases instead. With pillows stopped, run
+`elastic_sync_multiplexed copy_checkpoints all` so pillows resume from the
+current change feed position, set `ES_<index_cname>_INDEX_SWAPPED` without
+multiplexing, and rebuild with `./manage.py ptop_preindex --reset`. Search and
+reports are incomplete until the rebuild finishes.
 
 ### Common Issues Resolutions During Reindex
 
