@@ -2,13 +2,13 @@ import datetime
 
 from django.test import TestCase, override_settings
 
+import time_machine
+
 from corehq.util.email_event_utils import get_bounced_system_emails
 from dimagi.utils.django.email import get_valid_recipients
 from corehq.toggles import (
     BLOCKED_EMAIL_DOMAIN_RECIPIENTS,
     NAMESPACE_EMAIL_DOMAIN,
-    BLOCKED_DOMAIN_EMAIL_SENDERS,
-    NAMESPACE_DOMAIN,
 )
 from corehq.util.models import (
     BouncedEmail,
@@ -18,197 +18,196 @@ from corehq.util.models import (
     ComplaintBounceMeta,
     TransientBounceEmail,
     LEGACY_BOUNCE_MANAGER_DATE,
+    HOURS_UNTIL_TRANSIENT_BOUNCES_EXPIRE,
 )
+from corehq.util.test_utils import flag_enabled
 
 
-class TestBouncedEmails(TestCase):
-    SUPPRESSED_BOUNCE = 'permanent_bounce@gmail.com'
-    UNDETERMINED_BOUNCE = 'undetermined_bounce@gmail.com'
-    GENERAL_BOUNCE = 'general_bounce@gmail.com'
-    GENERAL_AT_TRESH = 'general_bounce_stillok@gmail.com'
-    GENERAL_ABOVE_THRESH = 'general_bounce_bad@gmail.com'
-    TRANSIENT_AT_THRESH = 'transient_bounce_stillok@gmail.com'
-    EXPIRED_TRANSIENT_AT_THRESH = 'expired_transient@gmail.com'
-    TRANSIENT_ABOVE_THRESH = 'transient_bounce_bad@gmail.com'
-    COMPLAINT = 'complaint@gmail.com'
-    LEGACY_BOUNCE = 'legacy_bounce@gmail.com'
-    BLOCKED_BY_TOGGLE = 'foobar@thisisatestemail1111.com'
-    BAD_FORMAT_MISSING_TLD = 'foobar@gmail'
-    BAD_FORMAT_MISSING_AT = 'foobargmail.com'
-    SYSTEM_EMAIL = 'system_email_dont_bounce@dimagi.com'
+EMAIL = 'bouncer@example.com'
+SYSTEM_EMAIL = 'system_email@example.com'
 
-    @staticmethod
-    def _create_permanent_meta(email_address, sub_type, num_records=1):
-        bounced_email = BouncedEmail.objects.create(email=email_address)
-        for rec_num in range(0, num_records):
-            PermanentBounceMeta.objects.create(
-                bounced_email=bounced_email,
-                timestamp=datetime.datetime.utcnow(),
-                sub_type=sub_type,
-            )
 
-    @staticmethod
-    def _create_transient_meta(email_address, num_records=1, timestamp=None):
-        for rec_num in range(0, num_records):
-            transient_bounce = TransientBounceEmail.objects.create(
-                email=email_address,
-                timestamp=timestamp or datetime.datetime.utcnow(),
-            )
-            if timestamp:
-                transient_bounce.created = timestamp
-                transient_bounce.save()
-
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        cls._create_permanent_meta(
-            cls.SUPPRESSED_BOUNCE,
-            BounceSubType.SUPPRESSED
-        )
-        cls._create_permanent_meta(
-            cls.UNDETERMINED_BOUNCE,
-            BounceSubType.UNDETERMINED
-        )
-        cls._create_permanent_meta(
-            cls.GENERAL_BOUNCE,
-            BounceSubType.GENERAL
-        )
-        cls._create_permanent_meta(
-            cls.GENERAL_AT_TRESH,
-            BounceSubType.GENERAL,
-            BOUNCE_EVENT_THRESHOLD,
-        )
-        cls._create_permanent_meta(
-            cls.GENERAL_ABOVE_THRESH,
-            BounceSubType.GENERAL,
-            BOUNCE_EVENT_THRESHOLD + 1,
-        )
-        cls._create_permanent_meta(
-            cls.SYSTEM_EMAIL,
-            BounceSubType.GENERAL,
-            BOUNCE_EVENT_THRESHOLD + 1,
-        )
-
-        legacy_email = BouncedEmail.objects.create(
-            email=cls.LEGACY_BOUNCE,
-            created=LEGACY_BOUNCE_MANAGER_DATE - datetime.timedelta(days=1)
-        )
-        legacy_email.created = LEGACY_BOUNCE_MANAGER_DATE - datetime.timedelta(days=1)
-        legacy_email.save()
-
-        complaint_email = BouncedEmail.objects.create(email=cls.COMPLAINT)
-        ComplaintBounceMeta.objects.create(
-            bounced_email=complaint_email,
-            timestamp=datetime.datetime.now(),
-        )
-
-        BLOCKED_EMAIL_DOMAIN_RECIPIENTS.set(
-            'thisisatestemail1111.com', True, namespace=NAMESPACE_EMAIL_DOMAIN
-        )
-        cls.bad_domain = 'bad-domain'
-        BLOCKED_DOMAIN_EMAIL_SENDERS.set(
-            cls.bad_domain, True, namespace=NAMESPACE_DOMAIN
-        )
-
-    def setUp(self):
-        super().setUp()
-        self._create_transient_meta(
-            self.TRANSIENT_AT_THRESH,
-            BOUNCE_EVENT_THRESHOLD,
-        )
-        self._create_transient_meta(
-            self.TRANSIENT_ABOVE_THRESH,
-            BOUNCE_EVENT_THRESHOLD + 1,
-        )
-        self._create_transient_meta(
-            self.EXPIRED_TRANSIENT_AT_THRESH,
-            BOUNCE_EVENT_THRESHOLD + 1,
-            timestamp=datetime.datetime.utcnow() - datetime.timedelta(days=2)
-        )
-
-    def tearDown(self):
-        TransientBounceEmail.objects.all().delete()
-        super().tearDown()
-
-    @classmethod
-    def tearDownClass(cls):
-        BLOCKED_EMAIL_DOMAIN_RECIPIENTS.set(
-            'thisisatestemail1111.com', False, namespace=NAMESPACE_EMAIL_DOMAIN
-        )
-        BLOCKED_DOMAIN_EMAIL_SENDERS.set(
-            cls.bad_domain, False, namespace=NAMESPACE_DOMAIN
-        )
-        ComplaintBounceMeta.objects.all().delete()
-        PermanentBounceMeta.objects.all().delete()
-        BouncedEmail.objects.all().delete()
-        super().tearDownClass()
-
-    @override_settings(SOFT_ASSERT_EMAIL=SYSTEM_EMAIL)
-    def test_hard_bounce_emails(self):
-        recipients = [
-            'imok@gmail.com',
-            self.SUPPRESSED_BOUNCE,
-            self.UNDETERMINED_BOUNCE,
-            self.GENERAL_BOUNCE,
-            self.GENERAL_AT_TRESH,
-            self.GENERAL_ABOVE_THRESH,
-            self.TRANSIENT_AT_THRESH,
-            self.TRANSIENT_ABOVE_THRESH,
-            self.EXPIRED_TRANSIENT_AT_THRESH,
-            self.COMPLAINT,
-            self.LEGACY_BOUNCE,
-            self.BLOCKED_BY_TOGGLE,
-            self.BAD_FORMAT_MISSING_TLD,
-            self.BAD_FORMAT_MISSING_AT,
-            self.SYSTEM_EMAIL,
-        ]
-
-        bounced_emails = BouncedEmail.get_hard_bounced_emails(recipients)
-        self.assertEqual(
-            bounced_emails,
-            {
-                self.SUPPRESSED_BOUNCE,
-                self.UNDETERMINED_BOUNCE,
-                self.GENERAL_ABOVE_THRESH,
-                self.TRANSIENT_ABOVE_THRESH,
-                self.COMPLAINT,
-                self.LEGACY_BOUNCE,
-                self.BLOCKED_BY_TOGGLE,
-                self.BAD_FORMAT_MISSING_TLD,
-                self.BAD_FORMAT_MISSING_AT,
-            }
-        )
-
-    def test_expired_transient_cleanup(self):
-        self.assertEqual(
-            TransientBounceEmail.get_expired_query().count(),
+class TestDeleteExpiredBounces(TestCase):
+    def test_expired_transient_bounces_are_deleted(self):
+        _create_transient(EMAIL, BOUNCE_EVENT_THRESHOLD + 1, expired=True)
+        assert TransientBounceEmail.get_expired_query().count() == (
             BOUNCE_EVENT_THRESHOLD + 1
         )
+
         TransientBounceEmail.delete_expired_bounces()
-        self.assertEqual(
-            TransientBounceEmail.get_expired_query().count(),
-            0
+
+        assert TransientBounceEmail.get_expired_query().count() == 0
+
+
+class TestGetBouncedSystemEmails(TestCase):
+    @override_settings(SOFT_ASSERT_EMAIL=SYSTEM_EMAIL)
+    def test_bounced_system_email_is_returned(self):
+        _create_permanent(
+            SYSTEM_EMAIL, BounceSubType.GENERAL, BOUNCE_EVENT_THRESHOLD + 1
         )
+        assert get_bounced_system_emails() == [SYSTEM_EMAIL]
+
+
+class TestGetValidRecipients(TestCase):
+    def test_recipients_are_dropped_only_when_sender_domain_is_blocked(self):
+        recipients = ['imok@gmail.com', 'foo@gmail.com', 'jdoe@dimagi.com']
+        assert get_valid_recipients(recipients) == recipients
+        assert (
+            get_valid_recipients(
+                recipients, domain='test-domain', is_conditional_alert=True
+            )
+            == recipients
+        )
+        with flag_enabled('BLOCKED_DOMAIN_EMAIL_SENDERS'):
+            assert (
+                get_valid_recipients(
+                    recipients, domain='test-domain', is_conditional_alert=True
+                )
+                == []
+            )
+
+
+class TestGetHardBouncedEmails(TestCase):
+    def test_email_is_not_blocked_without_bounces(self):
+        assert not _is_hard_bounced(EMAIL)
+
+    def test_nothing_is_blocked_without_emails(self):
+        assert BouncedEmail.get_hard_bounced_emails([]) == set()
+
+    def test_email_is_blocked_when_domain_is_blocked(self):
+        BLOCKED_EMAIL_DOMAIN_RECIPIENTS.set(
+            'example.com', True, namespace=NAMESPACE_EMAIL_DOMAIN
+        )
+        self.addCleanup(
+            BLOCKED_EMAIL_DOMAIN_RECIPIENTS.set,
+            'example.com',
+            False,
+            namespace=NAMESPACE_EMAIL_DOMAIN,
+        )
+        assert _is_hard_bounced(EMAIL)
+
+    def test_email_is_blocked_when_missing_tld(self):
+        assert _is_hard_bounced('bouncer@example')
+
+    def test_email_is_blocked_when_missing_at(self):
+        assert _is_hard_bounced('bouncer.example.com')
+
+    def test_email_is_blocked_after_suppressed_bounce(self):
+        _create_permanent(EMAIL, BounceSubType.SUPPRESSED)
+        assert _is_hard_bounced(EMAIL)
+
+    def test_email_is_blocked_after_undetermined_bounce(self):
+        _create_permanent(EMAIL, BounceSubType.UNDETERMINED)
+        assert _is_hard_bounced(EMAIL)
+
+    def test_email_is_blocked_after_complaint(self):
+        bounced_email = BouncedEmail.objects.create(email=EMAIL)
+        ComplaintBounceMeta.objects.create(
+            bounced_email=bounced_email,
+            timestamp=datetime.datetime.utcnow(),
+        )
+        assert _is_hard_bounced(EMAIL)
+
+    def test_email_is_blocked_after_legacy_bounce(self):
+        BouncedEmail.objects.create(email=EMAIL)
+        BouncedEmail.objects.filter(email=EMAIL).update(
+            created=LEGACY_BOUNCE_MANAGER_DATE - datetime.timedelta(days=1)
+        )
+        assert _is_hard_bounced(EMAIL)
+
+    def test_email_is_not_blocked_by_bounce_record_alone(self):
+        BouncedEmail.objects.create(email=EMAIL)
+        assert not _is_hard_bounced(EMAIL)
+
+    def test_email_is_not_blocked_after_general_bounce(self):
+        _create_permanent(EMAIL, BounceSubType.GENERAL)
+        assert not _is_hard_bounced(EMAIL)
+
+    def test_email_is_not_blocked_when_general_bounces_at_threshold(self):
+        _create_permanent(EMAIL, BounceSubType.GENERAL, BOUNCE_EVENT_THRESHOLD)
+        assert not _is_hard_bounced(EMAIL)
+
+    def test_email_is_blocked_when_general_bounces_above_threshold(self):
+        _create_permanent(
+            EMAIL, BounceSubType.GENERAL, BOUNCE_EVENT_THRESHOLD + 1
+        )
+        assert _is_hard_bounced(EMAIL)
+
+    def test_email_is_not_blocked_when_transient_bounces_at_threshold(self):
+        _create_transient(EMAIL, BOUNCE_EVENT_THRESHOLD)
+        assert not _is_hard_bounced(EMAIL)
+
+    def test_email_is_blocked_when_transient_bounces_above_threshold(self):
+        _create_transient(EMAIL, BOUNCE_EVENT_THRESHOLD + 1)
+        assert _is_hard_bounced(EMAIL)
+
+    def test_email_is_not_blocked_by_expired_transient_bounces(self):
+        _create_transient(EMAIL, BOUNCE_EVENT_THRESHOLD + 1, expired=True)
+        assert not _is_hard_bounced(EMAIL)
+
+    def test_email_is_not_blocked_when_mixed_bounces_at_threshold(self):
+        _create_permanent(EMAIL, BounceSubType.GENERAL)
+        _create_transient(EMAIL, BOUNCE_EVENT_THRESHOLD - 1)
+        assert not _is_hard_bounced(EMAIL)
+
+    def test_email_is_blocked_when_mixed_bounces_above_threshold(self):
+        _create_permanent(EMAIL, BounceSubType.GENERAL)
+        _create_transient(EMAIL, BOUNCE_EVENT_THRESHOLD)
+        assert _is_hard_bounced(EMAIL)
+
+    def test_expired_transient_bounces_are_not_added_to_general_bounces(self):
+        _create_permanent(EMAIL, BounceSubType.GENERAL, BOUNCE_EVENT_THRESHOLD)
+        _create_transient(EMAIL, 1, expired=True)
+        assert not _is_hard_bounced(EMAIL)
 
     @override_settings(SOFT_ASSERT_EMAIL=SYSTEM_EMAIL)
-    def test_get_bounced_system_emails(self):
-        self.assertEqual(get_bounced_system_emails(), [self.SYSTEM_EMAIL])
+    def test_system_email_is_whitelisted_after_suppressed_bounce(self):
+        _create_permanent(SYSTEM_EMAIL, BounceSubType.SUPPRESSED)
+        assert not _is_hard_bounced(SYSTEM_EMAIL)
 
-    def test_get_valid_recipients(self):
-        recipients = [
-            'imok@gmail.com',
-            'foo@gmail.com',
-            'jdoe@dimagi.com',
+    @override_settings(SOFT_ASSERT_EMAIL=SYSTEM_EMAIL)
+    def test_system_email_is_whitelisted_when_above_threshold(self):
+        _create_permanent(
+            SYSTEM_EMAIL, BounceSubType.GENERAL, BOUNCE_EVENT_THRESHOLD + 1
+        )
+        assert not _is_hard_bounced(SYSTEM_EMAIL)
+
+    def test_only_blocked_emails_are_returned(self):
+        _create_permanent(EMAIL, BounceSubType.SUPPRESSED)
+        _create_transient('transient@example.com', 1)
+        emails = [
+            EMAIL,
+            'transient@example.com',
+            'fine@example.com',
+            'bad-format@example',
         ]
-        self.assertEqual(
-            get_valid_recipients(recipients),
-            recipients
+
+        assert BouncedEmail.get_hard_bounced_emails(emails) == {
+            EMAIL,
+            'bad-format@example',
+        }
+
+
+def _is_hard_bounced(email):
+    return email in BouncedEmail.get_hard_bounced_emails([email])
+
+
+def _create_permanent(email, sub_type, count=1):
+    bounced_email = BouncedEmail.objects.create(email=email)
+    for _ in range(count):
+        PermanentBounceMeta.objects.create(
+            bounced_email=bounced_email,
+            timestamp=datetime.datetime.utcnow(),
+            sub_type=sub_type,
         )
-        self.assertEqual(
-            get_valid_recipients(recipients, domain='not-blocked-domain'),
-            recipients
+
+
+def _create_transient(email, count, expired=False):
+    created = datetime.datetime.utcnow()
+    if expired:
+        created -= datetime.timedelta(
+            hours=HOURS_UNTIL_TRANSIENT_BOUNCES_EXPIRE + 1
         )
-        self.assertEqual(
-            get_valid_recipients(recipients, domain=self.bad_domain, is_conditional_alert=True),
-            []
-        )
+    with time_machine.travel(created, tick=False):
+        for _ in range(count):
+            TransientBounceEmail.objects.create(email=email, timestamp=created)
