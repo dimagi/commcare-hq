@@ -14,16 +14,20 @@ from corehq.apps.es.utils import check_task_progress, get_es_reindex_setting_val
 from corehq.apps.users.models import CommCareUser
 
 from ..client import (
+    DEFAULT_CLUSTER,
+    SECONDARY_CLUSTER,
     BaseAdapter,
     BulkActionItem,
     ElasticMultiplexAdapter,
     Tombstone,
-    _backend_default,
-    _backend_for_export,
     _elastic_hosts,
+    _get_backend,
+    _secondary_manager,
     _make_backend,
     create_document_adapter,
+    configured_clusters,
     get_backend,
+    get_manager,
     manager,
 )
 from ..backends import Es9Backend, _stable_api
@@ -57,8 +61,7 @@ class TestClient(SimpleTestCase):
     def tearDown(self):
         # discard the memoized clients so other tests don't get the ones with
         # overridden settings from this test class.
-        _backend_default.reset_cache()
-        _backend_for_export.reset_cache()
+        _get_backend.reset_cache()
 
     def test_elastic_host(self):
         expected = [("localhost", 9200)]
@@ -158,12 +161,12 @@ class TestBaseAdapter(SimpleTestCase):
         # verify that the current (new or cached) client works
         self.assertTrue(BaseAdapter().ping())
         # discard cached client so we get a new one
-        _backend_default.reset_cache()
+        _get_backend.reset_cache()
         with override_settings(ELASTICSEARCH_HOSTS=["localhost:65535"]):  # nothing listening
             ping_fail_adapter = BaseAdapter()
             self.assertFalse(ping_fail_adapter.ping())
         # discard again so later tests get a valid client
-        _backend_default.reset_cache()
+        _get_backend.reset_cache()
         # verify that the cache clear was successful
         self.assertTrue(BaseAdapter().ping())
 
@@ -2358,6 +2361,49 @@ class OneshotIterable:
 
 class IterableExhaustedError(Exception):
     pass
+
+
+@override_settings(ELASTICSEARCH_SECONDARY_CLUSTER={
+    "HOSTS": ["es9host", "es9other:9201"], "PORT": 9205, "MAJOR_VERSION": 9,
+})
+class TestSecondaryCluster(SimpleTestCase):
+
+    def setUp(self):
+        self.addCleanup(_get_backend.reset_cache)
+        self.addCleanup(_secondary_manager.reset_cache)
+
+    def test_configured_clusters(self):
+        self.assertEqual(configured_clusters(), [DEFAULT_CLUSTER, SECONDARY_CLUSTER])
+
+    @override_settings(ELASTICSEARCH_SECONDARY_CLUSTER=None)
+    def test_configured_clusters_without_a_secondary(self):
+        self.assertEqual(configured_clusters(), [DEFAULT_CLUSTER])
+
+    def test_elastic_hosts(self):
+        self.assertEqual(_elastic_hosts(SECONDARY_CLUSTER), [("es9host", 9205), ("es9other", 9201)])
+
+    def test_get_backend_uses_the_cluster_version(self):
+        self.assertIsInstance(get_backend(cluster=SECONDARY_CLUSTER), Es9Backend)
+        self.assertEqual(get_backend().major_version, settings.ELASTICSEARCH_MAJOR_VERSION)
+
+    @override_settings(ELASTICSEARCH_SECONDARY_CLUSTER=None)
+    def test_get_backend_for_unconfigured_secondary_cluster(self):
+        with self.assertRaisesRegex(ValueError, "not configured"):
+            get_backend(cluster=SECONDARY_CLUSTER)
+
+    def test_get_backend_for_unknown_cluster(self):
+        with self.assertRaisesRegex(ValueError, "unknown Elasticsearch cluster"):
+            get_backend(cluster="tertiary")
+
+    def test_get_manager(self):
+        self.assertIs(get_manager(), manager)
+        secondary_manager = get_manager(SECONDARY_CLUSTER)
+        self.assertEqual(secondary_manager.cluster, SECONDARY_CLUSTER)
+        self.assertIs(secondary_manager, get_manager(SECONDARY_CLUSTER))
+
+    def test_export_adapter_keeps_its_cluster(self):
+        adapter = TestDocumentAdapter("index", "type", cluster=SECONDARY_CLUSTER)
+        self.assertIs(adapter.export_adapter()._backend, get_backend(True, SECONDARY_CLUSTER))
 
 
 def _type_meta(adapter):

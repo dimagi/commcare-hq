@@ -45,12 +45,21 @@ from .utils import index_runtime_name
 
 log = logging.getLogger(__name__)
 
+# The Elasticsearch clusters HQ can talk to. The default cluster is configured
+# by ELASTICSEARCH_HOSTS (or _HOST), ELASTICSEARCH_PORT and
+# ELASTICSEARCH_MAJOR_VERSION. The secondary cluster, configured by
+# ELASTICSEARCH_SECONDARY_CLUSTER, exists while upgrading to a new major
+# version.
+DEFAULT_CLUSTER = "default"
+SECONDARY_CLUSTER = "secondary"
+
 
 class BaseAdapter:
     """Base adapter that includes methods common to all adapters."""
 
-    def __init__(self):
-        self._backend = get_backend()
+    def __init__(self, cluster=DEFAULT_CLUSTER):
+        self.cluster = cluster
+        self._backend = get_backend(cluster=cluster)
 
     @property
     def _es(self):
@@ -539,13 +548,14 @@ class ElasticDocumentAdapter(BaseAdapter):
     # this property is the cname of the parent index
     parent_index_cname = None
 
-    def __init__(self, index_name, type_):
+    def __init__(self, index_name, type_, cluster=DEFAULT_CLUSTER):
         """A document adapter for a single index.
 
         :param index_name: the name of the index that this adapter interacts with
         :param type_: the index ``_type`` for the mapping
+        :param cluster: the name of the cluster the index lives on
         """
-        super().__init__()
+        super().__init__(cluster)
         self.index_name = index_name
         self.type = type_
 
@@ -555,7 +565,7 @@ class ElasticDocumentAdapter(BaseAdapter):
         with longer request timeouts, etc).
         """
         adapter = copy.copy(self)
-        adapter._backend = get_backend(for_export=True)
+        adapter._backend = get_backend(for_export=True, cluster=self.cluster)
         return adapter
 
     def from_python(self, doc):
@@ -1411,33 +1421,35 @@ class Tombstone:
         return {cls.PROPERTY_NAME: True}
 
 
-def get_backend(for_export=False):
-    """Return the backend for the configured Elasticsearch cluster.
+def secondary_cluster_configured():
+    return bool(settings.ELASTICSEARCH_SECONDARY_CLUSTER)
+
+
+def configured_clusters():
+    """Return the names of the configured clusters, default first."""
+    if secondary_cluster_configured():
+        return [DEFAULT_CLUSTER, SECONDARY_CLUSTER]
+    return [DEFAULT_CLUSTER]
+
+
+def get_backend(for_export=False, cluster=DEFAULT_CLUSTER):
+    """Return the backend for an Elasticsearch cluster.
 
     :param for_export: (optional ``bool``) specifies whether the returned
                        backend should be optimized for slow export queries.
+    :param cluster: (optional) ``DEFAULT_CLUSTER`` or ``SECONDARY_CLUSTER``
     :returns: an ``ElasticBackend`` instance
     """
-    if for_export:
-        return _backend_for_export()
-    return _backend_default()
+    return _get_backend(cluster, for_export)
 
 
 @memoized
-def _backend_default():
-    return _make_backend()
+def _get_backend(cluster, for_export):
+    return _make_backend(cluster, for_export)
 
 
-@memoized
-def _backend_for_export():
-    """Backend with settings more tolerant of slow queries (better suited
-    for large exports).
-    """
-    return _make_backend(for_export=True)
-
-
-def _make_backend(for_export=False):
-    version = settings.ELASTICSEARCH_MAJOR_VERSION
+def _make_backend(cluster=DEFAULT_CLUSTER, for_export=False):
+    version = _cluster_settings(cluster)["MAJOR_VERSION"]
     if version < 6:
         raise RuntimeError(
             f"Elasticsearch {version} is no longer supported. Please upgrade Elasticsearch. Details: "
@@ -1445,24 +1457,51 @@ def _make_backend(for_export=False):
         )
     backend_class = {6: Es6Backend, 9: Es9Backend}.get(version)
     if backend_class is None:
-        raise ValueError(f"ELASTICSEARCH_MAJOR_VERSION must be 6 or 9, given {version}")
-    return backend_class(_elastic_hosts(), timeout=settings.ES_SEARCH_TIMEOUT, for_export=for_export)
+        raise ValueError(f"Elasticsearch major version must be 6 or 9, given {version} ({cluster} cluster)")
+    return backend_class(_elastic_hosts(cluster), timeout=settings.ES_SEARCH_TIMEOUT, for_export=for_export)
 
 
-def _elastic_hosts():
+def _cluster_settings(cluster):
+    """Return a cluster's settings in the form of
+    ``ELASTICSEARCH_SECONDARY_CLUSTER``.
+    """
+    if cluster == DEFAULT_CLUSTER:
+        return {
+            "HOSTS": list(getattr(settings, 'ELASTICSEARCH_HOSTS', [])) or [settings.ELASTICSEARCH_HOST],
+            "PORT": settings.ELASTICSEARCH_PORT,
+            "MAJOR_VERSION": settings.ELASTICSEARCH_MAJOR_VERSION,
+        }
+    if cluster == SECONDARY_CLUSTER:
+        if not secondary_cluster_configured():
+            raise ValueError("ELASTICSEARCH_SECONDARY_CLUSTER is not configured")
+        return settings.ELASTICSEARCH_SECONDARY_CLUSTER
+    raise ValueError(f"unknown Elasticsearch cluster: {cluster!r}")
+
+
+def _elastic_hosts(cluster=DEFAULT_CLUSTER):
     """Render the host list for passing to an elasticsearch-py client."""
-    parse_hosts = list(getattr(settings, 'ELASTICSEARCH_HOSTS', []))
-    if not parse_hosts:
-        parse_hosts.append(settings.ELASTICSEARCH_HOST)
+    conf = _cluster_settings(cluster)
     hosts = []
-    for hostspec in parse_hosts:
+    for hostspec in conf["HOSTS"]:
         host, delim, port = hostspec.partition(":")
         if delim:
             port = int(port)
         else:
-            port = settings.ELASTICSEARCH_PORT
+            port = conf.get("PORT", 9200)
         hosts.append((host, port))
     return hosts
+
+
+def get_manager(cluster=DEFAULT_CLUSTER):
+    """Return the management adapter for an Elasticsearch cluster."""
+    if cluster == DEFAULT_CLUSTER:
+        return manager
+    return _secondary_manager()
+
+
+@memoized
+def _secondary_manager():
+    return ElasticManageAdapter(SECONDARY_CLUSTER)
 
 
 def create_document_adapter(cls, index_name, type_, *, secondary=None):
