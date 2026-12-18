@@ -1,5 +1,5 @@
 from django.conf import settings
-from corehq.util.es.elasticsearch import NotFoundError
+from corehq.apps.es.exceptions import ESNotFound
 from corehq.apps.es.client import manager
 
 from corehq.util.test_utils import unit_testing_only
@@ -16,7 +16,7 @@ def prefix_for_tests(index):
 def ensure_index_deleted(es_index):
     try:
         delete_es_index(es_index)
-    except NotFoundError:
+    except ESNotFound:
         pass
 
 

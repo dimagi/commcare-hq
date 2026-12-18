@@ -30,7 +30,7 @@ from corehq.apps.export.const import MAX_DAILY_EXPORT_SIZE
 from corehq.apps.reports.util import send_report_download_email
 from corehq.elastic import ESError
 from corehq.util.context_managers import notify_someone
-from corehq.util.es.elasticsearch import ConnectionTimeout
+from corehq.apps.es.exceptions import ESConnectionTimeout
 from corehq.util.metrics import (
     metrics_counter,
     metrics_gauge,
@@ -330,7 +330,7 @@ def build_async_indicators(indicator_doc_ids):
         metric = None
         if isinstance(exception, (ProtocolError, ReadTimeout)):
             metric = 'commcare.async_indicator.riak_error'
-        elif isinstance(exception, (ESError, ConnectionTimeout)):
+        elif isinstance(exception, (ESError, ESConnectionTimeout)):
             # a database had an issue so log it and go on to the next document
             metric = 'commcare.async_indicator.es_error'
         elif isinstance(exception, (DatabaseError, InternalError)):

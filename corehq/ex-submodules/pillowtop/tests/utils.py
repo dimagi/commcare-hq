@@ -1,7 +1,7 @@
 from unittest.mock import patch
 
 from corehq.apps.es.transient_util import doc_adapter_from_index_name
-from corehq.util.es.elasticsearch import TransportError
+from corehq.apps.es.exceptions import ESTransportError
 
 from pillowtop.checkpoints.manager import PillowCheckpoint
 from pillowtop.pillow import interface
@@ -39,7 +39,7 @@ def get_doc_count(es, index, refresh_first=True):
 def get_index_mapping(es, index, doc_type):
     try:
         return es.indices.get_mapping(index, doc_type).get(index, {}).get('mappings', {}).get(doc_type, {})
-    except TransportError:
+    except ESTransportError:
         return {}
 
 

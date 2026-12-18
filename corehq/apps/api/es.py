@@ -15,7 +15,7 @@ from corehq.apps.es.exceptions import ESError
 from corehq.apps.es.forms import FormES, form_adapter
 from corehq.apps.es.utils import flatten_field_dict
 from corehq.apps.reports.filters.forms import FormsByApplicationFilter
-from corehq.util.es.elasticsearch import NotFoundError
+from corehq.apps.es.exceptions import ESNotFound
 
 logger = logging.getLogger('es')
 
@@ -43,7 +43,7 @@ class ESView:
     def get_document(self, doc_id):
         try:
             doc = self.adapter.get(doc_id)
-        except NotFoundError:
+        except ESNotFound:
             raise object_does_not_exist(self.doc_type, doc_id)
 
         if doc.get('domain') != self.domain:

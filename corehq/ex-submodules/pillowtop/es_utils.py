@@ -3,7 +3,7 @@ from pillowtop.logger import pillow_logging
 from corehq.apps.es.client import manager
 from corehq.apps.es.index.settings import IndexSettingsKey
 from corehq.apps.es.migration_operations import CreateIndex
-from corehq.util.es.elasticsearch import TransportError
+from corehq.apps.es.exceptions import ESTransportError
 
 XFORM_HQ_INDEX_NAME = IndexSettingsKey.FORMS
 CASE_HQ_INDEX_NAME = IndexSettingsKey.CASES
@@ -49,7 +49,7 @@ def initialize_index(adapter):
 def mapping_exists(index_info):
     try:
         return manager.index_get_mapping(index_info.index, index_info.type)
-    except TransportError:
+    except ESTransportError:
         return {}
 
 

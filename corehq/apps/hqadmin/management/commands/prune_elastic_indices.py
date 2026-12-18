@@ -2,7 +2,7 @@ from django.core.management import BaseCommand
 
 from corehq.apps.es.client import manager as es_manager
 from corehq.pillows.utils import get_all_expected_es_indices
-from corehq.util.es.elasticsearch import AuthorizationException
+from corehq.apps.es.exceptions import ESAuthorizationError
 
 
 class Command(BaseCommand):
@@ -67,7 +67,7 @@ def _delete_indices(to_delete):
         for index in to_delete:
             try:
                 es_manager.index_flush(index)
-            except AuthorizationException:
+            except ESAuthorizationError:
                 # already closed
                 pass
             es_manager.index_delete(index)
@@ -87,7 +87,7 @@ def _close_indices(to_close, noinput):
         for index in to_close:
             try:
                 es_manager.index_flush(index)
-            except AuthorizationException:
+            except ESAuthorizationError:
                 # already closed
                 pass
             es_manager.index_close(index)

@@ -20,7 +20,7 @@ from corehq.apps.reports.standard.cases.utils import (
     add_case_owners_and_location_access,
 )
 from corehq.elastic import ESError
-from corehq.util.es.elasticsearch import TransportError
+from corehq.apps.es.exceptions import ESTransportError
 
 from .data_sources import CaseDisplayES
 
@@ -87,7 +87,7 @@ class CaseListMixin(ElasticProjectInspectionReport, ProjectReportParametersMixin
             return self._run_es_query()
         except ESError as e:
             original_exception = e.args[0]
-            if isinstance(original_exception, TransportError):
+            if isinstance(original_exception, ESTransportError):
                 if hasattr(original_exception.info, "get"):
                     if original_exception.info.get('status') == 400:
                         raise BadRequestError()

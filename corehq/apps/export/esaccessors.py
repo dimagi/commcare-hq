@@ -1,4 +1,4 @@
-from corehq.util.es.elasticsearch import ElasticsearchException
+from corehq.apps.es.exceptions import ESTransportError
 
 from corehq.apps.es import CaseES, FormES, GroupES
 from corehq.apps.es.sms import SMSES
@@ -51,7 +51,7 @@ def get_groups_user_ids(group_ids):
 def get_case_name(case_id):
     try:
         result = case_adapter.get(case_id, source_includes=['name'])
-    except ElasticsearchException:
+    except ESTransportError:
         return None
 
     return result['name']

@@ -9,7 +9,7 @@ import pytz
 from corehq.apps.es.client import manager
 from corehq.apps.es.cases import case_adapter
 from corehq.apps.es.forms import form_adapter
-from corehq.util.es.elasticsearch import TransportError
+from corehq.apps.es.exceptions import ESTransportError
 
 from corehq.apps.export.models.new import CaseExportInstance, FormExportInstance
 
@@ -40,7 +40,7 @@ class FormExportInstanceTests(TestCase):
     def _purge_indices(self):
         try:
             manager.index_delete(self.forms.index_name)
-        except TransportError:
+        except ESTransportError:
             pass
 
     def _make_doc(self, id='1'):
@@ -99,7 +99,7 @@ class CaseExportInstanceTests(TestCase):
     def _purge_indices(self):
         try:
             manager.index_delete(self.cases.index_name)
-        except TransportError:
+        except ESTransportError:
             pass
 
     def test_get_count_returns_total_row_count(self):

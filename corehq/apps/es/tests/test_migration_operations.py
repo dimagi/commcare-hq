@@ -1,4 +1,3 @@
-import re
 from io import StringIO
 from textwrap import dedent
 from unittest.mock import patch
@@ -24,7 +23,7 @@ from corehq.apps.es.migration_operations import (
 from corehq.apps.es.tests.test_client import patch_elastic_version
 from corehq.apps.es.tests.utils import es_test
 from corehq.pillows.management.commands.print_elastic_mappings import transform_string_to_text_and_keyword
-from corehq.util.es.elasticsearch import NotFoundError, RequestError
+from corehq.apps.es.exceptions import ESNotFound, ESRequestError
 
 
 class BaseCase(TestCase):
@@ -37,7 +36,7 @@ class BaseCase(TestCase):
         # trash the test index, which may or may not exist, depending on the test
         try:
             manager.index_delete(self.index)
-        except NotFoundError:
+        except ESNotFound:
             pass
         super().tearDown()
 
@@ -138,7 +137,7 @@ class TestCreateIndex(BaseCase):
         manager.index_create(self.index)
         self.assertIndexExists(self.index)
         migration = TestMigration(CreateIndex(*self.create_index_args))
-        with self.assertRaises(RequestError) as context:
+        with self.assertRaises(ESRequestError) as context:
             migration.apply()
         self.assertEqual(context.exception.error, "resource_already_exists_exception")
 
@@ -152,7 +151,7 @@ class TestCreateIndex(BaseCase):
     def test_reverse_fails_if_index_does_not_exist(self):
         migration = TestMigration(CreateIndex(*self.create_index_args))
         self.assertIndexDoesNotExist(self.index)
-        with self.assertRaises(NotFoundError):
+        with self.assertRaises(ESNotFound):
             migration.unapply()
 
     def test_render_index_metadata(self):
@@ -436,7 +435,7 @@ class TestDeleteIndex(BaseCase):
     def test_fails_if_index_does_not_exist(self):
         migration = TestMigration(DeleteIndex(self.index))
         self.assertIndexDoesNotExist(self.index)
-        with self.assertRaises(NotFoundError):
+        with self.assertRaises(ESNotFound):
             migration.apply()
 
     def test_is_irreversible_without_reverse_params(self):
@@ -471,7 +470,7 @@ class TestDeleteIndex(BaseCase):
         migration = TestMigration(
             DeleteIndex(self.index, reverse_params=("test", {}, {}, "test"))
         )
-        with self.assertRaises(RequestError) as context:
+        with self.assertRaises(ESRequestError) as context:
             migration.unapply()
         self.assertEqual(context.exception.error, "resource_already_exists_exception")
 
@@ -637,13 +636,9 @@ class TestUpdateIndexMapping(BaseCase):
             self.type,
             {"prop": {"type": "integer"}},
         ))
-        error_type = "RequestError"
-        literal = (
-            f"{error_type}(400, 'illegal_argument_exception', 'mapper [prop] "
-            "of different type, current_type [text], merged_type [integer]')"
-        )
-        with self.assertRaisesRegex(RequestError, f"^{re.escape(literal)}$"):
+        with self.assertRaises(ESRequestError) as context:
             migration.apply()
+        self.assertEqual(context.exception.error, "illegal_argument_exception")
 
     def test_fails_for_changing_existing_property_index_values(self):
         self.assertEqual(
@@ -655,13 +650,9 @@ class TestUpdateIndexMapping(BaseCase):
             self.type,
             {"prop": {"type": "keyword"}},
         ))
-        error_type = "RequestError"
-        literal = (
-            f"{error_type}(400, 'illegal_argument_exception', "
-            "'mapper [prop] of different type, current_type [text], merged_type [keyword]')"
-        )
-        with self.assertRaisesRegex(RequestError, f"^{re.escape(literal)}$"):
+        with self.assertRaises(ESRequestError) as context:
             migration.apply()
+        self.assertEqual(context.exception.error, "illegal_argument_exception")
 
     def test_mapping_update_generates_diff(self):
         # update the current mapping._meta.created to get a deterministic diff
@@ -720,7 +711,7 @@ class TestUpdateIndexMapping(BaseCase):
         index = "missing"
         migration = TestMigration(UpdateIndexMapping(index, self.type, {}))
         self.assertIndexDoesNotExist(index)
-        with self.assertRaises(NotFoundError):
+        with self.assertRaises(ESNotFound):
             migration.apply()
 
     def test_raises_mappingupdatefailed_if_acknowledgement_is_missing(self):

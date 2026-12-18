@@ -1,7 +1,7 @@
 import os
 
 from django.core.management.base import BaseCommand
-from elasticsearch6.exceptions import NotFoundError
+from corehq.apps.es.exceptions import ESNotFound
 
 from corehq.dbaccessors.couchapps.all_docs import (
     get_all_docs_with_doc_types,
@@ -60,7 +60,7 @@ class Command(BaseCommand):
                         processed_count += 1
                         if processed_count % 100 == 0:
                             f.flush()
-                    except NotFoundError as e:
+                    except ESNotFound as e:
                         self.stdout.write(self.style.WARNING(
                             f"User not found in Elasticsearch: {user_doc.get('_id')} - {str(e)}"
                         ))
@@ -71,7 +71,7 @@ class Command(BaseCommand):
                 user_id = user_doc.get('_id')
                 try:
                     update_user_in_es(None, CouchUser.wrap_correctly(user_doc))
-                except NotFoundError as e:
+                except ESNotFound as e:
                     self.stdout.write(self.style.WARNING(
                         f"User not found in Elasticsearch: {user_doc.get('_id')} - {str(e)}"
                     ))

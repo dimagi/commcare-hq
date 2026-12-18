@@ -19,11 +19,11 @@ from pillowtop.utils import (
     get_errors_with_ids,
 )
 
-from corehq.util.es.elasticsearch import (
-    ConflictError,
-    ConnectionError,
-    NotFoundError,
-    RequestError,
+from corehq.apps.es.exceptions import (
+    ESConflict,
+    ESConnectionError,
+    ESNotFound,
+    ESRequestError,
 )
 from corehq.util.metrics import metrics_histogram_timer
 
@@ -227,7 +227,7 @@ def send_to_elasticsearch(adapter, doc_id, name,
                     # use the same index API to create or update doc
                     adapter.index(data)
             break
-        except ConnectionError:
+        except ESConnectionError:
             current_tries += 1
             if current_tries == retries:
                 message = "[%s] Max retry error on %s/%s/%s"
@@ -240,7 +240,7 @@ def send_to_elasticsearch(adapter, doc_id, name,
                 pillow_logging.exception("[%s] put_robust error attempt %s/%s", name, current_tries, retries)
 
             _sleep_between_retries(current_tries)
-        except RequestError:
+        except ESRequestError:
             message = "[%s] put_robust error: %s/%s/%s"
             args = (name, adapter.index_name, adapter.type, doc_id)
             if propagate_failure:
@@ -248,9 +248,9 @@ def send_to_elasticsearch(adapter, doc_id, name,
             else:
                 pillow_logging.exception(message, *args)
             break
-        except ConflictError:
+        except ESConflict:
             break  # ignore the error if a doc already exists when trying to create it in the index
-        except NotFoundError:
+        except ESNotFound:
             break
 
 

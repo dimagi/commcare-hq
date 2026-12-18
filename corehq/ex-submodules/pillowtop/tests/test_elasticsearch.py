@@ -7,7 +7,7 @@ from pillowtop.processors.elastic import send_to_elasticsearch
 
 from corehq.apps.es.client import manager
 from corehq.apps.es.tests.utils import es_test
-from corehq.util.es.elasticsearch import ConnectionError, RequestError
+from corehq.apps.es.exceptions import ESConnectionError, ESRequestError
 from corehq.util.test_utils import capture_log_output
 
 from .utils import get_pillow_doc_adapter
@@ -98,12 +98,12 @@ class TestSendToElasticsearch(SimpleTestCase):
         self.assertEqual(0, self.adapter.count({}))
 
     def test_connection_failure_no_error(self):
-        logs = self._send_to_es_mock_errors(ConnectionError("test", "test", "test"), 2)
+        logs = self._send_to_es_mock_errors(ESConnectionError("test", "test", "test"), 2)
         self.assertIn("put_robust error", logs)
         self.assertIn("Max retry error", logs)
 
     def test_request_error(self):
-        logs = self._send_to_es_mock_errors(RequestError("test", "test", "test"), 1)
+        logs = self._send_to_es_mock_errors(ESRequestError("test", "test", "test"), 1)
         self.assertIn("put_robust error", logs)
 
     def _send_to_es_mock_errors(self, exception, retries):
