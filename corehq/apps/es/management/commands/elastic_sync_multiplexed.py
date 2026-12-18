@@ -10,6 +10,7 @@ from corehq.apps.es import canonical_name_adapter_map
 import corehq.apps.es.const as es_consts
 from corehq.apps.es.client import (
     ElasticMultiplexAdapter,
+    configured_clusters,
     get_manager,
     remote_reindex_source,
     secondary_index_cluster,
@@ -412,18 +413,20 @@ class ESSyncUtil:
         """
         Remove the residual indices that are not used by HQ
         """
-        existing_indices = es_manager.indices_info()
         known_indices = self._get_all_known_index_names()
         deleted_indices = []
-        for index_name in sorted(existing_indices.keys()):
-            if index_name not in known_indices:
-                print(f"Trying to delete residual index: {index_name}")
-                user_confirmation = input(f"Enter '{index_name}' to continue, any other key to cancel\n")
-                if user_confirmation != index_name:
-                    raise CommandError(f"Input {user_confirmation} did not match index name {index_name}. "
-                                       "Index deletion aborted")
-                es_manager.index_delete(index_name)
-                deleted_indices.append(index_name)
+        for cluster in configured_clusters():
+            manager = get_manager(cluster)
+            existing_indices = manager.indices_info()
+            for index_name in sorted(existing_indices.keys()):
+                if index_name not in known_indices:
+                    print(f"Trying to delete residual index: {index_name} ({cluster} cluster)")
+                    user_confirmation = input(f"Enter '{index_name}' to continue, any other key to cancel\n")
+                    if user_confirmation != index_name:
+                        raise CommandError(f"Input {user_confirmation} did not match index name {index_name}. "
+                                           "Index deletion aborted")
+                    manager.index_delete(index_name)
+                    deleted_indices.append(index_name)
         if deleted_indices:
             print(f"Successfully Deleted {deleted_indices}")
         else:
@@ -437,8 +440,14 @@ class ESSyncUtil:
         return [index for index in known_indices if index]
 
     def display_shard_info(self):
-        # Print the status of the shards in Elasticsearch cluster
-        cluster_status = es_manager.cluster_health()
+        # Print the status of the shards in each Elasticsearch cluster
+        for cluster in configured_clusters():
+            if len(configured_clusters()) > 1:
+                print(f"\n{cluster.capitalize()} cluster")
+            self._display_shard_info(get_manager(cluster))
+
+    def _display_shard_info(self, manager):
+        cluster_status = manager.cluster_health()
         print(f"Cluster Status: {cluster_status['status']}")
         print(f"Active Shards Count: {cluster_status['active_shards']}")
         print(f"Initializing Shards: {cluster_status['initializing_shards']}")

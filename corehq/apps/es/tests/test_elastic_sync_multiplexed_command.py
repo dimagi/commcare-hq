@@ -474,3 +474,22 @@ class TestRemoteSource(SimpleTestCase):
     def test_remote_host_setting_overrides_the_address(self):
         remote = ESSyncUtil._remote_for(self.adapter("default"), self.adapter("secondary"))
         self.assertEqual(remote["host"], "http://es6-coordinator:9200")
+
+
+class TestRemoveResidualIndicesOnEveryCluster(SimpleTestCase):
+
+    def test_removes_unknown_indexes_from_each_cluster(self):
+        managers = {
+            "default": MagicMock(**{"indices_info.return_value": {"known": {}, "es6-residual": {}}}),
+            "secondary": MagicMock(**{"indices_info.return_value": {"known": {}, "es9-residual": {}}}),
+        }
+        module = "corehq.apps.es.management.commands.elastic_sync_multiplexed"
+        with (
+            patch(f"{module}.configured_clusters", return_value=["default", "secondary"]),
+            patch(f"{module}.get_manager", managers.get),
+            patch.object(ESSyncUtil, "_get_all_known_index_names", return_value=["known"]),
+            patch("builtins.input", side_effect=["es6-residual", "es9-residual"]),
+        ):
+            ESSyncUtil().remove_residual_indices()
+        managers["default"].index_delete.assert_called_once_with("es6-residual")
+        managers["secondary"].index_delete.assert_called_once_with("es9-residual")
