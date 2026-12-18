@@ -24,6 +24,7 @@ from corehq.apps.es.management.commands.elastic_sync_multiplexed import (
     ESSyncUtil,
 )
 from corehq.apps.es.tests.utils import TestDoc, TestDocumentAdapter, es_test
+from corehq.apps.es.utils import check_task_progress
 from corehq.pillows.case import get_case_pillow
 from corehq.util.test_utils import create_and_save_a_case
 from testapps.test_pillowtop.utils import process_pillow_changes
@@ -140,6 +141,9 @@ class TestElasticSyncMultiplexedCommand(SimpleTestCase):
         # Note: tearDown also re-enables routing for other tests, but
         # it runs too late for the assertions below.
         manager.cluster_routing(enabled=True)
+        task_id = mock_check_progress.call_args.args[0]
+        with patch("corehq.apps.es.utils.TASK_POLL_DELAY", 0):
+            check_task_progress(task_id)  # the reindex runs in the background
         manager.index_refresh(self.adapter.secondary.index_name)
 
         primary_index_docs = self.adapter.search({})['hits']['hits']
