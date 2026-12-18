@@ -923,6 +923,38 @@ class TestFormESAccessors(TestCase):
         self.assertEqual(results['count'], 1)
         self.assertEqual(timedelta(milliseconds=results['max']), completion_time - time_start)
 
+    def test_form_duration_stats_skip_forms_without_an_end_time(self):
+        time_start = datetime(2013, 7, 2)
+        completion_time = datetime(2013, 7, 15)
+        received_on = datetime(2013, 7, 20)
+        self._send_form_to_es(
+            completion_time=completion_time,
+            user_id='u1',
+            app_id='123',
+            xmlns='abc',
+            time_start=time_start,
+            received_on=received_on,
+        )
+        form = make_es_ready_form(TestFormMetadata(
+            domain=self.domain,
+            user_id='u1',
+            app_id='123',
+            xmlns='abc',
+            time_start=time_start,
+            received_on=received_on,
+        )).json_form
+        form['form']['meta']['timeEnd'] = None
+        form_adapter.index(form, refresh=True)
+        args = (self.domain, '123', 'abc', ['u1'], datetime(2013, 7, 1), datetime(2013, 7, 30))
+
+        by_user = get_form_duration_stats_by_user(*args, by_submission_time=True)
+        for_users = get_form_duration_stats_for_users(*args, by_submission_time=True)
+
+        assert by_user['u1']['count'] == 1
+        assert timedelta(milliseconds=by_user['u1']['max']) == completion_time - time_start
+        assert for_users['count'] == 1
+        assert timedelta(milliseconds=for_users['max']) == completion_time - time_start
+
     def test_get_all_user_ids_submitted_without_app_id(self):
         user1, user2 = 'u1', 'u2'
         app1, app2 = '123', '567'
