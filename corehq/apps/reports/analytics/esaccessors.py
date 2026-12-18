@@ -417,7 +417,10 @@ def _chunked_get_form_counts_by_user_xmlns(domain, startdate, enddate, user_ids=
 
 
 def _duration_script():
-    return "doc['form.meta.timeEnd'].value.getMillis() - doc['form.meta.timeStart'].value.getMillis()"
+    return (
+        "doc['form.meta.timeEnd'].value.toInstant().toEpochMilli()"
+        " - doc['form.meta.timeStart'].value.toInstant().toEpochMilli()"
+    )
 
 
 def get_form_duration_stats_by_user(
