@@ -86,7 +86,6 @@ EXPECTED_PROD_INDICES = [
                         },
                         "phonetic": {
                             "filter": [
-                                "standard",
                                 "lowercase",
                                 "soundex"
                             ],
@@ -123,7 +122,6 @@ EXPECTED_PROD_INDICES = [
                         },
                         "phonetic": {
                             "filter": [
-                                "standard",
                                 "lowercase",
                                 "soundex"
                             ],
@@ -160,7 +158,6 @@ EXPECTED_PROD_INDICES = [
                         },
                         "phonetic": {
                             "filter": [
-                                "standard",
                                 "lowercase",
                                 "soundex"
                             ],
@@ -197,7 +194,6 @@ EXPECTED_PROD_INDICES = [
                         },
                         "phonetic": {
                             "filter": [
-                                "standard",
                                 "lowercase",
                                 "soundex"
                             ],

@@ -35,7 +35,7 @@ PHONETIC_ANALYSIS = {
     "analyzer": {
         "default": LOWERCASE_WHITESPACE_ANALYZER,
         "phonetic": {
-            "filter": ["standard", "lowercase", "soundex"],
+            "filter": ["lowercase", "soundex"],
             "tokenizer": "standard"
         },
     }
