@@ -14,18 +14,18 @@ SMS_HQ_INDEX_NAME = IndexSettingsKey.SMS
 CASE_SEARCH_HQ_INDEX_NAME = IndexSettingsKey.CASE_SEARCH
 
 
-def set_index_reindex_settings(index):
+def set_index_reindex_settings(adapter):
     """
     Set a more optimized setting setup for fast reindexing
     """
-    return manager.index_configure_for_reindex(index)
+    return manager.index_configure_for_reindex(adapter.index_name)
 
 
-def set_index_normal_settings(index):
+def set_index_normal_settings(adapter):
     """
     Normal indexing configuration
     """
-    return manager.index_configure_for_standard_ops(index)
+    return manager.index_configure_for_standard_ops(adapter.index_name)
 
 
 def initialize_index_and_mapping(adapter):

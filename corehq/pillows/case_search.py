@@ -162,7 +162,7 @@ class CaseSearchReindexer(PillowChangeProviderReindexer):
         self.partial = partial
 
     def clean(self):
-        clean_index(case_search_adapter.index_name)
+        clean_index(case_search_adapter)
 
     def reindex(self):
         initialize_index_and_mapping(case_search_adapter)

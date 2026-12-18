@@ -154,19 +154,19 @@ class PillowChangeProviderReindexer(Reindexer):
         pillow_logging.info("Processed %s docs", total_docs)
 
 
-def clean_index(index_name):
-    if manager.index_exists(index_name):
-        manager.index_delete(index=index_name)
+def clean_index(adapter):
+    if manager.index_exists(adapter.index_name):
+        manager.index_delete(index=adapter.index_name)
 
 
 def prepare_index_for_reindex(adapter):
     initialize_index_and_mapping(adapter)
-    set_index_reindex_settings(adapter.index_name)
+    set_index_reindex_settings(adapter)
 
 
-def prepare_index_for_usage(index_name):
-    set_index_normal_settings(index_name)
-    manager.index_refresh(index_name)
+def prepare_index_for_usage(adapter):
+    set_index_normal_settings(adapter)
+    manager.index_refresh(adapter.index_name)
 
 
 def _set_checkpoint(pillow):
@@ -186,7 +186,7 @@ class ElasticPillowReindexer(PillowChangeProviderReindexer):
         self.adapter = adapter
 
     def clean(self):
-        clean_index(self.adapter.index_name)
+        clean_index(self.adapter)
 
     def reindex(self):
         if not self.in_place and not self.start_from:
@@ -196,7 +196,7 @@ class ElasticPillowReindexer(PillowChangeProviderReindexer):
 
         super(ElasticPillowReindexer, self).reindex()
 
-        prepare_index_for_usage(self.adapter.index_name)
+        prepare_index_for_usage(self.adapter)
 
 
 class BulkPillowReindexProcessor(BaseDocProcessor):
@@ -263,7 +263,7 @@ class ResumableBulkElasticPillowReindexer(Reindexer):
         self.pillow = pillow
 
     def clean(self):
-        clean_index(self.adapter.index_name)
+        clean_index(self.adapter)
 
     def reindex(self):
         if not manager.index_exists(self.adapter.index_name):
@@ -284,7 +284,7 @@ class ResumableBulkElasticPillowReindexer(Reindexer):
         processor.run()
 
         try:
-            prepare_index_for_usage(self.adapter.index_name)
+            prepare_index_for_usage(self.adapter)
         except ESTransportError:
             raise Exception(
                 'The Elasticsearch index was missing after reindex! If the index was manually deleted '

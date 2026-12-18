@@ -58,10 +58,10 @@ class Command(BaseCommand):
             doc_adapters = iter_doc_adapters()
         for adapter in doc_adapters:
             if set_for_usage:
-                prepare_index_for_usage(adapter.index_name)
+                prepare_index_for_usage(adapter)
             else:
                 if reset:
-                    clean_index(adapter.index_name)
+                    clean_index(adapter)
                 prepare_index_for_reindex(adapter)
         if set_for_usage:
             print("index ready for usage")
