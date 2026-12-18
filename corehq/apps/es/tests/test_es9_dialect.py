@@ -1,6 +1,7 @@
 import pytest
 
 from corehq.apps.es import es9_dialect
+from corehq.pillows.core import DATE_FORMATS_STRING, ES9_DATE_FORMATS_STRING
 
 
 @pytest.mark.parametrize("interval, key", [
@@ -54,3 +55,57 @@ def test_empty_query_is_a_new_dict(body):
     rewritten = es9_dialect.rewrite_query(body)
     assert rewritten == {}
     assert rewritten is not body
+
+
+def test_index_metadata_is_typeless():
+    metadata = {
+        "mappings": {"xform": {
+            "_all": {"enabled": False},
+            "date_formats": ["yyyy-MM-dd"],
+            "properties": {"xmlns": {"type": "keyword"}},
+        }},
+        "settings": {"number_of_shards": 5},
+    }
+    assert es9_dialect.rewrite_index_metadata(metadata) == {
+        "mappings": {
+            "dynamic_date_formats": ["yyyy-MM-dd"],
+            "properties": {"xmlns": {"type": "keyword"}},
+        },
+        "settings": {"number_of_shards": 5},
+    }
+
+
+
+def test_index_metadata_may_be_none():
+    assert es9_dialect.rewrite_index_metadata(None) == {}
+
+
+@pytest.mark.parametrize("mappings", [
+    {"properties": {"a": {"type": "keyword"}}},
+    {"_meta": {"created": "x"}},
+    {"dynamic": False},
+])
+def test_typeless_mappings_are_not_unwrapped(mappings):
+    assert es9_dialect.unwrap_mapping_type(mappings) is mappings
+
+
+@pytest.mark.parametrize("field, expected", [
+    pytest.param(
+        {"type": "date", "format": DATE_FORMATS_STRING},
+        ES9_DATE_FORMATS_STRING + "||epoch_millis",
+        id="numbers-are-epoch-millis",
+    ),
+    pytest.param(
+        {"type": "date", "format": "epoch_millis||" + DATE_FORMATS_STRING},
+        "epoch_millis||" + ES9_DATE_FORMATS_STRING,
+        id="epoch-millis-kept-first",
+    ),
+    pytest.param(
+        {"type": "date", "format": DATE_FORMATS_STRING, "ignore_malformed": True},
+        ES9_DATE_FORMATS_STRING,
+        id="ignore-malformed-numbers-are-not-dates",
+    ),
+])
+def test_date_formats(field, expected):
+    mapping = {"properties": {"date": field}}
+    assert es9_dialect.rewrite_mapping(mapping)["properties"]["date"]["format"] == expected
