@@ -137,7 +137,7 @@ class ElasticManageAdapter(BaseAdapter):
 
         :param enabled: ``bool`` whether to enable or disable routing
         """
-        value = "all" if enabled else "none"
+        value = "all" if enabled else self._backend.disabled_routing
         self._cluster_put_settings({"cluster.routing.allocation.enable": value})
 
     def _cluster_put_settings(self, settings, transient=True, is_flat=True):

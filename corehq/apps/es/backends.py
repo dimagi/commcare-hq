@@ -170,6 +170,7 @@ _wrap_public_methods(ElasticBackend)
 
 class Es6Backend(ElasticBackend):
     major_version = 6
+    disabled_routing = "none"
     lib = elasticsearch6
     lib_errors = (elasticsearch6.ElasticsearchException, elasticsearch6.helpers.BulkIndexError)
     _error_classes = [  # most specific first
@@ -303,6 +304,9 @@ def _stable_api():
 
 class Es9Backend(ElasticBackend):
     major_version = 9
+    # ES 7+ creates system indexes (.tasks) on demand. With routing "none"
+    # their shards stay unassigned, and task lookups fail with HTTP 503.
+    disabled_routing = "primaries"
     lib = elasticsearch9
     lib_errors = (
         elasticsearch9.ApiError,

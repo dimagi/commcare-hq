@@ -11,6 +11,7 @@ import pytest
 from elastic_transport import ApiResponseMeta, HttpHeaders, ObjectApiResponse
 
 from corehq.apps.es.backends import Es6Backend, Es9Backend
+from corehq.apps.es.client import ElasticManageAdapter
 from corehq.apps.es.exceptions import (
     ESAuthorizationError,
     ESBulkIndexError,
@@ -240,3 +241,13 @@ def test_es9_tasks_api_does_not_warn(method, api):
     with patch.object(es9.client.tasks, api, side_effect=warn), warnings.catch_warnings():
         warnings.simplefilter("error")
         getattr(es9, method)("node:1")
+
+
+@pytest.mark.parametrize("make_backend, value", [(make_es6, "none"), (make_es9, "primaries")])
+def test_disabled_cluster_routing(make_backend, value):
+    manager = ElasticManageAdapter()
+    manager._backend = make_backend()
+    with patch.object(manager._backend, "cluster_put_settings") as put_settings:
+        manager.cluster_routing(enabled=False)
+    settings = put_settings.call_args.args[0]
+    assert settings == {"cluster.routing.allocation.enable": value}
