@@ -73,6 +73,11 @@ class ElasticBackend:
     def __repr__(self):
         return f"<{type(self).__name__} {self.client!r}>"
 
+    @staticmethod
+    def _response(response):
+        """Return a library response as plain Python objects."""
+        return response
+
     def translate_error(self, exc):
         """Return the HQ exception for a client library exception."""
         raise NotImplementedError
@@ -81,31 +86,31 @@ class ElasticBackend:
         return self.lib.helpers.bulk(self.client, payload, **kw)
 
     def info(self):
-        return self.client.info()
+        return self._response(self.client.info())
 
     def ping(self):
         return self.client.ping()
 
     def indices_get(self, index, **kw):
-        return self.client.indices.get(index=index, **kw)
+        return self._response(self.client.indices.get(index=index, **kw))
 
     def indices_get_alias(self):
-        return self.client.indices.get_alias()
+        return self._response(self.client.indices.get_alias())
 
     def indices_doc_stats(self):
-        return self.client.indices.stats(level="shards", metric="docs")
+        return self._response(self.client.indices.stats(level="shards", metric="docs"))
 
     def cluster_health(self, index=None):
-        return self.client.cluster.health(index=index)
+        return self._response(self.client.cluster.health(index=index))
 
     def nodes_info(self, node_id, metric):
-        return self.client.nodes.info(node_id=node_id, metric=metric)
+        return self._response(self.client.nodes.info(node_id=node_id, metric=metric))
 
     def tasks_get(self, task_id):
-        return self.client.tasks.get(task_id=task_id)
+        return self._response(self.client.tasks.get(task_id=task_id))
 
     def tasks_cancel(self, task_id):
-        return self.client.tasks.cancel(task_id=task_id)
+        return self._response(self.client.tasks.cancel(task_id=task_id))
 
     def indices_create(self, index, metadata):
         self.client.indices.create(index=index, body=metadata)
@@ -126,26 +131,26 @@ class ElasticBackend:
         self.client.indices.close(index=index, expand_wildcards=expand_wildcards)
 
     def cat_indices(self):
-        return self.client.cat.indices(format="json", bytes="b")
+        return self._response(self.client.cat.indices(format="json", bytes="b"))
 
     def indices_update_aliases(self, actions):
         self.client.indices.update_aliases(body=actions)
 
     def indices_put_settings(self, index, settings):
-        return self.client.indices.put_settings(index=index, body=settings)
+        return self._response(self.client.indices.put_settings(index=index, body=settings))
 
     def indices_get_settings(self, index):
-        return self.client.indices.get_settings(index=index, expand_wildcards="none")
+        return self._response(self.client.indices.get_settings(index=index, expand_wildcards="none"))
 
     def indices_validate_query(self, index, query, params):
-        return self.client.indices.validate_query(index=index, body=query, params=params)
+        return self._response(self.client.indices.validate_query(index=index, body=query, params=params))
 
     def reindex(self, body, **kw):
-        return self.client.reindex(body=body, **kw)
+        return self._response(self.client.reindex(body=body, **kw))
 
     def snapshot_restore(self, repository, snapshot, body=None, **kw):
-        return self.client.snapshot.restore(
-            repository=repository, snapshot=snapshot, body=body, **kw)
+        return self._response(self.client.snapshot.restore(
+            repository=repository, snapshot=snapshot, body=body, **kw))
 
 
 _wrap_public_methods(ElasticBackend)
