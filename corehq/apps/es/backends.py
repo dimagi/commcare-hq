@@ -1,0 +1,181 @@
+"""Elasticsearch client backends.
+
+HQ talks to Elasticsearch through adapters (``client.py``). Adapters do not
+call a client library directly: they call a backend, which knows how to speak
+to one Elasticsearch major version with the matching client library.
+
+- ``ElasticBackend``: calls written the same way for every client library
+  (keyword arguments only).
+- ``Es6Backend``: the ``elasticsearch6`` library and typed APIs
+  (``doc_type``).
+"""
+import elasticsearch6
+import elasticsearch6.helpers
+
+
+class ElasticBackend:
+    """Calls shared by every backend.
+
+    Subclasses set ``lib`` (the client library module) and create
+    ``self.client``.
+    """
+    major_version = None
+    lib = None
+
+    def __init__(self, hosts, *, timeout, for_export=False):
+        """
+        :param hosts: list of ``(host, port)`` tuples
+        :param timeout: request timeout in seconds
+        :param for_export: configure the client for slow export queries
+        """
+        self.client = self._make_client(hosts, timeout, for_export)
+
+    def _make_client(self, hosts, timeout, for_export):
+        raise NotImplementedError
+
+    def __repr__(self):
+        return f"<{type(self).__name__} {self.client!r}>"
+
+    def bulk(self, payload, **kw):
+        return self.lib.helpers.bulk(self.client, payload, **kw)
+
+    def info(self):
+        return self.client.info()
+
+    def ping(self):
+        return self.client.ping()
+
+    def indices_get(self, index, **kw):
+        return self.client.indices.get(index=index, **kw)
+
+    def indices_get_alias(self):
+        return self.client.indices.get_alias()
+
+    def indices_doc_stats(self):
+        return self.client.indices.stats(level="shards", metric="docs")
+
+    def cluster_health(self, index=None):
+        return self.client.cluster.health(index=index)
+
+    def nodes_info(self, node_id, metric):
+        return self.client.nodes.info(node_id=node_id, metric=metric)
+
+    def tasks_get(self, task_id):
+        return self.client.tasks.get(task_id=task_id)
+
+    def tasks_cancel(self, task_id):
+        return self.client.tasks.cancel(task_id=task_id)
+
+    def indices_create(self, index, metadata):
+        self.client.indices.create(index=index, body=metadata)
+
+    def indices_delete(self, index):
+        self.client.indices.delete(index=index)
+
+    def indices_refresh(self, index):
+        self.client.indices.refresh(index=index, expand_wildcards="none")
+
+    def indices_flush(self, index):
+        self.client.indices.flush(index=index, expand_wildcards="none")
+
+    def indices_open(self, index):
+        self.client.indices.open(index=index)
+
+    def indices_close(self, index, expand_wildcards="none"):
+        self.client.indices.close(index=index, expand_wildcards=expand_wildcards)
+
+    def cat_indices(self):
+        return self.client.cat.indices(format="json", bytes="b")
+
+    def indices_update_aliases(self, actions):
+        self.client.indices.update_aliases(body=actions)
+
+    def indices_put_settings(self, index, settings):
+        return self.client.indices.put_settings(index=index, body=settings)
+
+    def indices_get_settings(self, index):
+        return self.client.indices.get_settings(index=index, expand_wildcards="none")
+
+    def indices_validate_query(self, index, query, params):
+        return self.client.indices.validate_query(index=index, body=query, params=params)
+
+    def reindex(self, body, **kw):
+        return self.client.reindex(body=body, **kw)
+
+    def snapshot_restore(self, repository, snapshot, body=None, **kw):
+        return self.client.snapshot.restore(
+            repository=repository, snapshot=snapshot, body=body, **kw)
+
+
+class Es6Backend(ElasticBackend):
+    major_version = 6
+    lib = elasticsearch6
+
+    def _make_client(self, hosts, timeout, for_export):
+        from .utils import ElasticJSONSerializer
+        kw = {"timeout": timeout, "serializer": ElasticJSONSerializer()}
+        if for_export:
+            kw.update(retry_on_timeout=True, max_retries=3, timeout=300)
+        hosts = [{"host": host, "port": port} for host, port in hosts]
+        return elasticsearch6.Elasticsearch(hosts, **kw)
+
+    # documents
+
+    def exists(self, index, type_, doc_id):
+        return self.client.exists(index=index, doc_type=type_, id=doc_id)
+
+    def get_source(self, index, type_, doc_id, source_includes=None):
+        kw = {"_source_include": source_includes} if source_includes else {}
+        return self.client.get_source(index=index, doc_type=type_, id=doc_id, **kw)
+
+    def count(self, index, type_, query):
+        return self.client.count(index=index, doc_type=type_, body=query)
+
+    def mget(self, index, type_, query):
+        return self.client.mget(body=query, index=index, doc_type=type_, _source=True)
+
+    def search(self, index, type_, query, **kw):
+        return self.client.search(index=index, doc_type=type_, body=query, **kw)
+
+    def scroll(self, scroll_id, scroll):
+        return self.client.scroll(scroll_id=scroll_id, scroll=scroll)
+
+    def clear_scroll(self, scroll_id):
+        self.client.clear_scroll(body={"scroll_id": [scroll_id]}, ignore=(404,))
+
+    def index(self, index, type_, doc_id, source, refresh):
+        self.client.index(index=index, doc_type=type_, body=source, id=doc_id, refresh=refresh)
+
+    def update(self, index, type_, doc_id, payload, return_doc=False, **kw):
+        if return_doc:
+            kw["_source"] = "true"
+        return self.client.update(index=index, doc_type=type_, id=doc_id, body=payload, **kw)
+
+    def delete(self, index, type_, doc_id, refresh):
+        self.client.delete(index=index, doc_type=type_, id=doc_id, refresh=refresh)
+
+    def bulk_action(self, action, type_):
+        """Add what this version needs to a raw bulk ``action``."""
+        action["_type"] = type_
+        return action
+
+    # management
+
+    def cluster_put_settings(self, settings, transient=True, flat_settings=True):
+        set_type = "transient" if transient else "persistent"
+        self.client.cluster.put_settings(body={set_type: settings}, flat_settings=flat_settings)
+
+    def indices_put_mapping(self, index, type_, mapping):
+        return self.client.indices.put_mapping(
+            doc_type=type_, body=mapping, index=index, expand_wildcards="none")
+
+    def indices_get_mapping(self, index, type_):
+        response = self.client.indices.get_mapping(
+            index=index, doc_type=type_, expand_wildcards="none")
+        try:
+            return response[index]["mappings"][type_]
+        except KeyError:
+            return None  # index exists but does not have a mapping
+
+    def reindex_dest_options(self):
+        return {"op_type": "create", "version_type": "external"}

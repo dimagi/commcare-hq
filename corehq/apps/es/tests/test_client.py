@@ -14,7 +14,6 @@ from corehq.apps.es.utils import check_task_progress, get_es_reindex_setting_val
 from corehq.apps.users.models import CommCareUser
 from corehq.util.es.elasticsearch import (
     BulkIndexError,
-    Elasticsearch,
     ElasticsearchException,
     NotFoundError,
     TransportError,
@@ -25,13 +24,14 @@ from ..client import (
     BulkActionItem,
     ElasticMultiplexAdapter,
     Tombstone,
-    _client_default,
-    _client_for_export,
+    _backend_default,
+    _backend_for_export,
     _elastic_hosts,
     create_document_adapter,
-    get_client,
+    get_backend,
     manager,
 )
+from ..backends import Es6Backend
 from ..const import INDEX_CONF_REINDEX, INDEX_CONF_STANDARD, SCROLL_KEEPALIVE
 from ..exceptions import (
     ESError,
@@ -59,31 +59,31 @@ class TestClient(SimpleTestCase):
     def tearDown(self):
         # discard the memoized clients so other tests don't get the ones with
         # overridden settings from this test class.
-        _client_default.reset_cache()
-        _client_for_export.reset_cache()
+        _backend_default.reset_cache()
+        _backend_for_export.reset_cache()
 
     def test_elastic_host(self):
-        expected = [{"host": "localhost", "port": 9200}]
+        expected = [("localhost", 9200)]
         self.assertEqual(expected, _elastic_hosts())
 
     @override_settings(ELASTICSEARCH_HOSTS=["localhost", "otherhost:9292"])
     def test_elastic_hosts(self):
         expected = [
-            {"host": "localhost", "port": 9200},
-            {"host": "otherhost", "port": 9292},
+            ("localhost", 9200),
+            ("otherhost", 9292),
         ]
         self.assertEqual(expected, _elastic_hosts())
 
     @override_settings(ELASTICSEARCH_HOSTS=[],
                        ELASTICSEARCH_HOST="otherhost:9292")
     def test_elastic_hosts_fall_back_to_host(self):
-        expected = [{"host": "otherhost", "port": 9292}]
+        expected = [("otherhost", 9292)]
         self.assertEqual(expected, _elastic_hosts())
 
     @override_settings(ELASTICSEARCH_HOSTS=["somehost:9200"],
                        ELASTICSEARCH_HOST="ignored:9292")
     def test_elastic_host_is_ignored_if_hosts_present(self):
-        expected = [{"host": "somehost", "port": 9200}]
+        expected = [("somehost", 9200)]
         self.assertEqual(expected, _elastic_hosts())
 
     @override_settings(ELASTICSEARCH_HOSTS=["somehost:badport"])
@@ -103,31 +103,31 @@ class TestClient(SimpleTestCase):
 
     @override_settings(ELASTICSEARCH_PORT=9292)
     def test_elastic_hosts_alt_default_port(self):
-        expected = [{"host": "localhost", "port": 9292}]
+        expected = [("localhost", 9292)]
         self.assertEqual(expected, _elastic_hosts())
 
     @override_settings(ELASTICSEARCH_HOSTS=["otherhost:9292"])
     def test_elastic_hosts_alt_host_spec(self):
-        expected = [{"host": "otherhost", "port": 9292}]
+        expected = [("otherhost", 9292)]
         self.assertEqual(expected, _elastic_hosts())
 
-    def test_get_client(self):
-        client = get_client()
-        self.assertIsInstance(client, Elasticsearch)
-        self.assertFalse(client.transport.retry_on_timeout)
+    def test_get_backend(self):
+        backend = get_backend()
+        self.assertIsInstance(backend, Es6Backend)
+        self.assertFalse(backend.client.transport.retry_on_timeout)
 
-    def test_get_client_for_export(self):
-        export_client = get_client(for_export=True)
-        self.assertIsInstance(export_client, Elasticsearch)
-        self.assertTrue(export_client.transport.retry_on_timeout)
-        self.assertEqual(export_client.transport.kwargs, {"timeout": 300})
+    def test_get_backend_for_export(self):
+        export_backend = get_backend(for_export=True)
+        self.assertIsInstance(export_backend, Es6Backend)
+        self.assertTrue(export_backend.client.transport.retry_on_timeout)
+        self.assertEqual(export_backend.client.transport.kwargs, {"timeout": 300})
 
-    def test_get_client_is_memoized(self):
-        client = get_client()
-        client_exp = get_client(for_export=True)
-        self.assertIs(client, get_client())
-        self.assertIs(client_exp, get_client(for_export=True))
-        self.assertIsNot(client, client_exp)
+    def test_get_backend_is_memoized(self):
+        backend = get_backend()
+        backend_exp = get_backend(for_export=True)
+        self.assertIs(backend, get_backend())
+        self.assertIs(backend_exp, get_backend(for_export=True))
+        self.assertIsNot(backend, backend_exp)
 
 
 @es_test
@@ -146,12 +146,12 @@ class TestBaseAdapter(SimpleTestCase):
         # verify that the current (new or cached) client works
         self.assertTrue(BaseAdapter().ping())
         # discard cached client so we get a new one
-        _client_default.reset_cache()
+        _backend_default.reset_cache()
         with override_settings(ELASTICSEARCH_HOSTS=["localhost:65536"]):  # bad port
             ping_fail_adapter = BaseAdapter()
             self.assertFalse(ping_fail_adapter.ping())
         # discard again so later tests get a valid client
-        _client_default.reset_cache()
+        _backend_default.reset_cache()
         # verify that the cache clear was successful
         self.assertTrue(BaseAdapter().ping())
 
@@ -689,11 +689,10 @@ class TestElasticManageAdapter(AdapterWithIndexTestCase):
 
     def test_index_flush(self):
         self.adapter.index_create(self.index)
-        flush_index = self.adapter._es.indices.flush  # keep a reference
-        with patch.object(self.adapter._es.indices, "flush") as patched:
+        flush_index = self.adapter._backend.indices_flush  # keep a reference
+        with patch.object(self.adapter._backend, "indices_flush", side_effect=flush_index) as patched:
             self.adapter.index_flush(self.index)
-            flush_index(self.index)  # also perform the actual Elastic request
-            patched.assert_called_once_with(self.index, expand_wildcards="none")
+            patched.assert_called_once_with(self.index)
 
     def test_index_close(self):
         with temporary_index(test_adapter.index_name):
@@ -1145,9 +1144,9 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
         self.assertEqual(docs_to_dict(docs), self._scroll_hits_dict({}, size=1))  # should not raise
         exc_args, wrapper = self._make_shards_fail(
             {"failed": 1, "failures": [{"reason": {"type": "query_shard_exception"}}], "test": "val"},
-            self.adapter._es.scroll,
+            self.adapter._backend.scroll,
         )
-        with patch.object(self.adapter._es, "scroll", side_effect=wrapper) as patched:
+        with patch.object(self.adapter._backend, "scroll", side_effect=wrapper) as patched:
             with self.assertRaises(ESShardFailure) as test:
                 list(self.adapter.scroll({}, size=1))
             self.assertEqual(test.exception.args, exc_args)
@@ -1155,7 +1154,7 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
 
     def test_scroll_cancels_after_exhaustion(self):
         docs = self._index_many_new_docs(3)
-        with patch.object(self.adapter._es, "clear_scroll") as patched:
+        with patch.object(self.adapter._backend, "clear_scroll") as patched:
             self.assertEqual(docs_to_dict(docs),
                              self._scroll_hits_dict({}, size=1))
             patched.assert_called_once()
@@ -1168,8 +1167,8 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
             raise Bang()
 
         self._index_many_new_docs(2)
-        with patch.object(self.adapter._es, "scroll", side_effect=crash) as patched_scl, \
-             patch.object(self.adapter._es, "clear_scroll") as patched_clr:
+        with patch.object(self.adapter._backend, "scroll", side_effect=crash) as patched_scl, \
+             patch.object(self.adapter._backend, "clear_scroll") as patched_clr:
             with self.assertRaises(Bang):
                 list(self.adapter.scroll({}, size=1))
             patched_scl.assert_called_once()
@@ -1220,7 +1219,7 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
             "scroll": "1m",
             "size": 10,
         }
-        with patch.object(self.adapter._es, "search", return_value={}) as search:
+        with patch.object(self.adapter._backend, "search", return_value={}) as search:
             list(self.adapter.scroll(scroll_query, **scroll_kw))
             search.assert_called_once_with(self.adapter.index_name,
                                            self.adapter.type, search_query,
@@ -1245,10 +1244,10 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
         self._test_scroll_backend_calls({}, len(docs))
 
     def _test_scroll_backend_calls(self, query, call_count, **scroll_kw):
-        _search = self.adapter._es.search
-        _scroll = self.adapter._es.scroll
-        with patch.object(self.adapter._es, "search", side_effect=_search) as search, \
-             patch.object(self.adapter._es, "scroll", side_effect=_scroll) as scroll:
+        _search = self.adapter._backend.search
+        _scroll = self.adapter._backend.scroll
+        with patch.object(self.adapter._backend, "search", side_effect=_search) as search, \
+             patch.object(self.adapter._backend, "scroll", side_effect=_scroll) as scroll:
             list(self.adapter.scroll(query, **scroll_kw))
             # NOTE: scroll.call_count == call_count because the final
             # `client.scroll()`` call returns zero hits (ending the generator).
@@ -1341,15 +1340,16 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
         self.assertEqual([], docs_from_result(self.adapter.search({})))
 
     def test_update_ignores_retry_on_conflict_if_not_present(self):
-        with patch.object(self.adapter._es, "update") as mock:
+        with patch.object(self.adapter._backend, "update") as mock:
             self.adapter.update("1", {})
-        mock.assert_called_once_with(ANY, ANY, "1", ANY, refresh=ANY)
+        mock.assert_called_once_with(ANY, ANY, "1", ANY, return_doc=False, refresh=ANY)
 
     def test_update_passes_retry_on_conflict_arg_directly_to_client(self):
         arg = object()
-        with patch.object(self.adapter._es, "update") as mock:
+        with patch.object(self.adapter._backend, "update") as mock:
             self.adapter.update("1", {}, retry_on_conflict=arg)
-        mock.assert_called_once_with(ANY, ANY, "1", ANY, refresh=ANY, retry_on_conflict=arg)
+        mock.assert_called_once_with(
+            ANY, ANY, "1", ANY, return_doc=False, refresh=ANY, retry_on_conflict=arg)
 
     def test_update_does_not_accept_arbitrary_low_level_elastic_kwargs(self):
         with self.assertRaises(TypeError):
@@ -1386,32 +1386,10 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
                 self.adapter.elastic_major_version
             self.adapter._update(doc.id, {}, False, False)  # does not raise
 
-    def test__update_return_doc_requires_elasticsearch_2_5_6_7_8(self):
-        doc = self._make_doc()
-        self.adapter.index(doc, refresh=True)
-        with (
-            patch_elastic_version(self.adapter, "1.7"),
-            self.assertRaises(AssertionError) as test,
-        ):
-            self.adapter._update(doc.id, {}, True, False)
-        self.assertEqual(((1, 7),), test.exception.args)
-
-    def test__update_return_doc_uses__source_kwarg_for_elasticsearch_5_6_7(self):
-        for version in ["5.6", "6.8", "7.17"]:
-            with (
-                patch_elastic_version(self.adapter, version),
-                patch.object(self.adapter._es, "update") as mock,
-            ):
-                self.adapter._update("1", {}, True, False)
-                mock.assert_called_once_with(ANY, ANY, "1", ANY, _source="true")
-
-    def test__update_return_doc_uses_source_kwarg_for_elasticsearch_8(self):
-        with (
-            patch_elastic_version(self.adapter, "8.4"),
-            patch.object(self.adapter._es, "update") as mock,
-        ):
+    def test__update_return_doc_asks_the_backend_for_the_doc(self):
+        with patch.object(self.adapter._backend, "update", return_value={}) as mock:
             self.adapter._update("1", {}, True, False)
-            mock.assert_called_once_with(ANY, ANY, "1", ANY, source=True)
+        mock.assert_called_once_with(ANY, ANY, "1", ANY, return_doc=True)
 
     def test_delete(self):
         doc = self._index_new_doc()
@@ -1960,10 +1938,9 @@ class TestElasticMultiplexAdapter(SimpleTestCase, ESTestHelpers):
         # verify state
         self.assertPrimaryAndSecondaryDocIdsEqual([])
         # test
-        from corehq.apps.es import client
         error_from_bulk = [{"delete": {"status": 500, "_id": "abc", "_index": "test_index"}}]
         return_val = (0, error_from_bulk)
-        with (patch.object(client, "bulk", return_value=return_val)):
+        with patch.object(self.adapter._backend, "bulk", return_value=return_val):
             actions = [BulkActionItem.delete_id(id) for id in doc_ids]
             self.adapter.bulk(actions, raise_errors=False)
 
@@ -1973,11 +1950,10 @@ class TestElasticMultiplexAdapter(SimpleTestCase, ESTestHelpers):
         self.assertPrimaryAndSecondaryDocIdsEqual([])
 
         # test
-        from corehq.apps.es import client
         error_from_bulk = [{"delete": {"status": 500, "_id": "abc", "_index": "test_index"}}]
         return_val = (0, error_from_bulk)
 
-        with (patch.object(client, "bulk", return_value=return_val)):
+        with patch.object(self.adapter._backend, "bulk", return_value=return_val):
             actions = [BulkActionItem.delete_id(id) for id in doc_ids]
             with self.assertRaises(BulkIndexError):
                 self.adapter.bulk(actions)
