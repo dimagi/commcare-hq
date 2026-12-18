@@ -3,7 +3,6 @@ from pillowtop.logger import pillow_logging
 from corehq.apps.es.client import manager
 from corehq.apps.es.index.settings import IndexSettingsKey
 from corehq.apps.es.migration_operations import CreateIndex
-from corehq.apps.es.exceptions import ESTransportError
 
 XFORM_HQ_INDEX_NAME = IndexSettingsKey.FORMS
 CASE_HQ_INDEX_NAME = IndexSettingsKey.CASES
@@ -44,18 +43,3 @@ def initialize_index(adapter):
         adapter.analysis,
         adapter.settings_key,
     ).run()
-
-
-def mapping_exists(index_info):
-    try:
-        return manager.index_get_mapping(index_info.index, index_info.type)
-    except ESTransportError:
-        return {}
-
-
-def assume_alias(index, alias):
-    """
-    This operation assigns the alias to the index and removes the alias
-    from any other indices it might be assigned to.
-    """
-    manager.index_put_alias(index, alias)
