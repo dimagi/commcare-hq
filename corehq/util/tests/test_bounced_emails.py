@@ -9,8 +9,6 @@ from dimagi.utils.django.email import get_valid_recipients
 from corehq.toggles import (
     BLOCKED_EMAIL_DOMAIN_RECIPIENTS,
     NAMESPACE_EMAIL_DOMAIN,
-    BLOCKED_DOMAIN_EMAIL_SENDERS,
-    NAMESPACE_DOMAIN,
 )
 from corehq.util.models import (
     BouncedEmail,
@@ -22,6 +20,7 @@ from corehq.util.models import (
     LEGACY_BOUNCE_MANAGER_DATE,
     HOURS_UNTIL_TRANSIENT_BOUNCES_EXPIRE,
 )
+from corehq.util.test_utils import flag_enabled
 
 
 EMAIL = 'bouncer@example.com'
@@ -62,11 +61,6 @@ class TestBouncedEmails(TestCase):
             BOUNCE_EVENT_THRESHOLD + 1,
         )
 
-        cls.bad_domain = 'bad-domain'
-        BLOCKED_DOMAIN_EMAIL_SENDERS.set(
-            cls.bad_domain, True, namespace=NAMESPACE_DOMAIN
-        )
-
     def setUp(self):
         super().setUp()
         self._create_transient_meta(
@@ -74,13 +68,6 @@ class TestBouncedEmails(TestCase):
             BOUNCE_EVENT_THRESHOLD + 1,
             timestamp=datetime.datetime.utcnow() - datetime.timedelta(days=2)
         )
-
-    @classmethod
-    def tearDownClass(cls):
-        BLOCKED_DOMAIN_EMAIL_SENDERS.set(
-            cls.bad_domain, False, namespace=NAMESPACE_DOMAIN
-        )
-        super().tearDownClass()
 
     def test_expired_transient_cleanup(self):
         self.assertEqual(
@@ -97,24 +84,22 @@ class TestBouncedEmails(TestCase):
     def test_get_bounced_system_emails(self):
         self.assertEqual(get_bounced_system_emails(), [self.SYSTEM_EMAIL])
 
-    def test_get_valid_recipients(self):
-        recipients = [
-            'imok@gmail.com',
-            'foo@gmail.com',
-            'jdoe@dimagi.com',
-        ]
-        self.assertEqual(
-            get_valid_recipients(recipients),
-            recipients
+    def test_recipients_are_dropped_only_when_sender_domain_is_blocked(self):
+        recipients = ['imok@gmail.com', 'foo@gmail.com', 'jdoe@dimagi.com']
+        assert get_valid_recipients(recipients) == recipients
+        assert (
+            get_valid_recipients(
+                recipients, domain='test-domain', is_conditional_alert=True
+            )
+            == recipients
         )
-        self.assertEqual(
-            get_valid_recipients(recipients, domain='not-blocked-domain'),
-            recipients
-        )
-        self.assertEqual(
-            get_valid_recipients(recipients, domain=self.bad_domain, is_conditional_alert=True),
-            []
-        )
+        with flag_enabled('BLOCKED_DOMAIN_EMAIL_SENDERS'):
+            assert (
+                get_valid_recipients(
+                    recipients, domain='test-domain', is_conditional_alert=True
+                )
+                == []
+            )
 
 
 class TestGetHardBouncedEmails(TestCase):
