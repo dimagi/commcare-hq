@@ -42,6 +42,16 @@ class TestCheckElasticsearch(SimpleTestCase):
         self.assertEqual(status.msg, "Cluster health at red")
         self.assertIsNone(status.exception)
 
+    def test_check_elasticsearch_does_not_create_a_missing_index(self):
+        with (
+            patch.object(service_checks.manager, "index_exists", return_value=False),
+            patch.object(group_adapter, "index") as index,
+        ):
+            status = service_checks.check_elasticsearch()
+        index.assert_not_called()
+        self.assertFalse(status.success)
+        self.assertEqual(status.msg, f"Index {group_adapter.index_name} does not exist")
+
     def test_check_elasticsearch_fails_with_exc_if_group_doc_index_raises(self):
         with patch.object(group_adapter, "index", side_effect=self.Fail) as mock:
             status = service_checks.check_elasticsearch()
