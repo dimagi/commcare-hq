@@ -425,8 +425,10 @@ class ESQuery(object):
         sort_field = {
             '{}.{}'.format(path, field_name): {
                 'order': 'desc' if desc else 'asc',
-                'nested_path': path,
-                'nested_filter': nested_filter,
+                'nested': {
+                    'path': path,
+                    'filter': nested_filter,
+                },
                 'missing': sort_missing,
             }
         }

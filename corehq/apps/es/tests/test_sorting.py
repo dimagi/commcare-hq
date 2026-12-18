@@ -26,8 +26,10 @@ class TestESSort(SimpleTestCase):
             "case_properties.value": {
                 "missing": None,
                 "order": "asc",
-                "nested_path": path,
-                "nested_filter": sort_filter
+                "nested": {
+                    "path": path,
+                    "filter": sort_filter,
+                },
             }
         }]
         self.assertEqual(
