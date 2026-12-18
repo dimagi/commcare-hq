@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand, CommandError
 from corehq.apps.es import canonical_name_adapter_map
 
 import corehq.apps.es.const as es_consts
-from corehq.apps.es.client import ElasticMultiplexAdapter, get_client
+from corehq.apps.es.client import ElasticMultiplexAdapter
 from corehq.apps.es.client import manager as es_manager
 from corehq.apps.es.exceptions import (
     IndexAlreadySwappedException,
@@ -38,9 +38,6 @@ class ESSyncUtil:
     ** NOTE ** If this util is used somewhere else in future it should be moved to ES utils
     rather than importing it from this management command.
     """
-
-    def __init__(self):
-        self.es = get_client()
 
     def start_reindex(self, cname, reindex_batch_size=1000, requests_per_second=None, purge_ids=False):
 

@@ -3,13 +3,11 @@ from datetime import date, timedelta
 from django.conf import settings
 from django.core.management.base import BaseCommand
 
-from corehq.util.es.elasticsearch import IndicesClient, SnapshotClient
-
 from pillowtop.models import str_to_kafka_seq
 from pillowtop.utils import get_all_pillow_instances
 
 from corehq.apps.hqadmin.models import HistoricalPillowCheckpoint
-from corehq.elastic import get_es_new
+from corehq.apps.es.client import manager
 
 DEFAULT_EMPTY_CHECKPOINT_SEQUENCE_FOR_RESTORE = {
     'text': '0',
@@ -44,12 +42,11 @@ class Command(BaseCommand):
         pillows = input("Have you stopped all pillows? (y/n)")
         if pillows.lower() != "y":
             return
-        es = get_es_new()
-        client = self.get_client_and_close_indices(es, indices)
+        manager.indices_close(indices)
         try:
-            self.restore_snapshot(es, date, indices)
-        except:
-            client.open(indices)
+            self.restore_snapshot(date, indices)
+        except:  # noqa: E722
+            manager.indices_open(indices)
         self.rewind_pillows(date)
 
     @staticmethod
@@ -66,26 +63,14 @@ class Command(BaseCommand):
             return '_all'
 
     @staticmethod
-    def get_client_and_close_indices(es, indices):
-        indices_client = IndicesClient(es)
-        indices_client.close(indices)
-        return indices_client
-
-    @staticmethod
-    def restore_snapshot(es, date, indices):
-        snapshot_client = SnapshotClient(es)
+    def restore_snapshot(date, indices):
         env = settings.SERVER_ENVIRONMENT
         repo_name = '{}_es_snapshot'.format(env)
         kwargs = {}
         if indices != '_all':
             kwargs['body'] = {'indices': indices}
-        snapshot_client.restore(repo_name,
-                                '{repo_name}_{year}_{month}_{day}'.format(
-                                    repo_name=repo_name, year=date.year,
-                                    month=date.month, day=date.day
-                                ),
-                                wait_for_completion=True,
-                                **kwargs)
+        snapshot = f'{repo_name}_{date.year}_{date.month}_{date.day}'
+        manager.snapshot_restore(repo_name, snapshot, wait_for_completion=True, **kwargs)
 
     @staticmethod
     def rewind_pillows(date):

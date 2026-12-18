@@ -20,11 +20,11 @@ from dimagi.utils.web import get_static_url_prefix
 from pillowtop.utils import get_couch_pillow_instances
 
 from corehq.apps.celery import periodic_task, periodic_task_when_true, task
+from corehq.apps.es.client import manager as es_manager
 from corehq.apps.es.users import UserES
 from corehq.apps.hqadmin.models import HistoricalPillowCheckpoint
 from corehq.apps.hqwebapp.tasks import send_html_email_async
 from corehq.blobs import CODES, get_blob_db
-from corehq.elastic import get_es_new
 from corehq.util.files import TransientTempfile
 from corehq.util.metrics import metrics_counter, metrics_gauge
 from corehq.util.soft_assert import soft_assert
@@ -163,8 +163,7 @@ def _mass_email_attachment(name, rows):
 
 @periodic_task(queue='background_queue', run_every=crontab(minute="*/5"))
 def track_es_doc_counts():
-    es = get_es_new()
-    stats = es.indices.stats(level='shards', metric='docs')
+    stats = es_manager.indices_doc_stats()
     for name, data in stats['indices'].items():
         for number, shard in data['shards'].items():
             for i in shard:

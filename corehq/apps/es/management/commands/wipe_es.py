@@ -1,13 +1,12 @@
 from django.core.management import BaseCommand
 
 from corehq.apps.cleanup.utils import confirm_destructive_operation
-from corehq.elastic import get_es_new
-from corehq.util.es.elasticsearch import IndicesClient
+from corehq.apps.es.client import manager
 
 
 class Command(BaseCommand):
     """
-    Wipe all data from BlobDB.
+    Delete every Elasticsearch index.
     """
     def add_arguments(self, parser):
         parser.add_argument(
@@ -20,21 +19,14 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         confirm_destructive_operation()
 
-        data = wipe_es(options['commit'])
-
-        if data:
-            print(data)
+        wipe_es(options['commit'])
         if not options['commit']:
             print("You need to run with --commit for the deletion to happen.")
 
 
 def wipe_es(commit=False):
-    """
-    The equivalent of calling ::
-
-        $ curl -X DELETE "$PROTO://$HOSTNAME:$PORT/_all"
-    """
-    es = get_es_new()
-    client = IndicesClient(es)
-    if commit:
-        client.delete('_all')
+    """Delete every index in the cluster, except system (``.``) indexes."""
+    for index in sorted(manager.indices_info()):
+        print(f"Deleting {index}" if commit else f"Would delete {index}")
+        if commit:
+            manager.index_delete(index)
