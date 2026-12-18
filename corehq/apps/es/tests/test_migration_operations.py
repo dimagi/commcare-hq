@@ -1,17 +1,20 @@
 from io import StringIO
 from textwrap import dedent
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+
+import pytest
 
 from django.db import connection
 from django.db.migrations import Migration
 from django.db.migrations.exceptions import IrreversibleError
 from django.db.migrations.state import ProjectState
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from corehq.tests.tools import nottest
 
 from corehq.apps.es.client import manager
 from corehq.apps.es.index.settings import render_index_tuning_settings
 from corehq.apps.es.migration_operations import (
+    BaseElasticOperation,
     CreateIndex,
     CreateIndexIfNotExists,
     DeleteIndex,
@@ -849,3 +852,51 @@ class TestMigration(Migration):
     def unapply(self):
         with connection.schema_editor() as schema_editor:
             super().unapply(ProjectState(), schema_editor)
+
+
+@pytest.mark.parametrize("es_versions, default_version, secondary_version, target", [
+    pytest.param([], 6, 9, "default", id="unpinned"),
+    pytest.param([9], 6, 9, "secondary", id="pinned-to-secondary"),
+    pytest.param([6], 6, 9, "default", id="pinned-to-default"),
+    pytest.param([9], 9, None, "default", id="after-the-upgrade"),
+    pytest.param([9], 6, None, None, id="no-matching-cluster"),
+    pytest.param([5], 6, 9, None, id="no-matching-cluster-of-two"),
+])
+def test_target_manager(es_versions, default_version, secondary_version, target):
+    from corehq.apps.es import client
+    managers = {
+        "default": Mock(elastic_major_version=default_version),
+        "secondary": Mock(elastic_major_version=secondary_version),
+    }
+    secondary = {"HOSTS": ["es9"], "MAJOR_VERSION": secondary_version} if secondary_version else None
+    with (
+        override_settings(ELASTICSEARCH_SECONDARY_CLUSTER=secondary),
+        patch.object(client, "get_manager", managers.get),
+    ):
+        manager = BaseElasticOperation._target_manager(es_versions)
+    assert manager is managers.get(target)
+
+
+@pytest.mark.parametrize("operation", [
+    pytest.param(CreateIndex("idx", "t", {}, {}, "test", es_versions=[9]), id="create"),
+    pytest.param(DeleteIndex("idx", ("t", {}, {}, "test"), es_versions=[9]), id="delete"),
+])
+def test_reverse_runs_on_the_cluster_of_its_version(operation):
+    with patch.object(BaseElasticOperation, "_target_manager") as target_manager:
+        target_manager.return_value.elastic_major_version = 9
+        operation.reverse_run(None, None)
+    calls = target_manager.call_args_list
+    assert calls and all(c.args == ([9],) for c in calls)
+
+
+def test_mapping_diff_is_read_from_the_target_cluster():
+    target = Mock(elastic_major_version=9)
+    target.index_get_mapping.return_value = {"properties": {"prop": {"type": "keyword"}}}
+    target.index_put_mapping.return_value = {"acknowledged": True}
+    operation = UpdateIndexMapping("idx", "t", {"number": {"type": "integer"}}, es_versions=[9])
+    with (
+        patch.object(BaseElasticOperation, "_target_manager", return_value=target),
+        patch.object(operation, "stream", StringIO()),
+    ):
+        operation.run(None, None)
+    assert target.index_get_mapping.call_count == 3

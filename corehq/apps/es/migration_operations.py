@@ -2,14 +2,15 @@ import logging
 import sys
 from datetime import datetime
 from difflib import unified_diff
-from tempfile import NamedTemporaryFile
+from io import StringIO
 
-from django.core.management import call_command
-from django.core.management.base import CommandError, OutputWrapper
+from django.core.management.base import OutputWrapper
 from django.core.management.color import color_style
 from django.db.migrations import RunPython
 
 from corehq.apps.es.index.settings import render_index_tuning_settings
+from corehq.apps.es.utils import mapping_sort_key
+from corehq.pillows.management.commands.utils import print_formatted
 
 log = logging.getLogger(__name__)
 
@@ -25,16 +26,30 @@ class BaseElasticOperation(RunPython):
 
     def _should_skip_operation(self, mapping_es_major_versions):
         """
-        The mappings should be applied on ES if running version of ES is same as the targetted es versions.
+        The mappings should be applied on ES if a configured cluster runs one of the targeted es versions.
         :param mapping_es_major_version: an list consisting of all major versions that the mapping support
         """
-        from corehq.apps.es.client import manager
-        current_es_major_version = manager.elastic_major_version
-        if current_es_major_version in mapping_es_major_versions:
+        if self._target_manager(mapping_es_major_versions) is not None:
             return False
         log.info(f"The mappings were created for Elasticsearch version/s {mapping_es_major_versions}")
-        log.info(f"Current Elasticsearch version in {current_es_major_version}. Skipping the operation.")
+        log.info("No configured Elasticsearch cluster runs those versions. Skipping the operation.")
         return True
+
+    @staticmethod
+    def _target_manager(es_versions):
+        """Return the manager of the first configured cluster (default first)
+        whose major version is in ``es_versions``, or of the default cluster
+        if ``es_versions`` is empty. Return ``None`` if no cluster matches.
+
+        While a secondary cluster is configured (an upgrade to a new major
+        version), an operation pinned to the new version runs against it.
+        """
+        from corehq.apps.es.client import configured_clusters, get_manager
+        for cluster in configured_clusters():
+            manager = get_manager(cluster)
+            if not es_versions or manager.elastic_major_version in es_versions:
+                return manager
+        return None
 
     def __repr__(self):
         return f"<{type(self).__name__} index={self.name!r}>"
@@ -86,7 +101,7 @@ class CreateIndex(BaseElasticOperation):
             # and mapping is created for a differnt es version
             return
 
-        from corehq.apps.es.client import manager
+        manager = self._target_manager(self.es_versions)
         log.info("Creating Elasticsearch index: %s" % self.name)
         manager.index_create(self.name, self.render_index_metadata(
             self.type,
@@ -100,7 +115,7 @@ class CreateIndex(BaseElasticOperation):
     def reverse_run(self, *args, **kw):
         if self.es_versions and self._should_skip_operation(self.es_versions):
             return
-        DeleteIndex(self.name).run(*args, **kw)
+        DeleteIndex(self.name, es_versions=self.es_versions).run(*args, **kw)
 
     def describe(self):
         return f"Create Elasticsearch index {self.name!r}"
@@ -178,7 +193,7 @@ class DeleteIndex(BaseElasticOperation):
     def run(self, *args, **kw):
         if self.es_versions and self._should_skip_operation(self.es_versions):
             return
-        from corehq.apps.es.client import manager
+        manager = self._target_manager(self.es_versions)
         log.info("Deleting Elasticsearch index: %s" % self.name)
         manager.index_delete(self.name)
 
@@ -192,6 +207,7 @@ class DeleteIndex(BaseElasticOperation):
             "analysis": self.reverse_analysis,
             "settings_key": self.reverse_settings_key,
             "comment": f"Reversal of {self}",
+            "es_versions": self.es_versions,
         }
         CreateIndex(**create_kw).run(*args, **kw)
 
@@ -270,33 +286,27 @@ class UpdateIndexMapping(BaseElasticOperation):
     def run(self, *args, **kw):
         if self.es_versions and self._should_skip_operation(self.es_versions):
             return
-        from corehq.apps.es.client import manager
+        manager = self._target_manager(self.es_versions)
         mapping = manager.index_get_mapping(self.name, self.type) or {}
         mapping.setdefault("_meta", {}).update(make_mapping_meta(self.comment))
         mapping["properties"] = self.properties
         log.info("Updating mappings for Elasticsearch index: %s" % self.name)
         if self.print_diff:
-            before = self.get_mapping_text_lines()
+            before = self.get_mapping_text_lines(manager)
         response = manager.index_put_mapping(self.name, self.type, mapping)
         if not response.get("acknowledged", False):
             # Added because this condition is checked in historic put mapping
             # logic, but it is not clear why/when this happens.
             raise MappingUpdateFailed(f"Mapping update failed for index: {self.name}")
         if self.print_diff:
-            self.show_diff(before, self.get_mapping_text_lines())
+            self.show_diff(before, self.get_mapping_text_lines(manager))
 
-    def get_mapping_text_lines(self):
+    def get_mapping_text_lines(self, manager):
         """Fetch the existing mapping for the index as printable text."""
-        index_ident = f"{self.name}:{self.type}"
-        with NamedTemporaryFile("w+") as file:
-            argv = ["print_elastic_mappings", "--no-names", "-o", file.name, index_ident]
-            try:
-                call_command(*argv)
-            except CommandError as exc:
-                log.warning(f"failed to fetch mapping for index {self.name!r} ({exc!s})")
-                return []
-            file.seek(0)
-            return list(file)
+        stream = StringIO()
+        mapping = manager.index_get_mapping(self.name, self.type) or {}
+        print_formatted(mapping, dict_sort_key=mapping_sort_key, stream=stream)
+        return stream.getvalue().splitlines(keepends=True)
 
     def show_diff(self, before, after):
         """Print a mapping diff."""
@@ -363,7 +373,7 @@ class CreateIndexIfNotExists(CreateIndex):
     def run(self, *args, **kwargs):
         if self.es_versions and self._should_skip_operation(self.es_versions):
             return
-        from corehq.apps.es.client import manager
+        manager = self._target_manager(self.es_versions)
         if not manager.index_exists(self.name):
             return super().run(*args, **kwargs)
         log.info(f"ElasticSearch index {self.name} already exists. Skipping create index operation.")
@@ -390,7 +400,7 @@ class DeleteOnlyIfIndexExists(DeleteIndex):
     def run(self, *args, **kwargs):
         if self.es_versions and self._should_skip_operation(self.es_versions):
             return
-        from corehq.apps.es.client import manager
+        manager = self._target_manager(self.es_versions)
         if manager.index_exists(self.name):
             return super().run(*args, **kwargs)
         log.info(f"ElasticSearch index {self.name} does not exist. Skipping delete index operation.")
