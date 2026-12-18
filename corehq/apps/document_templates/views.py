@@ -1,3 +1,4 @@
+import json
 from dataclasses import dataclass
 from io import BytesIO
 
@@ -371,7 +372,7 @@ def preview_document(request, domain):
 @toggles.DOCUMENT_TEMPLATES.required_decorator()
 @require_POST
 def render_document(request, domain):
-    """Called from web apps with space separated case IDs as the request body
+    """Called from web apps with JSON ``{"case_ids": [...], "restore_as": ...}``
 
     Responds with a PDF with a document for each case. If any case fails,
     responds with status 400 and JSON
@@ -379,7 +380,7 @@ def render_document(request, domain):
     ``failed`` is empty if the request itself is invalid.
     """
     try:
-        pdf = render_case_documents(domain, request.body.decode().split(), request.couch_user)
+        pdf = render_case_documents(domain, json.loads(request.body)['case_ids'], request.couch_user)
     except CaseDocumentError as error:
         notify_error('Document template render failed', details={
             'domain': domain,

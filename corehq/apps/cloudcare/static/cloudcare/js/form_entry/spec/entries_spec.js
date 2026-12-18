@@ -5,6 +5,7 @@ import initialPageData from "hqwebapp/js/initial_page_data";
 import constants from "cloudcare/js/form_entry/const";
 import entries from "cloudcare/js/form_entry/entries";
 import formUI from "cloudcare/js/form_entry/form_ui";
+import UsersModels from "cloudcare/js/formplayer/users/models";
 import utils from "cloudcare/js/utils";
 
 describe('Entries', function () {
@@ -709,12 +710,30 @@ describe('Entries', function () {
             this.clock.tick(1000);
 
             assert.equal(fetchStub.firstCall.args[0], '/render_document/');
-            assert.equal(fetchStub.firstCall.args[1].body, 'a b c');
+            assert.deepEqual(JSON.parse(fetchStub.firstCall.args[1].body).case_ids, ['a', 'b', 'c']);
             assert.equal(entry.pdfUrl(), 'blob:pdf');
             assert.equal(entry.answer(), 'a b c');
             assert.isFalse(spy.called);
             assert.isNull(entry.failure());
             assert.isFalse(entry.isLoading());
+        });
+
+        it('Should send the login-as user', async function () {
+            sinon.stub(UsersModels, 'getCurrentUser').returns({restoreAs: 'worker'});
+            fetchStub.resolves(pdfResponse());
+
+            await entry.onClickGenerate();
+
+            assert.equal(JSON.parse(fetchStub.firstCall.args[1].body).restore_as, 'worker');
+        });
+
+        it('Should send a null login-as user if there is none', async function () {
+            sinon.stub(UsersModels, 'getCurrentUser').returns({restoreAs: null});
+            fetchStub.resolves(pdfResponse());
+
+            await entry.onClickGenerate();
+
+            assert.isNull(JSON.parse(fetchStub.firstCall.args[1].body).restore_as);
         });
 
         it('Should list failed cases and offer to generate the remaining ones', async function () {
@@ -760,7 +779,7 @@ describe('Entries', function () {
             this.clock.tick(1000);
 
             assert.equal(fetchStub.secondCall.args[0], '/render_document/');
-            assert.equal(fetchStub.secondCall.args[1].body, 'a c');
+            assert.deepEqual(JSON.parse(fetchStub.secondCall.args[1].body).case_ids, ['a', 'c']);
             assert.equal(entry.answer(), 'a c');
             assert.isTrue(spy.calledOnce);
             assert.equal(entry.pdfUrl(), 'blob:pdf');
