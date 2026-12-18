@@ -9,6 +9,7 @@ import noopMetrics from "analytix/js/noopMetrics";
 import cloudcareUtils from "cloudcare/js/utils";
 import constants from "cloudcare/js/form_entry/const";
 import formEntryUtils from "cloudcare/js/form_entry/utils";
+import UsersModels from "cloudcare/js/formplayer/users/models";
 import SignaturePad from "signature_pad/dist/signature_pad.umd.min";
 import L from "leaflet";
 import "mapbox.js/dist/mapbox.standalone.uncompressed";  // provides L.mapbox
@@ -1251,9 +1252,10 @@ GeoPointEntry.prototype = Object.create(EntryArrayAnswer.prototype);
 GeoPointEntry.prototype.constructor = EntryArrayAnswer;
 
 /**
- * An entry that sends the answer (space separated case IDs) to the
- * 'render_document' HQ endpoint. Once the PDF is generated, the button is
- * replaced by a link that opens it, so no popup blocker gets in the way.
+ * An entry that sends the answer (space separated case IDs) and the login-as
+ * user, if any, to the 'render_document' HQ endpoint. Once the PDF is
+ * generated, the button is replaced by a link that opens it, so no popup
+ * blocker gets in the way.
  *
  * If some cases fail, they are listed in a modal, and the user can generate
  * the PDF for the remaining cases. The answer is then replaced with their
@@ -1282,8 +1284,12 @@ function RenderDocumentEntry(question, options) {
         return Boolean(self.failure() && self.failure().failed.length);
     });
 
+    const splitCaseIds = function (answer) {
+        return _.compact(String(answer || '').split(/\s+/));
+    };
+
     const remainingCaseIds = ko.pureComputed(function () {
-        const caseIds = _.uniq(_.compact(String(self.answer() || '').split(/\s+/)));
+        const caseIds = _.uniq(splitCaseIds(self.answer()));
         const failedIds = self.failure() ? _.pluck(self.failure().failed, 'case_id') : [];
         return _.difference(caseIds, failedIds);
     });
@@ -1305,17 +1311,21 @@ function RenderDocumentEntry(question, options) {
         self.failure(null);
         return fetch(url, {
             method: 'POST',
-            body: caseIds,
+            body: JSON.stringify({
+                case_ids: caseIds,
+                restore_as: UsersModels.getCurrentUser().restoreAs || null,
+            }),
             redirect: 'manual',
             headers: {
+                "Content-Type": "application/json",
                 "X-CSRFToken": document.getElementById("csrfTokenContainer").value,
             },
         })
             .then(function (response) {
                 if (response.ok) {
                     return response.blob().then(function (blob) {
-                        renderedAnswer = caseIds;
-                        self.answer(caseIds);
+                        renderedAnswer = caseIds.join(' ');
+                        self.answer(renderedAnswer);
                         self.pdfUrl(URL.createObjectURL(blob));
                     });
                 }
@@ -1339,11 +1349,11 @@ function RenderDocumentEntry(question, options) {
     };
 
     self.onClickGenerate = function () {
-        return generate(self.answer());
+        return generate(splitCaseIds(self.answer()));
     };
 
     self.onClickGenerateRemaining = function () {
-        return generate(remainingCaseIds().join(' '));
+        return generate(remainingCaseIds());
     };
 
     self.onFailuresHidden = function () {
