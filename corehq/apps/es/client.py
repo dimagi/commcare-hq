@@ -559,6 +559,11 @@ class ElasticDocumentAdapter(BaseAdapter):
         self.index_name = index_name
         self.type = type_
 
+    @property
+    def manager(self):
+        """The management adapter for the cluster this index lives on."""
+        return get_manager(self.cluster)
+
     def export_adapter(self):
         """Get an instance of this document adapter configured for "export"
         queries (i.e. the low-level Elasticsearch client object is configured
@@ -1186,6 +1191,10 @@ class ElasticMultiplexAdapter(BaseAdapter):
         return self.primary._backend
 
     @property
+    def manager(self):
+        return self.primary.manager
+
+    @property
     def mapping(self):
         return self.primary.mapping
 
@@ -1445,6 +1454,15 @@ def configured_clusters():
     return [DEFAULT_CLUSTER]
 
 
+def secondary_index_cluster():
+    """Return the cluster that secondary indexes (``HQ_*_SECONDARY_INDEX_NAME``)
+    live on: the secondary cluster when one is configured (an upgrade to a new
+    Elasticsearch major version), else the default cluster (a reindex within
+    one cluster).
+    """
+    return SECONDARY_CLUSTER if secondary_cluster_configured() else DEFAULT_CLUSTER
+
+
 def get_backend(for_export=False, cluster=DEFAULT_CLUSTER):
     """Return the backend for an Elasticsearch cluster.
 
@@ -1559,7 +1577,7 @@ def create_document_adapter(cls, index_name, type_, *, secondary=None):
     if secondary is None:
         return doc_adapter
 
-    secondary_adapter = cls(index_runtime_name(secondary), type_)
+    secondary_adapter = cls(index_runtime_name(secondary), type_, cluster=secondary_index_cluster())
 
     if index_multiplexed(cls) and index_swapped(cls):
         doc_adapter = ElasticMultiplexAdapter(secondary_adapter, doc_adapter)

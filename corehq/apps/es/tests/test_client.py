@@ -29,6 +29,7 @@ from ..client import (
     get_backend,
     get_manager,
     manager,
+    secondary_index_cluster,
 )
 from ..backends import Es9Backend, _stable_api
 from ..const import INDEX_CONF_REINDEX, INDEX_CONF_STANDARD, SCROLL_KEEPALIVE
@@ -2400,6 +2401,27 @@ class TestSecondaryCluster(SimpleTestCase):
         secondary_manager = get_manager(SECONDARY_CLUSTER)
         self.assertEqual(secondary_manager.cluster, SECONDARY_CLUSTER)
         self.assertIs(secondary_manager, get_manager(SECONDARY_CLUSTER))
+
+    def test_secondary_indexes_live_on_the_secondary_cluster(self):
+        self.assertEqual(secondary_index_cluster(), SECONDARY_CLUSTER)
+
+    @override_settings(ELASTICSEARCH_SECONDARY_CLUSTER=None)
+    def test_secondary_indexes_live_on_the_default_cluster_without_one(self):
+        self.assertEqual(secondary_index_cluster(), DEFAULT_CLUSTER)
+
+    @patch.object(const, 'ES_FOR_TEST_INDEX_MULTIPLEXED', True)
+    def test_multiplexed_secondary_index_is_on_the_secondary_cluster(self):
+        adapter = create_document_adapter(TestDocumentAdapter, "primary", "doc", secondary="secondary")
+        self.assertEqual(adapter.primary.cluster, DEFAULT_CLUSTER)
+        self.assertEqual(adapter.secondary.cluster, SECONDARY_CLUSTER)
+        self.assertIs(adapter.manager, manager)
+        self.assertIs(adapter.secondary.manager, get_manager(SECONDARY_CLUSTER))
+
+    @patch.object(const, 'ES_FOR_TEST_INDEX_SWAPPED', True)
+    def test_swapped_index_is_on_the_secondary_cluster(self):
+        adapter = create_document_adapter(TestDocumentAdapter, "primary", "doc", secondary="secondary")
+        self.assertEqual(adapter.index_name, "test_secondary")
+        self.assertIs(adapter.manager, get_manager(SECONDARY_CLUSTER))
 
     def test_export_adapter_keeps_its_cluster(self):
         adapter = TestDocumentAdapter("index", "type", cluster=SECONDARY_CLUSTER)
