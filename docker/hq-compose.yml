@@ -130,6 +130,26 @@ services:
       - ${VOLUME_PREFIX}${BLANK_IF_TESTS-elasticsearch6:}/usr/share/elasticsearch/data
       - ./files/elasticsearch_6.yml:/usr/share/elasticsearch/config/elasticsearch.yml:rw
 
+  elasticsearch9:
+    # Not a dependency of web: scripts/docker starts it for the ES9 tests
+    profiles: [elasticsearch9]
+    build:
+      context: .
+      dockerfile: ./files/Dockerfile.es.9
+    environment:
+      ES_JAVA_OPTS: "-Xms750m -Xmx750m"
+    expose:
+      - "9200"
+    healthcheck:
+      test: bash -c 'exec 6<>/dev/tcp/elasticsearch9/9200'
+      start_period: 30s
+      start_interval: 1s
+      interval: 10s
+      retries: 10
+    volumes:
+      - ${VOLUME_PREFIX}${BLANK_IF_TESTS-elasticsearch9:}/usr/share/elasticsearch/data
+      - ./files/elasticsearch_9.yml:/usr/share/elasticsearch/config/elasticsearch.yml:rw
+
   zookeeper:
     image: docker.io/zookeeper:3.7
     environment:

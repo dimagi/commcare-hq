@@ -43,6 +43,13 @@ services:
     ports:
       - "9200:9200"
 
+  elasticsearch9:
+    extends:
+      file: hq-compose.yml
+      service: elasticsearch9
+    ports:
+      - "9201:9200"
+
   kafka:
     extends:
       file: hq-compose.yml

@@ -21,6 +21,7 @@ VALID_TEST_SUITES=(
     python-sharded
     python-sharded-and-javascript
     python-elasticsearch-v6
+    python-elasticsearch-v9
 )
 
 
@@ -185,6 +186,12 @@ function _run_tests {
             export ELASTICSEARCH_MAJOR_VERSION=6
             py_test_args+=("-mes_test")
             ;;
+        python-elasticsearch-v9)
+            export ELASTICSEARCH_HOST='elasticsearch9'
+            export ELASTICSEARCH_PORT=9200
+            export ELASTICSEARCH_MAJOR_VERSION=9
+            py_test_args+=("-mes_test")
+            ;;
     esac
 
     function _test_python {
@@ -228,7 +235,7 @@ function _run_tests {
             _test_javascript
             ./manage.py static_analysis
             ;;
-        python|python-sharded|python-elasticsearch-v6)
+        python|python-sharded|python-elasticsearch-v6|python-elasticsearch-v9)
             _test_python
             ;;
         javascript)

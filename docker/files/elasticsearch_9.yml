@@ -1,0 +1,17 @@
+cluster.name: gh_actions_es_9
+network.host: 0.0.0.0
+http.port: 9200
+
+discovery.type: single-node
+
+# dev-only setting to allow client-side ES front-ends
+http.cors.allow-origin: "*"
+http.cors.enabled: true
+
+# HQ creates its indexes with explicit mappings: a write to a missing index
+# must fail, as it does in production (commcare-cloud sets the same)
+action.auto_create_index: false
+
+xpack.security.enabled: false
+xpack.ml.enabled: false
+ingest.geoip.downloader.enabled: false

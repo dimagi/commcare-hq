@@ -309,7 +309,7 @@ if [ "$CMD" == "test" ]; then
     echo "Pulling docker containers..."
     # Pull only the services the test container depends on (skips
     # formplayer and minio, which tests do not use). Locally-built images
-    # (couch, elasticsearch6) are built by `docker compose up`.
+    # (couch, elasticsearch6, elasticsearch9) are built by `docker compose up`.
     docker compose pull --quiet --ignore-buildable --include-deps web
 
     # Print service versions
@@ -329,6 +329,9 @@ if [ "$CMD" == "test" ]; then
 
     web_deps=$(docker compose config --format json \
         | python -c 'import json, sys; print(*json.load(sys.stdin)["services"]["web"]["depends_on"])')
+    if [ "$TEST" == "python-elasticsearch-v9" ]; then
+        web_deps="$web_deps elasticsearch9"
+    fi
     docker compose up --detach --wait $web_deps
 
     if ! wait $web_build_pid; then
@@ -376,6 +379,7 @@ else
         docker volume rm \
             ${VOLUME_PREFIX}couchdb \
             ${VOLUME_PREFIX}elasticsearch6 \
+            ${VOLUME_PREFIX}elasticsearch9 \
             ${VOLUME_PREFIX}kafka \
             ${VOLUME_PREFIX}lib \
             ${VOLUME_PREFIX}postgresql \
