@@ -11,11 +11,14 @@ from corehq.apps.document_templates.views import render_document
 DOMAIN = 'document-templates-test'
 PDF = b'%PDF one'
 RENDER = 'corehq.apps.document_templates.views.render_case_documents'
+GET_USER = 'corehq.apps.document_templates.views.CouchUser.get_by_username'
+IS_PERMITTED = 'corehq.apps.document_templates.views.is_permitted_to_restore'
 COUCH_USER = SimpleNamespace(get_id='user-1')
+LOGIN_AS_USER = SimpleNamespace(get_id='user-2')
 
 
-def _post(case_ids):
-    body = json.dumps({'case_ids': case_ids, 'restore_as': None})
+def _post(case_ids, restore_as=None):
+    body = json.dumps({'case_ids': case_ids, 'restore_as': restore_as})
     request = RequestFactory().post('/', body, content_type='application/json')
     request.couch_user = COUCH_USER
     return inspect.unwrap(render_document)(request, DOMAIN)
@@ -55,3 +58,35 @@ def test_the_pdf_is_returned():
     assert response['Content-Type'] == 'application/pdf'
     assert response['Content-Disposition'] == 'inline; filename="document.pdf"'
     assert response['X-Content-Type-Options'] == 'nosniff'
+
+
+def test_cases_are_rendered_for_the_login_as_user():
+    with (
+        patch(GET_USER, return_value=LOGIN_AS_USER) as get_user,
+        patch(IS_PERMITTED, return_value=(True, None)) as is_permitted,
+        patch(RENDER, return_value=PDF) as build,
+    ):
+        _post(['abc'], restore_as='worker')
+    get_user.assert_called_once_with(f'worker@{DOMAIN}.commcarehq.org')
+    is_permitted.assert_called_once_with(DOMAIN, COUCH_USER, LOGIN_AS_USER)
+    build.assert_called_once_with(DOMAIN, ['abc'], LOGIN_AS_USER)
+
+
+def test_unknown_login_as_user_is_a_403():
+    with patch(GET_USER, return_value=None), patch(RENDER) as build:
+        response = _post(['abc'], restore_as='nobody')
+    assert response.status_code == 403
+    assert json.loads(response.content) == {'error': 'Invalid login-as user nobody', 'failed': []}
+    build.assert_not_called()
+
+
+def test_login_as_user_not_permitted_is_a_403():
+    with (
+        patch(GET_USER, return_value=LOGIN_AS_USER),
+        patch(IS_PERMITTED, return_value=(False, 'Not allowed')),
+        patch(RENDER) as build,
+    ):
+        response = _post(['abc'], restore_as='worker')
+    assert response.status_code == 403
+    assert json.loads(response.content) == {'error': 'Not allowed', 'failed': []}
+    build.assert_not_called()

@@ -53,8 +53,10 @@ from corehq.apps.domain.decorators import login_and_domain_required
 from corehq.apps.domain.views.base import BaseDomainView
 from corehq.apps.hqwebapp.decorators import use_bootstrap5
 from corehq.apps.locations.permissions import location_safe
+from corehq.apps.ota.utils import is_permitted_to_restore
 from corehq.apps.users.decorators import require_permission
-from corehq.apps.users.models import HqPermissions
+from corehq.apps.users.models import CouchUser, HqPermissions
+from corehq.apps.users.util import get_complete_username
 
 
 class BaseDocumentTemplatesView(BaseDomainView):
@@ -379,8 +381,18 @@ def render_document(request, domain):
     ``{"error": message, "failed": [{"case_id", "name", "reason"}]}``.
     ``failed`` is empty if the request itself is invalid.
     """
+    data = json.loads(request.body)
+    user = request.couch_user
+    if data.get('restore_as'):
+        user = CouchUser.get_by_username(get_complete_username(data['restore_as'], domain))
+        if user is None:
+            message = gettext('Invalid login-as user {}').format(data['restore_as'])
+            return JsonResponse({'error': message, 'failed': []}, status=403)
+        is_permitted, message = is_permitted_to_restore(domain, request.couch_user, user)
+        if not is_permitted:
+            return JsonResponse({'error': message, 'failed': []}, status=403)
     try:
-        pdf = render_case_documents(domain, json.loads(request.body)['case_ids'], request.couch_user)
+        pdf = render_case_documents(domain, data['case_ids'], user)
     except CaseDocumentError as error:
         notify_error('Document template render failed', details={
             'domain': domain,
