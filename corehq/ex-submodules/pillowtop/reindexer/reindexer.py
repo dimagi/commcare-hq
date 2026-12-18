@@ -1,6 +1,6 @@
 from abc import ABCMeta, abstractmethod
 
-from corehq.util.es.elasticsearch import BulkIndexError, TransportError
+from corehq.apps.es.exceptions import ESBulkIndexError, ESTransportError
 
 from pillowtop.es_utils import (
     initialize_index_and_mapping,
@@ -230,7 +230,7 @@ class BulkPillowReindexProcessor(BaseDocProcessor):
 
         try:
             self.adapter.bulk(bulk_changes)
-        except BulkIndexError as e:
+        except ESBulkIndexError as e:
             pillow_logging.error("Bulk index errors\n%s", e.errors)
         except Exception as exc:
             pillow_logging.exception("Error sending bulk payload to Elasticsearch: %s", exc)
@@ -285,7 +285,7 @@ class ResumableBulkElasticPillowReindexer(Reindexer):
 
         try:
             prepare_index_for_usage(self.adapter.index_name)
-        except TransportError:
+        except ESTransportError:
             raise Exception(
                 'The Elasticsearch index was missing after reindex! If the index was manually deleted '
                 'you can fix this by running ./manage.py ptop_reindexer_v2 [index-name] --reset or '

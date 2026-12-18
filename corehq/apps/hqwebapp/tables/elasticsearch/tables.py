@@ -5,7 +5,7 @@ from django_tables2.data import TableData
 from django_tables2.utils import OrderBy
 
 from corehq.apps.es import ESQuery
-from corehq.util.es.elasticsearch import TransportError
+from corehq.apps.es.exceptions import ESTransportError
 from corehq.apps.es.exceptions import ESError
 from corehq.apps.reports.exceptions import BadRequestError
 
@@ -156,7 +156,7 @@ class ElasticTableData(TableData):
             return query.run().raw
         except ESError as e:
             original_exception = e.args[0]
-            if isinstance(original_exception, TransportError):
+            if isinstance(original_exception, ESTransportError):
                 if hasattr(original_exception.info, "get"):
                     if original_exception.info.get('status') == 400:
                         raise BadRequestError()

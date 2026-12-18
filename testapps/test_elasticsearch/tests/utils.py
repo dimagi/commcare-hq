@@ -1,5 +1,5 @@
 import functools
-from corehq.util.es import elasticsearch as elasticsearch_exceptions
+from corehq.apps.es.exceptions import ESConnectionError
 from requests import exceptions as requests_exceptions
 
 
@@ -8,6 +8,6 @@ def require_elasticsearch(fn):
     def decorated(*args, **kwargs):
         try:
             return fn(*args, **kwargs)
-        except (requests_exceptions.ConnectionError, elasticsearch_exceptions.ConnectionError):
+        except (requests_exceptions.ConnectionError, ESConnectionError):
             pass
     return decorated

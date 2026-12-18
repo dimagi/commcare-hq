@@ -7,7 +7,7 @@ from django.core.management.base import CommandError
 from django.db.backends.base.creation import TEST_DATABASE_PREFIX
 
 from corehq.apps.es.exceptions import TaskError, TaskMissing
-from corehq.util.es.elasticsearch import SerializationError
+from elasticsearch6 import SerializationError
 from corehq.util.json import CommCareJSONEncoder
 
 TASK_POLL_DELAY = 10  # number of seconds to sleep between polling for task info

@@ -12,7 +12,7 @@ from corehq.apps.es.case_search import case_search_adapter
 from corehq.apps.hqwebapp.decorators import waf_allow
 from corehq.apps.users.decorators import require_permission
 from corehq.apps.users.models import HqPermissions
-from corehq.util.es.elasticsearch import NotFoundError
+from corehq.apps.es.exceptions import ESNotFound
 from corehq.util.view_utils import reverse
 from corehq.apps.locations.permissions import user_can_access_case
 from corehq.apps.locations.permissions import location_safe
@@ -95,7 +95,7 @@ def _get_single_case(request, case_id):
             raise _CaseNotFound()
         if not user_can_access_case(request.domain, request.couch_user, case, es_case=True):
             raise PermissionDenied()
-    except (NotFoundError, _CaseNotFound):
+    except (ESNotFound, _CaseNotFound):
         return JsonResponse({'error': f"Case '{case_id}' not found"}, status=404)
     except PermissionDenied:
         return JsonResponse({'error': f"Insufficient permission for Case '{case_id}'"}, status=403)

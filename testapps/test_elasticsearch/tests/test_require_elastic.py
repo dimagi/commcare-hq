@@ -1,7 +1,7 @@
 from unittest import expectedFailure
 from django.test import SimpleTestCase
 from corehq.apps.es.tests.utils import es_test
-from corehq.util.es.elasticsearch import Elasticsearch
+from corehq.apps.es.backends import Es6Backend
 from .utils import require_elasticsearch
 
 
@@ -25,6 +25,5 @@ class RequireElasticsearchTest(SimpleTestCase):
     def test_no_fail_on_elasticsearch_errors(self):
         @require_elasticsearch
         def elasticsearch_fail():
-            es = Elasticsearch([{'host': 'example.com', 'port': 9999}], timeout=0.1)
-            es.info()
+            Es6Backend([('example.com', 9999)], timeout=0.1).info()
         elasticsearch_fail()

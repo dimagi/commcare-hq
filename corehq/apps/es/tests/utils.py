@@ -14,7 +14,7 @@ from corehq.apps.es.migration_operations import CreateIndex
 from corehq.tests.tools import nottest
 from corehq.tests.util.warnings import filter_warnings
 from corehq.util.elastic import ensure_index_deleted
-from corehq.util.es.elasticsearch import NotFoundError
+from corehq.apps.es.exceptions import ESNotFound
 
 from ..client import ElasticDocumentAdapter, manager
 from ..transient_util import doc_adapter_from_cname
@@ -230,7 +230,7 @@ def _run_create_index_operation(index_name, operation):
     # but do not delete them afterwards.
     try:
         manager.index_delete(index_name)
-    except NotFoundError:
+    except ESNotFound:
         pass
     # --------------------------------------------------------------------------
     operation.run()
