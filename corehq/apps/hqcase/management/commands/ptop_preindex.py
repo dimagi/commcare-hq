@@ -17,7 +17,6 @@ from corehq.apps.hqcase.management.commands.ptop_reindexer_v2 import (
     SmsReindexerFactory,
     AppReindexerFactory,
 )
-from corehq.apps.es.client import manager
 from corehq.pillows.user import add_demo_user_to_user_index
 from corehq.pillows.utils import get_all_expected_es_indices
 from corehq.util.log import get_traceback_string
@@ -91,7 +90,7 @@ class Command(BaseCommand):
         else:
             indices_needing_reindex = [
                 adapter for adapter in all_es_index_adapters
-                if not manager.index_exists(adapter.index_name)
+                if not adapter.manager.index_exists(adapter.index_name)
             ]
             if not indices_needing_reindex:
                 print('Nothing needs to be reindexed')

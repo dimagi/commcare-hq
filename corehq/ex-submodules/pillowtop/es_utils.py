@@ -1,6 +1,5 @@
 from pillowtop.logger import pillow_logging
 
-from corehq.apps.es.client import manager
 from corehq.apps.es.index.settings import IndexSettingsKey
 from corehq.apps.es.migration_operations import CreateIndex
 
@@ -18,28 +17,29 @@ def set_index_reindex_settings(adapter):
     """
     Set a more optimized setting setup for fast reindexing
     """
-    return manager.index_configure_for_reindex(adapter.index_name)
+    return adapter.manager.index_configure_for_reindex(adapter.index_name)
 
 
 def set_index_normal_settings(adapter):
     """
     Normal indexing configuration
     """
-    return manager.index_configure_for_standard_ops(adapter.index_name)
+    return adapter.manager.index_configure_for_standard_ops(adapter.index_name)
 
 
 def initialize_index_and_mapping(adapter):
-    index_exists = manager.index_exists(adapter.index_name)
-    if not index_exists:
+    if not adapter.manager.index_exists(adapter.index_name):
         initialize_index(adapter)
 
 
 def initialize_index(adapter):
     pillow_logging.info("Initializing elasticsearch index for [%s]" % adapter.type)
-    CreateIndex(
-        adapter.index_name,
+    metadata = CreateIndex.render_index_metadata(
         adapter.type,
         adapter.mapping,
         adapter.analysis,
         adapter.settings_key,
-    ).run()
+        comment=None,
+    )
+    adapter.manager.index_create(adapter.index_name, metadata)
+    adapter.manager.index_configure_for_standard_ops(adapter.index_name)

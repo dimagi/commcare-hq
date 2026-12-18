@@ -18,7 +18,6 @@ from corehq.util.doc_processor.interface import (
     BaseDocProcessor,
     BulkDocProcessor,
 )
-from corehq.apps.es.client import manager
 
 MAX_TRIES = 3
 RETRY_TIME_DELAY_FACTOR = 15
@@ -155,8 +154,8 @@ class PillowChangeProviderReindexer(Reindexer):
 
 
 def clean_index(adapter):
-    if manager.index_exists(adapter.index_name):
-        manager.index_delete(index=adapter.index_name)
+    if adapter.manager.index_exists(adapter.index_name):
+        adapter.manager.index_delete(index=adapter.index_name)
 
 
 def prepare_index_for_reindex(adapter):
@@ -166,7 +165,7 @@ def prepare_index_for_reindex(adapter):
 
 def prepare_index_for_usage(adapter):
     set_index_normal_settings(adapter)
-    manager.index_refresh(adapter.index_name)
+    adapter.manager.index_refresh(adapter.index_name)
 
 
 def _set_checkpoint(pillow):
@@ -266,7 +265,7 @@ class ResumableBulkElasticPillowReindexer(Reindexer):
         clean_index(self.adapter)
 
     def reindex(self):
-        if not manager.index_exists(self.adapter.index_name):
+        if not self.adapter.manager.index_exists(self.adapter.index_name):
             self.reset = True  # if the index doesn't exist always reset the processing
 
         processor = BulkDocProcessor(
