@@ -247,6 +247,21 @@ describe('Fullform formUI', function () {
         assert.sameMembers(question.answer(), [3,3]);
     });
 
+    it('Should replace the intent of a callout on reconcile', function () {
+        questionJSON.datatype = constants.INTENT;
+        questionJSON.answer = null;
+        questionJSON.intent = {id: 'callout', class: 'org.example.OTHER', extras: {a: '1', b: '2'}};
+        formJSON.tree = [questionJSON];
+        var form = formUI.Form(_.clone(formJSON)),
+            question = form.children()[0].children()[0];
+        assert.deepEqual(question.intent().extras, {a: '1', b: '2'});
+
+        questionJSON.intent = {id: 'callout', class: 'org.example.OTHER', extras: {a: '3'}};
+        formJSON.tree = [questionJSON];
+        $.publish('session.reconcile', [_.clone(formJSON), question]);
+        assert.deepEqual(question.intent().extras, {a: '3'});
+    });
+
     it('Should reconcile a FileInput entry', function () {
         questionJSON.datatype = constants.BINARY;
         questionJSON.control = constants.CONTROL_IMAGE_CHOOSE;
