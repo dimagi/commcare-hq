@@ -36,16 +36,16 @@
         {% if webform.is_disabled %}
           <p>
             {% blocktrans %}
-              Respondents will be able to request a one-time link to complete
-              this form.
+              Respondents will be able to start this form from its public URL.
             {% endblocktrans %}
           </p>
         {% else %}
           <p>
             {% blocktrans %}
-              Respondents will no longer be able to request a one-time link to
-              complete this form. Links already sent can be used until they
-              expire.
+              New respondents will no longer be able to start this form from its
+              public URL. Respondents who already have the form open, or a
+              one-time link that hasn't expired, can still submit their
+              responses.
             {% endblocktrans %}
           </p>
         {% endif %}

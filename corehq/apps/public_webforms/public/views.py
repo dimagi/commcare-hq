@@ -54,7 +54,7 @@ class BasePublicWebformView(BasePageView):
     @property
     def main_context(self):
         context = super().main_context
-        context['section'] = {'page_name': _("Webform Request")}
+        context['section'] = {'page_name': _("Webform")}
         return context
 
 
