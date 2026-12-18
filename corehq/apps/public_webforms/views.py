@@ -223,9 +223,9 @@ def set_public_webform_status(request, domain, webform_id):
             "This public webform's application has been deleted, so it can't be opened."))
         return HttpResponseRedirect(_dashboard_url(request, domain))
     webform.save()
-    messages.success(request, _("Public webform closed to new requests.")
+    messages.success(request, _("Public webform closed to new respondents.")
                      if webform.is_disabled
-                     else _("Public webform opened to new requests."))
+                     else _("Public webform opened to respondents."))
     return HttpResponseRedirect(_dashboard_url(request, domain))
 
 

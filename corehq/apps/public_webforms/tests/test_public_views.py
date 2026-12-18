@@ -60,7 +60,7 @@ def test_a_webform_not_accepting_requests_says_so(expires_in, is_disabled):
 
     assert response.status_code == 404
     # the respondent is told the link is dead, not left with a bare 404
-    assert b'Requests Closed' in response.content
+    assert b'Form Closed' in response.content
 
 
 @use('db', webform_domain, public_webforms_available)
@@ -71,7 +71,7 @@ def test_an_sms_only_webform_is_closed_when_the_project_cannot_send_sms():
         response = _get(webform.public_id)
 
     assert response.status_code == 404
-    assert b'Requests Closed' in response.content
+    assert b'Form Closed' in response.content
 
 
 @use('db', webform_domain, public_webforms_available)
@@ -79,7 +79,7 @@ def test_an_unknown_link_is_not_found():
     response = _get(uuid4())
 
     assert response.status_code == 404
-    assert b'Requests Closed' not in response.content
+    assert b'Form Closed' not in response.content
 
 
 @use('db', webform_domain, public_webforms_available, skip_turnstile)
@@ -88,7 +88,7 @@ def test_a_request_to_a_webform_not_accepting_requests_creates_no_session():
 
     response = _request_a_link(webform.public_id)
 
-    assert b'Requests Closed' in response.content
+    assert b'Form Closed' in response.content
     assert not PublicFormSession.objects.filter(public_webform=webform).exists()
 
 
