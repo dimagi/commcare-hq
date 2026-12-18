@@ -25,6 +25,7 @@ from corehq.apps.change_feed.connection import (
     get_kafka_client,
     get_kafka_consumer,
 )
+from corehq.apps.es.client import manager
 from corehq.apps.es.groups import group_adapter
 from corehq.apps.formplayer_api.utils import get_formplayer_url
 from corehq.apps.hqadmin.escheck import check_es_cluster_health
@@ -94,6 +95,11 @@ def check_elasticsearch():
 
     if cluster_health == 'red':
         return ServiceStatus(False, "Cluster health at %s" % cluster_health)
+
+    # Writing to a missing index would make Elasticsearch create it with
+    # guessed mappings, which HQ's index creation then skips.
+    if not manager.index_exists(group_adapter.index_name):
+        return ServiceStatus(False, f"Index {group_adapter.index_name} does not exist")
 
     doc_id = f'elasticsearch-service-check-{uuid.uuid4().hex[:7]}'
     doc = {'_id': doc_id, 'date': datetime.datetime.now().isoformat()}
