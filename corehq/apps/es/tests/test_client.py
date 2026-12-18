@@ -12,12 +12,6 @@ from corehq.tests.tools import nottest
 from corehq.apps.es import const
 from corehq.apps.es.utils import check_task_progress, get_es_reindex_setting_value
 from corehq.apps.users.models import CommCareUser
-from corehq.util.es.elasticsearch import (
-    BulkIndexError,
-    ElasticsearchException,
-    NotFoundError,
-    TransportError,
-)
 
 from ..client import (
     BaseAdapter,
@@ -34,9 +28,12 @@ from ..client import (
 from ..backends import Es6Backend
 from ..const import INDEX_CONF_REINDEX, INDEX_CONF_STANDARD, SCROLL_KEEPALIVE
 from ..exceptions import (
+    ESBulkIndexError,
     ESError,
+    ESNotFound,
     ESSearchRejected,
     ESShardFailure,
+    ESTransportError,
     TaskError,
     TaskMissing,
 )
@@ -122,6 +119,16 @@ class TestClient(SimpleTestCase):
         self.assertTrue(export_backend.client.transport.retry_on_timeout)
         self.assertEqual(export_backend.client.transport.kwargs, {"timeout": 300})
 
+    @override_settings(ELASTICSEARCH_MAJOR_VERSION=5)
+    def test_get_backend_rejects_old_versions(self):
+        with self.assertRaisesRegex(RuntimeError, "no longer supported"):
+            get_backend()
+
+    @override_settings(ELASTICSEARCH_MAJOR_VERSION=7)
+    def test_get_backend_rejects_unknown_versions(self):
+        with self.assertRaisesRegex(ValueError, "must be 6"):
+            get_backend()
+
     def test_get_backend_is_memoized(self):
         backend = get_backend()
         backend_exp = get_backend(for_export=True)
@@ -167,7 +174,7 @@ class TestBaseAdapter(SimpleTestCase):
 
     def test_elastic_version_raises_eserror_on_elasticsearchexception(self):
         with (
-            patch_elastic_version(self.adapter, ElasticsearchException("fail")),
+            patch_elastic_version(self.adapter, ESTransportError("N/A", "fail")),
             self.assertRaises(ESError),
         ):
             self.adapter.elastic_version
@@ -227,8 +234,8 @@ class AdapterWithIndexTestCase(SimpleTestCase):
     def _purge_test_index(self):
         try:
             manager.index_delete(self.index)
-        except NotFoundError:
-            # NotFoundError: TransportError(404, 'index_not_found_exception', 'no such index')
+        except ESNotFound:
+            # ESNotFound: ESTransportError(404, 'index_not_found_exception', 'no such index')
             pass
 
 
@@ -282,8 +289,8 @@ class TestElasticManageAdapter(AdapterWithIndexTestCase):
         """
         try:
             self.adapter._cluster_put_settings({"cluster.routing.allocation.enable": None})
-        except TransportError:
-            # TransportError(400, 'action_request_validation_exception', 'Validation Failed: 1: no settings to update;')  # noqa: E501
+        except ESTransportError:
+            # ESTransportError(400, 'action_request_validation_exception', 'Validation Failed: 1: no settings to update;')  # noqa: E501
             pass
         if verify:
             settings = self.adapter._es.cluster.get_settings(flat_settings=True)
@@ -698,7 +705,7 @@ class TestElasticManageAdapter(AdapterWithIndexTestCase):
         with temporary_index(test_adapter.index_name):
             test_adapter.index(TestDoc("1", "test"))  # does not raise
             self.adapter.index_close(test_adapter.index_name)
-            with self.assertRaises(TransportError) as test:
+            with self.assertRaises(ESTransportError) as test:
                 test_adapter.index(TestDoc("2", "test"))
             self.assertEqual(test.exception.status_code, 400)
             self.assertEqual(test.exception.error, "index_closed_exception")
@@ -1333,7 +1340,7 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
     def test_update_fails_if_missing(self):
         self.assertEqual([], docs_from_result(self.adapter.search({})))
         doc = self._make_doc()
-        with self.assertRaises(NotFoundError) as test:
+        with self.assertRaises(ESNotFound) as test:
             self.adapter.update(doc.id, {"value": "test"}, refresh=True)
         self.assertEqual(test.exception.status_code, 404)
         self.assertEqual(test.exception.error, "document_missing_exception")
@@ -1369,7 +1376,7 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
     def test_update_performs_upsert_for_missing_doc_with_private_kwarg(self):
         doc = self._make_doc()
         doc_id, doc_source = self.adapter.from_python(doc)
-        with self.assertRaises(NotFoundError):
+        with self.assertRaises(ESNotFound):
             self.adapter.get(doc_id)
         self.adapter.update(doc_id, doc_source, refresh=True, _upsert=True)  # doesn't raise
         doc_source["_id"] = doc_id
@@ -1400,7 +1407,7 @@ class TestElasticDocumentAdapter(AdapterWithIndexTestCase, ESTestHelpers):
     def test_delete_fails_if_missing(self):
         missing_id = self._make_doc().id
         self.assertEqual([], docs_from_result(self.adapter.search({})))
-        with self.assertRaises(NotFoundError) as test:
+        with self.assertRaises(ESNotFound) as test:
             self.adapter.delete(missing_id)
         self.assertEqual(test.exception.status_code, 404)
         error_info = test.exception.info
@@ -1687,7 +1694,7 @@ class TestElasticDocumentAdapterWithoutRequests(SimpleTestCase):
         self.assertNotIsInstance(test.exception, ESSearchRejected)
 
     def test_search_raises_rejected_when_all_rejected(self):
-        error = TransportError(429, "search_phase_execution_exception", {"error": {"failed_shards": [
+        error = ESTransportError(429, "search_phase_execution_exception", {"error": {"failed_shards": [
             {"reason": {"type": "es_rejected_execution_exception"}},
             {"reason": {"type": "es_rejected_execution_exception"}},
         ]}})
@@ -1696,7 +1703,7 @@ class TestElasticDocumentAdapterWithoutRequests(SimpleTestCase):
                 self.adapter.search({})
 
     def test_search_with_other_failure_not_rejected(self):
-        error = TransportError(429, "search_phase_execution_exception", {"error": {"failed_shards": [
+        error = ESTransportError(429, "search_phase_execution_exception", {"error": {"failed_shards": [
             {"reason": {"type": "es_rejected_execution_exception"}},
             {"reason": {"type": "query_shard_exception"}},
         ]}})
@@ -1706,7 +1713,7 @@ class TestElasticDocumentAdapterWithoutRequests(SimpleTestCase):
         self.assertNotIsInstance(test.exception, ESSearchRejected)
 
     def test_search_without_failed_shards_not_rejected(self):
-        error = TransportError(
+        error = ESTransportError(
             429, "circuit_breaking_exception", {"error": {"type": "circuit_breaking_exception"}}
         )
         with patch.object(self.adapter, "_search", side_effect=error):
@@ -1715,7 +1722,7 @@ class TestElasticDocumentAdapterWithoutRequests(SimpleTestCase):
         self.assertNotIsInstance(test.exception, ESSearchRejected)
 
     def test_count_raises_rejected_when_all_rejected(self):
-        error = TransportError(429, "search_phase_execution_exception", {"error": {"failed_shards": [
+        error = ESTransportError(429, "search_phase_execution_exception", {"error": {"failed_shards": [
             {"reason": {"type": "es_rejected_execution_exception"}},
             {"reason": {"type": "es_rejected_execution_exception"}},
         ]}})
@@ -1724,7 +1731,7 @@ class TestElasticDocumentAdapterWithoutRequests(SimpleTestCase):
                 self.adapter.count({})
 
     def test_scroll_raises_rejected_when_all_rejected(self):
-        error = TransportError(429, "search_phase_execution_exception", {"error": {"failed_shards": [
+        error = ESTransportError(429, "search_phase_execution_exception", {"error": {"failed_shards": [
             {"reason": {"type": "es_rejected_execution_exception"}},
             {"reason": {"type": "es_rejected_execution_exception"}},
         ]}})
@@ -1846,7 +1853,7 @@ class TestElasticMultiplexAdapter(SimpleTestCase, ESTestHelpers):
         for adapter in [cls.adapter.primary, cls.adapter.secondary]:
             try:
                 manager.index_delete(adapter.index_name)
-            except NotFoundError:
+            except ESNotFound:
                 pass
             manager.index_create(adapter.index_name, {"settings": {"number_of_shards": 1}})
             cls.addClassCleanup(manager.index_delete, adapter.index_name)
@@ -1955,7 +1962,7 @@ class TestElasticMultiplexAdapter(SimpleTestCase, ESTestHelpers):
 
         with patch.object(self.adapter._backend, "bulk", return_value=return_val):
             actions = [BulkActionItem.delete_id(id) for id in doc_ids]
-            with self.assertRaises(BulkIndexError):
+            with self.assertRaises(ESBulkIndexError):
                 self.adapter.bulk(actions)
 
     def test_bulk_action_delete_creates_tombstones_if_missing_on_secondary(self):
@@ -2118,10 +2125,10 @@ class TestElasticMultiplexAdapter(SimpleTestCase, ESTestHelpers):
         # verify state
         self.assertPrimaryAndSecondaryDocIdsEqual([])
         # test
-        error = BulkIndexError("error", [{"index": {"status": 500}}])
+        error = ESBulkIndexError("error", [{"index": {"status": 500}}])
         with (
             patch.object(self.adapter, "bulk_index", side_effect=error) as mock,
-            self.assertRaises(TransportError) as test,
+            self.assertRaises(ESTransportError) as test,
         ):
             self.adapter.index(doc)
         mock.assert_called_once_with([doc], refresh=ANY)
