@@ -96,6 +96,11 @@ class TestClient(SimpleTestCase):
         with self.assertRaises(ValueError):
             _elastic_hosts()
 
+    @override_settings(ELASTICSEARCH_HOSTS=[])
+    def test_elastic_hosts_leaves_setting_unchanged(self):
+        _elastic_hosts()
+        self.assertEqual(settings.ELASTICSEARCH_HOSTS, [])
+
     @override_settings(ELASTICSEARCH_PORT=9292)
     def test_elastic_hosts_alt_default_port(self):
         expected = [{"host": "localhost", "port": 9292}]

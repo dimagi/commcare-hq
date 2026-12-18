@@ -1454,7 +1454,7 @@ def _client(**override_kw):
 
 def _elastic_hosts():
     """Render the host list for passing to an elasticsearch-py client."""
-    parse_hosts = getattr(settings, 'ELASTICSEARCH_HOSTS', [])
+    parse_hosts = list(getattr(settings, 'ELASTICSEARCH_HOSTS', []))
     if not parse_hosts:
         parse_hosts.append(settings.ELASTICSEARCH_HOST)
     hosts = []
