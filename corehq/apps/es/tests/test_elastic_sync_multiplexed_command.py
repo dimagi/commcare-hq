@@ -321,16 +321,8 @@ class TestESSyncUtil(SimpleTestCase):
 )
 class TestCopyCheckpointsBeforeIndexSwap(TestCase):
 
-    def test_set_checkpoints_for_new_index_raises_on_non_multiplexed_index(self):
-        patched_case_adapter = _get_patched_adapter(case_adapter, False, False)
-        with patch(
-            'corehq.apps.es.management.commands.elastic_sync_multiplexed.doc_adapter_from_cname',
-            return_value=patched_case_adapter
-        ):
-            with self.assertRaises(IndexNotMultiplexedException):
-                ESSyncUtil().set_checkpoints_for_new_index(['cases'])
-
     @patch.object(es_consts, 'ES_CASES_INDEX_SWAPPED', True)
+    @patch.object(es_consts, 'HQ_CASES_SECONDARY_INDEX_NAME', 'second-index')
     def test_set_checkpoints_for_new_index_raises_swapped_multiplexed_index(self):
         patched_case_adapter = _get_patched_adapter(case_adapter, True, True, 'second-index')
         with patch(
@@ -423,24 +415,38 @@ class TestSetReplicasForSecondaryIndex(SimpleTestCase):
 
 
 @patch.object(ESSyncUtil, '_copy_checkpoints')
-@patch.object(ESSyncUtil, '_get_current_and_older_index_name', return_value=('cases-new', 'cases-old'))
-@patch(
-    'corehq.apps.es.management.commands.elastic_sync_multiplexed.doc_adapter_from_cname',
-    return_value=MagicMock(spec=ElasticMultiplexAdapter),
-)
-@patch(
-    'corehq.apps.es.management.commands.elastic_sync_multiplexed.iter_index_cnames',
-    side_effect=lambda: iter(['cases']),
-)
 @patch.object(es_consts, 'ES_CASES_INDEX_SWAPPED', False)
 class TestCopyCheckpointsForAllIndexes(SimpleTestCase):
 
-    def test_all_copies_checkpoints(self, cnames_patch, adapter_patch, names_patch, copy_patch):
+    def copy_checkpoints(self, cnames, index_names=None):
+        index_names = index_names or {'cases': ('cases-new', 'cases-old')}
         pillow = MagicMock()
         pillow.checkpoint.checkpoint_id = 'case-pillow-cases-old-messaging-sync'
-        with patch(
-            'corehq.apps.es.management.commands.elastic_sync_multiplexed.get_all_pillow_instances',
-            return_value=[pillow],
+        module = 'corehq.apps.es.management.commands.elastic_sync_multiplexed'
+        with (
+            patch(f'{module}.get_all_pillow_instances', return_value=[pillow]),
+            patch(f'{module}.iter_index_cnames', side_effect=lambda: iter(index_names)),
+            patch.object(ESSyncUtil, '_get_current_and_older_index_name', side_effect=index_names.get),
         ):
-            ESSyncUtil().set_checkpoints_for_new_index(['all'])
+            ESSyncUtil().set_checkpoints_for_new_index(cnames)
+        return pillow
+
+    def test_all_copies_checkpoints(self, copy_patch):
+        # The indexes are not multiplexed: the fallback upgrade path rebuilds
+        # the new index with ptop_preindex, and its pillows still need the
+        # checkpoints.
+        pillow = self.copy_checkpoints(['all'])
         copy_patch.assert_called_once_with(pillow, 'case-pillow-cases-new-messaging-sync')
+
+    def test_all_skips_indexes_without_a_new_index(self, copy_patch):
+        # Case search sub-indexes are not copied to the new cluster
+        pillow = self.copy_checkpoints(['all'], index_names={
+            'cases': ('cases-new', 'cases-old'),
+            'case_search_bha': (None, 'case-search-bha'),
+        })
+        copy_patch.assert_called_once_with(pillow, 'case-pillow-cases-new-messaging-sync')
+
+    def test_refuses_without_a_new_index(self, copy_patch):
+        with self.assertRaisesRegex(CommandError, "HQ_CASES_SECONDARY_INDEX_NAME is not set"):
+            self.copy_checkpoints(['cases'], index_names={'cases': (None, 'cases-old')})
+        copy_patch.assert_not_called()

@@ -267,27 +267,38 @@ class ESSyncUtil:
         older_index = getattr(es_consts, f"HQ_{cname.upper()}_INDEX_NAME")
         return (current_index, older_index)
 
+    def _has_new_index(self, cname):
+        current_index_name, older_index_name = self._get_current_and_older_index_name(cname)
+        if not current_index_name:
+            print(f"Skipping {cname}: it has no new index.")
+        return bool(current_index_name)
+
     def set_checkpoints_for_new_index(self, cnames):
         """
         Takes in a list of index cnames and creates a new checkpoint for all pillows that use the older index name
         for that cname.
         If the list of cnames contains 'all', checkpoints will be copied for all indices.
-        Can only be performed when indexes are still multiplexed and not swapped.
+        Can only be performed before the indexes are swapped.
         When we swap the indexes, the primary index changes which updates the checkpoint names.
         We should stop the pillows and copy the checkpoint to the new checkpoint ids, swap the indexes
         and then start the pillows.
+
+        The indexes need not be multiplexed: when the new index is rebuilt from
+        the primary databases instead (``ptop_preindex``), its pillows must
+        still start from the old index's checkpoints, not from the start of
+        the change feed.
         """
         all_pillows = get_all_pillow_instances()
         if 'all' in cnames:
             assert len(cnames) == 1, f"Unexpected cnames provided with 'all': {cnames}"
-            cnames = list(iter_index_cnames())  # iterated twice below
+            cnames = [cname for cname in iter_index_cnames() if self._has_new_index(cname)]
         for cname in cnames:
-            adapter = doc_adapter_from_cname(cname)
-            if not isinstance(adapter, ElasticMultiplexAdapter):
-                raise IndexNotMultiplexedException(f"""Checkpoints can only be copied on multiplexed indexes.
-                    Make sure you have set ES_{cname.upper()}_INDEX_MULTIPLEXED to True """)
-
             current_index_name, older_index_name = self._get_current_and_older_index_name(cname)
+            if not current_index_name:
+                raise CommandError(
+                    f"HQ_{cname.upper()}_SECONDARY_INDEX_NAME is not set: there is no new index to copy "
+                    "checkpoints to."
+                )
 
             if getattr(es_consts, f'ES_{cname.upper()}_INDEX_SWAPPED'):
                 raise IndexAlreadySwappedException(
