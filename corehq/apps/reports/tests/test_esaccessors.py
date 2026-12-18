@@ -213,7 +213,7 @@ class TestFormESAccessors(TestCase):
             user_id=user_id,
             attachment_dict={
                 'test_image1': {'content_type': 'image/jpg', 'content_length': attachment_sizes[0], 'id': 1},
-                'test_image2': {'content_type': 'image/jpg', 'content_legth': attachment_sizes[1], 'id': 2},
+                'test_image2': {'content_type': 'image/jpg', 'content_length': attachment_sizes[1], 'id': 2},
                 'test_image3': {'content_type': 'image/jpg', 'content_length': attachment_sizes[2], 'id': 3},
                 'test_image4': {'content_type': 'image/jpg', 'content_length': attachment_sizes[1], 'id': 2}
             }
