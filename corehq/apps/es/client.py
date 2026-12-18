@@ -443,7 +443,7 @@ class ElasticManageAdapter(BaseAdapter):
     def reindex(
             self, source, dest, wait_for_completion=False,
             refresh=False, batch_size=1000, requests_per_second=None,
-            copy_doc_ids=True, query=None, purge_ids=False
+            copy_doc_ids=True, query=None, purge_ids=False, remote=None
     ):
         """
         Starts the reindex process in elastic search cluster
@@ -461,6 +461,11 @@ class ElasticManageAdapter(BaseAdapter):
         :param query: ``dict`` optional parameter to include a term query to filter which documents are included in
                       the reindex
         :param purge_ids: ``bool`` if True, will remove the _id field from the documents
+        :param remote: ``dict`` optional ``source.remote`` of a reindex from
+                       another cluster (``{"host": "http://es6-host:9200"}``).
+                       The reindex then runs on this manager's cluster and
+                       pulls ``source`` from the remote one, which must be
+                       listed in this cluster's ``reindex.remote.whitelist``.
         :returns: None if wait_for_completion is True else would return task_id of reindex task
         """
 
@@ -519,6 +524,9 @@ class ElasticManageAdapter(BaseAdapter):
 
         if query:
             reindex_body["source"]["query"] = {"term": query}
+
+        if remote:
+            reindex_body["source"]["remote"] = remote
 
         reindex_info = self._backend.reindex(reindex_body, **reindex_kwargs)
         if not wait_for_completion:

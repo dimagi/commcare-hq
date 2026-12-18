@@ -948,6 +948,15 @@ class TestElasticManageAdapter(AdapterWithIndexTestCase):
             self.adapter._validate_single_index("case*")
 
 
+def test_reindex_from_a_remote_cluster():
+    remote = {"host": "http://es6-host:9200", "socket_timeout": "5m"}
+    with patch.object(manager._backend, "reindex", return_value={"task": "node:1"}) as reindex:
+        task_id = manager.reindex("source", "dest", copy_doc_ids=False, remote=remote)
+    assert task_id == "node:1"
+    (body,), _ = reindex.call_args
+    assert body["source"] == {"index": "source", "size": 1000, "remote": remote}
+
+
 @nottest
 class TestDocumentAdapterWithExtras(TestDocumentAdapter):
     """A special document adapter (has extra methods) specifically for reducing
