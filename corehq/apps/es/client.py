@@ -1531,6 +1531,20 @@ def _elastic_hosts(cluster=DEFAULT_CLUSTER):
     return hosts
 
 
+def remote_reindex_source(cluster):
+    """Return the ``source.remote`` of a reindex that pulls from ``cluster``.
+
+    ``ES_REINDEX_REMOTE_HOST`` overrides the address, for when the
+    destination cluster reaches the source cluster at another address than
+    HQ does.
+    """
+    host = settings.ES_REINDEX_REMOTE_HOST
+    if not host:
+        source_host, source_port = _elastic_hosts(cluster)[0]
+        host = f"http://{source_host}:{source_port}"
+    return {"host": host, "socket_timeout": "5m", "connect_timeout": "60s"}
+
+
 def get_manager(cluster=DEFAULT_CLUSTER):
     """Return the management adapter for an Elasticsearch cluster."""
     if cluster == DEFAULT_CLUSTER:

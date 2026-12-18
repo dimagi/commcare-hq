@@ -85,12 +85,16 @@ def es_format_datetime(val):
         return val.isoformat()
 
 
-def check_task_progress(task_id, just_once=False):
+def check_task_progress(task_id, just_once=False, manager=None):
     """
     A util to be used in management commands to check the state of a task in ES.
     If just_once is set to False it will continuoslly poll for task stats until task is completed.
+
+    :param manager: the ``ElasticManageAdapter`` of the cluster running the
+        task (default: the default cluster's).
     """
-    from corehq.apps.es.client import manager
+    if manager is None:
+        from corehq.apps.es.client import manager
 
     node_id = task_id.split(':')[0]
     node_name = manager.get_node_info(node_id, metric="name")

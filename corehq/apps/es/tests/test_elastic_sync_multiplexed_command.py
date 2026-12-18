@@ -2,11 +2,12 @@ import uuid
 from unittest.mock import MagicMock, patch
 
 from django.core.management import CommandError, call_command
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 
 import corehq.apps.es.const as es_consts
 from corehq.apps.es import app_adapter, case_adapter, case_search_adapter
 from corehq.apps.es.client import (
+    ElasticManageAdapter,
     ElasticMultiplexAdapter,
     create_document_adapter,
     manager,
@@ -117,7 +118,7 @@ class TestElasticSyncMultiplexedCommand(SimpleTestCase):
 
     @patch('corehq.apps.es.management.commands.elastic_sync_multiplexed.check_task_progress')
     @patch('corehq.apps.es.management.commands.elastic_sync_multiplexed.ESSyncUtil.perform_cleanup')
-    @patch('corehq.apps.es.management.commands.elastic_sync_multiplexed.es_manager.reindex')
+    @patch.object(ElasticManageAdapter, 'reindex')
     def test_pass_multiplexed_index_raise_no_errors(self, sync_mock, cleanup_mock, _):
         sync_mock.return_value = "task_key:123"
         call_command(COMMAND_NAME, 'start', INDEX_CNAME)
@@ -454,3 +455,22 @@ class TestCopyCheckpointsForAllIndexes(SimpleTestCase):
         with self.assertRaisesRegex(CommandError, "HQ_CASES_SECONDARY_INDEX_NAME is not set"):
             self.copy_checkpoints(['cases'], index_names={'cases': (None, 'cases-old')})
         copy_patch.assert_not_called()
+
+
+@override_settings(ELASTICSEARCH_HOSTS=["es6-a:9200", "es6-b:9200"], ES_REINDEX_REMOTE_HOST=None)
+class TestRemoteSource(SimpleTestCase):
+
+    def adapter(self, cluster):
+        return MagicMock(cluster=cluster)
+
+    def test_same_cluster_reindex_is_local(self):
+        self.assertIsNone(ESSyncUtil._remote_for(self.adapter("default"), self.adapter("default")))
+
+    def test_cross_cluster_reindex_pulls_from_the_source_cluster(self):
+        remote = ESSyncUtil._remote_for(self.adapter("default"), self.adapter("secondary"))
+        self.assertEqual(remote["host"], "http://es6-a:9200")
+
+    @override_settings(ES_REINDEX_REMOTE_HOST="http://es6-coordinator:9200")
+    def test_remote_host_setting_overrides_the_address(self):
+        remote = ESSyncUtil._remote_for(self.adapter("default"), self.adapter("secondary"))
+        self.assertEqual(remote["host"], "http://es6-coordinator:9200")

@@ -911,6 +911,9 @@ ELASTICSEARCH_MAJOR_VERSION = 6
 # A second cluster, set while upgrading Elasticsearch to a new major version.
 # For example: {"HOSTS": ["es9-host"], "PORT": 9200, "MAJOR_VERSION": 9}
 ELASTICSEARCH_SECONDARY_CLUSTER = None
+# The address the secondary cluster reaches the default cluster at, for a
+# remote reindex, if not the default cluster's first host (e.g. "http://es6:9200").
+ES_REINDEX_REMOTE_HOST = None
 # If elasticsearch queries take more than this, they result in timeout errors
 ES_SEARCH_TIMEOUT = 30
 
