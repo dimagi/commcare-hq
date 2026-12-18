@@ -18,6 +18,7 @@ export default {
     INFO: 'info',
     BARCODE: 'barcode',
     BINARY: 'binary',
+    INTENT: 'intent',
 
     // Appearance attributes
     NUMERIC: 'numeric',
@@ -46,6 +47,9 @@ export default {
     HINT_AS_PLACEHOLDER: 'hint-as-placeholder',
     RECEIVER_FIELD_INDEXED: 'indexed',
     RENDER_DOCUMENT: 'render-document',
+
+    // Intent callout classes
+    RENDER_DOCUMENT_CONTEXT: 'render-document-context',
 
     // Note it's important to differentiate these two
     NO_PENDING_ANSWER: undefined,
