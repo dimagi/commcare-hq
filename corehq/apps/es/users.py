@@ -81,6 +81,10 @@ class ElasticUser(ElasticDocumentAdapter):
         from .mappings.user_mapping import USER_MAPPING
         return USER_MAPPING
 
+    def update(self, doc_id, fields, **kw):
+        fields = {key: value for key, value in fields.items() if key != 'password'}
+        return super().update(doc_id, fields, **kw)
+
     def _from_dict(self, user_dict):
         """
         Takes a user dict and applies required transfomation to make it suitable for ES.

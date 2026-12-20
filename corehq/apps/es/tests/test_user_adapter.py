@@ -45,6 +45,17 @@ class TestFromPythonInElasticUser(TestCase):
         user_es_obj = user_adapter.from_python(user_obj)
         self.assertNotIn('password', user_es_obj)
 
+    def test_update_does_not_store_password(self):
+        user_adapter.update(
+            self.user._id,
+            {'username': 'rock', 'password': '***********'},
+            _upsert=True,
+            refresh=True,
+        )
+        self.addCleanup(user_adapter.delete, self.user._id)
+
+        assert user_adapter.get(self.user._id) == {'_id': self.user._id, 'username': 'rock'}
+
     def test_from_python_raises_for_other_objects(self):
         self.assertRaises(TypeError, user_adapter.from_python, set)
 
