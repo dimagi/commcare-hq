@@ -28,40 +28,86 @@ _.delay(function () {
  */
 ko.bindingHandlers.tableCellPopover = {
     init: function (element, valueAccessor) {
+        const content = valueAccessor();
         const popover = new Popover(element, {
-            content: valueAccessor(),
+            content: content,
             html: true,
             trigger: 'click',
             placement: 'bottom',
         });
-        tableCellPopoverTriggers.add(element);
+        element.dataset.tableCellPopover = '';
+        tableCellPopoverContents.set(element, content);
         // inserted fires before the fade-in, so keys typed right after the click
         // reach the input; the popover isn't positioned yet, hence preventScroll
         element.addEventListener('inserted.bs.popover', function () {
-            const input = popover.tip.querySelector('input:not([type=hidden]), textarea, select');
+            const input = popover.tip.querySelector(TABLE_CELL_INPUT_SELECTOR);
             if (input) {
                 input.focus({preventScroll: true});
             }
         });
         ko.utils.domNodeDisposal.addDisposeCallback(element, function () {
-            tableCellPopoverTriggers.delete(element);
+            tableCellPopoverContents.delete(element);
             popover.dispose();
         });
     },
 };
 
-const tableCellPopoverTriggers = new Set();
+const TABLE_CELL_INPUT_SELECTOR = 'input:not([type=hidden]), textarea, select';
+
+// Maps each popover's trigger to the element it shows
+const tableCellPopoverContents = new Map();
 
 document.addEventListener('click', function (event) {
     // composedPath is fixed at dispatch, so it still holds a clicked element that
     // a Knockout re-render has since removed from the popover
     const path = event.composedPath();
-    for (const trigger of tableCellPopoverTriggers) {
+    for (const trigger of tableCellPopoverContents.keys()) {
         const popover = Popover.getInstance(trigger);
         if (popover.tip && popover.tip.isConnected
                 && !path.includes(popover.tip) && !path.includes(trigger)) {
             popover.hide();
         }
+    }
+});
+
+// A radio group is a single tab stop
+function isSameTabStop(input, other) {
+    return input === other
+        || (input.type === 'radio' && other.type === 'radio' && input.name === other.name);
+}
+
+/**
+ * Tab from the last input of an open popover opens the next cell in the table that
+ * has an input; Shift+Tab from the first input opens the previous one.
+ */
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Tab') {
+        return;
+    }
+    const trigger = _.find([...tableCellPopoverContents.keys()], function (trigger) {
+        const tip = Popover.getInstance(trigger).tip;
+        return tip && tip.contains(event.target);
+    });
+    if (!trigger) {
+        return;
+    }
+    const inputs = tableCellPopoverContents.get(trigger).querySelectorAll(TABLE_CELL_INPUT_SELECTOR);
+    if (!isSameTabStop(event.target, event.shiftKey ? _.first(inputs) : _.last(inputs))) {
+        return;
+    }
+    const triggers = _.filter(
+        trigger.closest('table').querySelectorAll('[data-table-cell-popover]'),
+        t => tableCellPopoverContents.get(t).querySelector(TABLE_CELL_INPUT_SELECTOR),
+    );
+    const next = triggers[triggers.indexOf(trigger) + (event.shiftKey ? -1 : 1)];
+    event.preventDefault();
+    if (next) {
+        // a click, rather than show(), keeps Bootstrap's click-toggle state right,
+        // and closes this popover through the outside-click handler
+        next.click();
+    } else {
+        Popover.getInstance(trigger).hide();
+        trigger.focus();
     }
 });
 
