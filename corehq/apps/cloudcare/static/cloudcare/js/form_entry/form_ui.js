@@ -34,11 +34,28 @@ ko.bindingHandlers.tableCellPopover = {
             trigger: 'click',
             placement: 'bottom',
         });
+        tableCellPopoverTriggers.add(element);
         ko.utils.domNodeDisposal.addDisposeCallback(element, function () {
+            tableCellPopoverTriggers.delete(element);
             popover.dispose();
         });
     },
 };
+
+const tableCellPopoverTriggers = new Set();
+
+document.addEventListener('click', function (event) {
+    // composedPath is fixed at dispatch, so it still holds a clicked element that
+    // a Knockout re-render has since removed from the popover
+    const path = event.composedPath();
+    for (const trigger of tableCellPopoverTriggers) {
+        const popover = Popover.getInstance(trigger);
+        if (popover.tip && popover.tip.isConnected
+                && !path.includes(popover.tip) && !path.includes(trigger)) {
+            popover.hide();
+        }
+    }
+});
 
 //if index is part of a repeat, return only the part beyond the deepest repeat
 function relativeIndex(ix) {
