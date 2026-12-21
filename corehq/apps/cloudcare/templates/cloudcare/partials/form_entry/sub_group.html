@@ -122,6 +122,17 @@
           <legend aria-hidden="true" class="sr-only">
             {% trans "Question Group" %}
           </legend>
+          <!-- ko if: isTable -->
+          <div
+            class="children"
+            data-bind="
+                template: {name: 'table-fullform-ko-template'},
+                css: {
+                  'card-body': collapsible,
+                }"
+          ></div>
+          <!-- /ko -->
+          <!-- ko ifnot: isTable -->
           <div
             class="children"
             data-bind="
@@ -135,9 +146,34 @@
                   'card-body': collapsible,
                 }"
           ></div>
+          <!-- /ko -->
         </fieldset>
       </div>
     </div>
   </div>
   <!-- /ko -->
+</script>
+<script type="text/html" id="table-fullform-ko-template">
+  <table class="table table-bordered">
+    <!-- ko if: tableLayout().header -->
+    <thead>
+      <tr data-bind="foreach: tableLayout().header">
+        <th>
+          <!-- ko if: $data -->
+          <div data-bind="template: {name: $parent.childTemplate($data)}"></div>
+          <!-- /ko -->
+        </th>
+      </tr>
+    </thead>
+    <!-- /ko -->
+    <tbody data-bind="foreach: tableLayout().rows">
+      <tr data-bind="foreach: $data">
+        <td>
+          <!-- ko if: $data -->
+          <div data-bind="template: {name: $parents[1].childTemplate($data)}"></div>
+          <!-- /ko -->
+        </td>
+      </tr>
+    </tbody>
+  </table>
 </script>

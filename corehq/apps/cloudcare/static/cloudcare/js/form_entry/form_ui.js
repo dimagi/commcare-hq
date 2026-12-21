@@ -817,6 +817,10 @@ function Group(json, parent) {
     var styles = _.has(json, 'style') && json.style && json.style.raw ? json.style.raw.split(/\s+/) : [];
     self.collapsible = (_.contains(styles, constants.COLLAPSIBLE) || isRepeatable) && self.showHeader;
     self.groupBorder = _.contains(styles, constants.GROUP_BORDER);
+    self.isTable = _.contains(styles, constants.TABLE);
+    self.tableLayout = ko.pureComputed(function () {
+        return tableLayout(self.children());
+    });
     self.showChildren = ko.observable(!self.collapsible || _.contains(styles, constants.COLLAPSIBLE_OPEN) || (isRepeatable && !collapsedIx.includes(self.rel_ix())));
     self.toggleChildren = function () {
         if (self.collapsible) {
