@@ -581,3 +581,24 @@ describe('formUI.cellText', function () {
         assert.equal(formUI.cellText({type: constants.GROUP_TYPE, children: []}), '...');
     });
 });
+
+describe('formUI.cellLabel', function () {
+    it('should show the caption of a question', function () {
+        const cell = {type: constants.QUESTION_TYPE, datatype: constants.STRING, caption: 'First Name'};
+        assert.equal(formUI.cellLabel(cell), 'First Name');
+    });
+
+    it('should show nothing for a label', function () {
+        const cell = {type: constants.QUESTION_TYPE, datatype: constants.INFO, caption: 'Florida'};
+        assert.equal(formUI.cellLabel(cell), '');
+    });
+
+    it('should show the caption of a group', function () {
+        assert.equal(formUI.cellLabel({type: constants.GROUP_TYPE, caption: 'Address'}), 'Address');
+    });
+
+    it('should show nothing for a question without a caption', function () {
+        const cell = {type: constants.QUESTION_TYPE, datatype: constants.STRING, caption: null};
+        assert.equal(formUI.cellLabel(cell), '');
+    });
+});

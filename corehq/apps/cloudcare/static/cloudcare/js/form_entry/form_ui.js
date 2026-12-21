@@ -234,6 +234,22 @@ function htmlToText(html) {
     return new DOMParser().parseFromString(html, 'text/html').body.textContent.trim();
 }
 
+function captionText(element) {
+    const caption = ko.utils.unwrapObservable(element.caption_markdown) || ko.utils.unwrapObservable(element.caption);
+    return caption ? htmlToText(caption) : '';
+}
+
+/**
+ * The label shown above a cell's value in a ``table-minimal`` table. Labels have
+ * none, since their caption is already the value.
+ */
+function cellLabel(cell) {
+    if (ko.utils.unwrapObservable(cell.datatype) === constants.INFO) {
+        return '';
+    }
+    return captionText(cell);
+}
+
 /**
  * The bare value shown in a cell of a ``table-minimal`` table: a label's caption,
  * or a question's answer, or ``...`` when there is nothing simple to show.
@@ -245,8 +261,7 @@ function cellText(cell) {
     }
     const datatype = ko.utils.unwrapObservable(cell.datatype);
     if (datatype === constants.INFO) {
-        const caption = ko.utils.unwrapObservable(cell.caption_markdown) || ko.utils.unwrapObservable(cell.caption);
-        return (caption && htmlToText(caption)) || placeholder;
+        return captionText(cell) || placeholder;
     }
     const answer = ko.utils.unwrapObservable(cell.answer);
     if (answer === constants.NO_ANSWER || answer === undefined || answer === '' || _.isEqual(answer, [])) {
@@ -885,6 +900,7 @@ function Group(json, parent) {
     self.rowCells = rowCells;
     self.isTableMinimal = self.isTable && _.contains(styles, constants.TABLE_MINIMAL);
     self.cellText = cellText;
+    self.cellLabel = cellLabel;
     self.showChildren = ko.observable(!self.collapsible || _.contains(styles, constants.COLLAPSIBLE_OPEN) || (isRepeatable && !collapsedIx.includes(self.rel_ix())));
     self.toggleChildren = function () {
         if (self.collapsible) {
@@ -1240,4 +1256,5 @@ export default {
     tableLayout: tableLayout,
     rowCells: rowCells,
     cellText: cellText,
+    cellLabel: cellLabel,
 };
