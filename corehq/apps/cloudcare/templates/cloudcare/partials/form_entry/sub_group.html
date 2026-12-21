@@ -160,7 +160,12 @@
       <tr data-bind="foreach: tableLayout().header">
         <th>
           <!-- ko if: $data -->
+          <!-- ko if: $parent.isTableMinimal -->
+          <span data-bind="text: $parent.cellText($data)"></span>
+          <!-- /ko -->
+          <!-- ko ifnot: $parent.isTableMinimal -->
           <div data-bind="template: {name: $parent.childTemplate($data)}"></div>
+          <!-- /ko -->
           <!-- /ko -->
         </th>
       </tr>
@@ -170,7 +175,12 @@
       <tr data-bind="foreach: $data">
         <td>
           <!-- ko if: $data -->
+          <!-- ko if: $parents[1].isTableMinimal -->
+          <span data-bind="text: $parents[1].cellText($data)"></span>
+          <!-- /ko -->
+          <!-- ko ifnot: $parents[1].isTableMinimal -->
           <div data-bind="template: {name: $parents[1].childTemplate($data)}"></div>
+          <!-- /ko -->
           <!-- /ko -->
         </td>
       </tr>

@@ -525,3 +525,52 @@ describe('formUI.tableLayout', function () {
         assert.deepEqual(_.map(layout.rows, ixs), [['1,0_0,0', '1,0_0,1']]);
     });
 });
+
+describe('formUI.cellText', function () {
+    const question = (datatype, props) => _.extend({type: constants.QUESTION_TYPE, datatype: datatype}, props);
+
+    it('should show the caption of a label', function () {
+        assert.equal(formUI.cellText(question(constants.INFO, {caption: 'Florida'})), 'Florida');
+    });
+
+    it('should show the text of a markdown caption', function () {
+        const label = question(constants.INFO, {caption: 'Florida', caption_markdown: '<p><b>Florida</b></p>'});
+        assert.equal(formUI.cellText(label), 'Florida');
+    });
+
+    it('should show ... for a label without a caption', function () {
+        assert.equal(formUI.cellText(question(constants.INFO, {caption: null})), '...');
+    });
+
+    it('should show the answer of a text question', function () {
+        assert.equal(formUI.cellText(question(constants.STRING, {answer: 'fl'})), 'fl');
+    });
+
+    it('should show a numeric answer', function () {
+        assert.equal(formUI.cellText(question(constants.INT, {answer: 0})), '0');
+    });
+
+    it('should show ... for an unanswered question', function () {
+        assert.equal(formUI.cellText(question(constants.STRING, {answer: null})), '...');
+        assert.equal(formUI.cellText(question(constants.STRING, {answer: ''})), '...');
+        assert.equal(formUI.cellText(question(constants.MULTI_SELECT, {answer: [], choices: ['a']})), '...');
+    });
+
+    it('should show the label of a selected choice', function () {
+        const select = question(constants.SELECT, {answer: 2, choices: ['Florida', 'Georgia']});
+        assert.equal(formUI.cellText(select), 'Georgia');
+    });
+
+    it('should show the labels of multiple selected choices', function () {
+        const select = question(constants.MULTI_SELECT, {answer: [1, 3], choices: ['a', 'b', 'c']});
+        assert.equal(formUI.cellText(select), 'a, c');
+    });
+
+    it('should join array answers', function () {
+        assert.equal(formUI.cellText(question(constants.GEO, {answer: [42.3, -71.1]})), '42.3 -71.1');
+    });
+
+    it('should show ... for a group', function () {
+        assert.equal(formUI.cellText({type: constants.GROUP_TYPE, children: []}), '...');
+    });
+});

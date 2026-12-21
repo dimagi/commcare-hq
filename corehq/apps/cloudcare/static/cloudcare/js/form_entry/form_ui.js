@@ -205,6 +205,42 @@ function tableLayout(children) {
     };
 }
 
+function htmlToText(html) {
+    return new DOMParser().parseFromString(html, 'text/html').body.textContent.trim();
+}
+
+/**
+ * The bare value shown in a cell of a ``table-minimal`` table: a label's caption,
+ * or a question's answer, or ``...`` when there is nothing simple to show.
+ */
+function cellText(cell) {
+    const placeholder = '...';
+    if (ko.utils.unwrapObservable(cell.type) !== constants.QUESTION_TYPE) {
+        return placeholder;
+    }
+    const datatype = ko.utils.unwrapObservable(cell.datatype);
+    if (datatype === constants.INFO) {
+        const caption = ko.utils.unwrapObservable(cell.caption_markdown) || ko.utils.unwrapObservable(cell.caption);
+        return (caption && htmlToText(caption)) || placeholder;
+    }
+    const answer = ko.utils.unwrapObservable(cell.answer);
+    if (answer === constants.NO_ANSWER || answer === undefined || answer === '' || _.isEqual(answer, [])) {
+        return placeholder;
+    }
+    // select answers are 1-based indexes into choices
+    const choices = ko.utils.unwrapObservable(cell.choices);
+    if (datatype === constants.SELECT) {
+        return choices[answer - 1];
+    }
+    if (datatype === constants.MULTI_SELECT) {
+        return _.map(answer, index => choices[index - 1]).join(', ');
+    }
+    if (_.isArray(answer)) {
+        return answer.join(' ');
+    }
+    return String(answer);
+}
+
 function getParentForm(self) {
     let curr = self;
     while (curr.parent) {
@@ -821,6 +857,8 @@ function Group(json, parent) {
     self.tableLayout = ko.pureComputed(function () {
         return tableLayout(self.children());
     });
+    self.isTableMinimal = self.isTable && _.contains(styles, constants.TABLE_MINIMAL);
+    self.cellText = cellText;
     self.showChildren = ko.observable(!self.collapsible || _.contains(styles, constants.COLLAPSIBLE_OPEN) || (isRepeatable && !collapsedIx.includes(self.rel_ix())));
     self.toggleChildren = function () {
         if (self.collapsible) {
@@ -1174,4 +1212,5 @@ export default {
     },
     removeSiblingsOfRepeatGroup: removeSiblingsOfRepeatGroup,
     tableLayout: tableLayout,
+    cellText: cellText,
 };
