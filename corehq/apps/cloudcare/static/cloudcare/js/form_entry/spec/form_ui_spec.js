@@ -602,3 +602,77 @@ describe('formUI.cellLabel', function () {
         assert.equal(formUI.cellLabel(cell), '');
     });
 });
+
+describe('formUI.sortRows', function () {
+    let rowNumber;
+    beforeEach(function () {
+        rowNumber = 0;
+    });
+
+    // a row whose cells answer text questions with the given values
+    const row = function (...answers) {
+        const ix = `1,${rowNumber++}`;
+        return {
+            type: constants.GROUP_TYPE,
+            ix: ix,
+            children: _.map(answers, (answer, i) => ({
+                type: constants.QUESTION_TYPE,
+                datatype: constants.STRING,
+                ix: `${ix},${i}`,
+                answer: answer,
+            })),
+        };
+    };
+    const firstAnswers = (rows) => _.map(rows, (r) => r.children[0].answer);
+
+    it('should sort by text, ignoring case', function () {
+        const rows = [row('banana'), row('Cherry'), row('apple')];
+        assert.deepEqual(firstAnswers(formUI.sortRows(rows, 0, false)), ['apple', 'banana', 'Cherry']);
+    });
+
+    it('should sort descending', function () {
+        const rows = [row('banana'), row('cherry'), row('apple')];
+        assert.deepEqual(firstAnswers(formUI.sortRows(rows, 0, true)), ['cherry', 'banana', 'apple']);
+    });
+
+    it('should sort numbers as numbers', function () {
+        const rows = [row('10'), row('9'), row('1.5'), row('-2')];
+        assert.deepEqual(firstAnswers(formUI.sortRows(rows, 0, false)), ['-2', '1.5', '9', '10']);
+    });
+
+    it('should sort runs of digits in text numerically', function () {
+        const rows = [row('site 10'), row('site 9')];
+        assert.deepEqual(firstAnswers(formUI.sortRows(rows, 0, false)), ['site 9', 'site 10']);
+    });
+
+    it('should sort rows with no value last in either direction', function () {
+        const rows = [row(null), row('b'), row('a')];
+        assert.deepEqual(firstAnswers(formUI.sortRows(rows, 0, false)), ['a', 'b', null]);
+        assert.deepEqual(firstAnswers(formUI.sortRows(rows, 0, true)), ['b', 'a', null]);
+    });
+
+    it('should sort by the given column', function () {
+        const rows = [row('a', '2'), row('b', '1')];
+        assert.deepEqual(firstAnswers(formUI.sortRows(rows, 1, false)), ['b', 'a']);
+    });
+
+    it('should sort rows missing the column last', function () {
+        const short = row('z');
+        const rows = [short, row('a', '1')];
+        assert.deepEqual(formUI.sortRows(rows, 1, false), [rows[1], short]);
+    });
+
+    it('should keep the original order of ties', function () {
+        const first = row('a', '1'),
+            second = row('a', '2');
+        assert.deepEqual(formUI.sortRows([first, second], 0, false), [first, second]);
+        assert.deepEqual(formUI.sortRows([first, second], 0, true), [first, second]);
+    });
+
+    it('should not change the rows it was given', function () {
+        const rows = [row('b'), row('a')];
+        const original = _.clone(rows);
+        formUI.sortRows(rows, 0, false);
+        assert.deepEqual(rows, original);
+    });
+});

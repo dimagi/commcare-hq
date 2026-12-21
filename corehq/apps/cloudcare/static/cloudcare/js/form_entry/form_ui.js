@@ -359,6 +359,41 @@ function cellText(cell) {
     return value === null ? '...' : value;
 }
 
+const cellValueCollator = new Intl.Collator(undefined, {numeric: true, sensitivity: 'base'});
+
+function isNumeric(value) {
+    return value.trim() !== '' && isFinite(Number(value));
+}
+
+function compareCellValues(a, b) {
+    if (isNumeric(a) && isNumeric(b)) {
+        return Number(a) - Number(b);
+    }
+    return cellValueCollator.compare(a, b);
+}
+
+/**
+ * Sorts the rows of a ``table`` group by the value of their cell in ``column``.
+ * Numbers compare as numbers, and other values case-insensitively with runs of
+ * digits in numeric order. Rows with no value sort last in either direction, and
+ * ties keep their original order.
+ */
+function sortRows(rows, column, descending) {
+    const values = new Map(_.map(rows, function (row) {
+        const cell = placeCells(row)[column];
+        return [row, cell ? cellValue(cell) : null];
+    }));
+    return _.clone(rows).sort(function (a, b) {
+        const valueA = values.get(a),
+            valueB = values.get(b);
+        if (valueA === null || valueB === null) {
+            return (valueA === null) - (valueB === null);
+        }
+        const result = compareCellValues(valueA, valueB);
+        return descending ? -result : result;
+    });
+}
+
 function getParentForm(self) {
     let curr = self;
     while (curr.parent) {
@@ -1334,5 +1369,6 @@ export default {
     tableLayout: tableLayout,
     rowCells: rowCells,
     cellText: cellText,
+    sortRows: sortRows,
     cellLabel: cellLabel,
 };
