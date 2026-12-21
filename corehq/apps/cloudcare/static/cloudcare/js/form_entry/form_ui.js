@@ -35,6 +35,14 @@ ko.bindingHandlers.tableCellPopover = {
             placement: 'bottom',
         });
         tableCellPopoverTriggers.add(element);
+        // inserted fires before the fade-in, so keys typed right after the click
+        // reach the input; the popover isn't positioned yet, hence preventScroll
+        element.addEventListener('inserted.bs.popover', function () {
+            const input = popover.tip.querySelector('input:not([type=hidden]), textarea, select');
+            if (input) {
+                input.focus({preventScroll: true});
+            }
+        });
         ko.utils.domNodeDisposal.addDisposeCallback(element, function () {
             tableCellPopoverTriggers.delete(element);
             popover.dispose();
