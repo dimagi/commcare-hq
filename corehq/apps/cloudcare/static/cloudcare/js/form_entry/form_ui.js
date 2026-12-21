@@ -322,21 +322,20 @@ function cellLabel(cell) {
 }
 
 /**
- * The bare value shown in a cell of a ``table-minimal`` table: a label's caption,
- * or a question's answer, or ``...`` when there is nothing simple to show.
+ * The bare value of a table cell: a label's caption, or a question's answer, or
+ * null when there is nothing simple to show.
  */
-function cellText(cell) {
-    const placeholder = '...';
+function cellValue(cell) {
     if (ko.utils.unwrapObservable(cell.type) !== constants.QUESTION_TYPE) {
-        return placeholder;
+        return null;
     }
     const datatype = ko.utils.unwrapObservable(cell.datatype);
     if (datatype === constants.INFO) {
-        return captionText(cell) || placeholder;
+        return captionText(cell) || null;
     }
     const answer = ko.utils.unwrapObservable(cell.answer);
     if (answer === constants.NO_ANSWER || answer === undefined || answer === '' || _.isEqual(answer, [])) {
-        return placeholder;
+        return null;
     }
     // select answers are 1-based indexes into choices
     const choices = ko.utils.unwrapObservable(cell.choices);
@@ -350,6 +349,14 @@ function cellText(cell) {
         return answer.join(' ');
     }
     return String(answer);
+}
+
+/**
+ * The text shown in a cell of a ``table-minimal`` table: its bare value, or ``...``
+ */
+function cellText(cell) {
+    const value = cellValue(cell);
+    return value === null ? '...' : value;
 }
 
 function getParentForm(self) {
