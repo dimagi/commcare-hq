@@ -160,6 +160,16 @@
       <tr data-bind="foreach: rowCells(tableLayout().header, tableLayout().columnCount)">
         <th>
           <!-- ko if: $data -->
+          <!-- ko if: $parent.isSortableColumn($data) -->
+          <button
+            type="button"
+            class="btn btn-link btn-sm p-0 ms-2 float-end text-reset"
+            aria-label="{% trans_html_attr 'Sort' %}"
+            data-bind="click: function () { $parent.toggleSort($index()); }"
+          >
+            <i class="fa" data-bind="css: $parent.sortIcon($index())"></i>
+          </button>
+          <!-- /ko -->
           <!-- ko if: $parent.isTableMinimal -->
           <span data-bind="text: $parent.cellText($data)"></span>
           <!-- /ko -->
@@ -171,7 +181,7 @@
       </tr>
     </thead>
     <!-- /ko -->
-    <tbody data-bind="foreach: tableLayout().rows">
+    <tbody data-bind="foreach: sortedTableRows()">
       <tr data-bind="foreach: $parent.rowCells($data, $parent.tableLayout().columnCount)">
         <td>
           <!-- ko if: $data -->

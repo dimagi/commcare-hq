@@ -1011,6 +1011,35 @@ function Group(json, parent) {
         return tableLayout(self.children());
     });
     self.rowCells = rowCells;
+    self.sortColumn = ko.observable(null);
+    self.sortDescending = ko.observable(false);
+    self.sortedTableRows = ko.pureComputed(function () {
+        const rows = self.tableLayout().rows;
+        if (self.sortColumn() === null) {
+            return rows;
+        }
+        return sortRows(rows, self.sortColumn(), self.sortDescending());
+    });
+    self.isSortableColumn = function (headerCell) {
+        return stylesContains(constants.TABLE_SORTABLE, ko.utils.unwrapObservable(headerCell.style));
+    };
+    // each click on a column cycles ascending, descending, unsorted
+    self.toggleSort = function (column) {
+        if (self.sortColumn() !== column) {
+            self.sortColumn(column);
+            self.sortDescending(false);
+        } else if (!self.sortDescending()) {
+            self.sortDescending(true);
+        } else {
+            self.sortColumn(null);
+        }
+    };
+    self.sortIcon = function (column) {
+        if (self.sortColumn() !== column) {
+            return 'fa-sort';
+        }
+        return self.sortDescending() ? 'fa-sort-down' : 'fa-sort-up';
+    };
     self.isTableMinimal = self.isTable && _.contains(styles, constants.TABLE_MINIMAL);
     self.cellText = cellText;
     self.cellLabel = cellLabel;

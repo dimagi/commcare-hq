@@ -46,6 +46,7 @@ export default {
     TABLE: 'table',
     TABLE_HEADER: 'table-header',
     TABLE_MINIMAL: 'table-minimal',
+    TABLE_SORTABLE: 'table-sortable',
     HINT_AS_PLACEHOLDER: 'hint-as-placeholder',
     RECEIVER_FIELD_INDEXED: 'indexed',
     RENDER_DOCUMENT: 'render-document',
