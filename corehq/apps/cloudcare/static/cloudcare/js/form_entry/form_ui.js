@@ -3,7 +3,7 @@ import ko from "knockout";
 import _ from "underscore";
 import DOMPurify from "dompurify";
 import toggles from "hqwebapp/js/toggles";
-import {Modal} from "bootstrap5";
+import {Modal, Popover} from "bootstrap5";
 import markdown from "cloudcare/js/markdown";
 import constants from "cloudcare/js/form_entry/const";
 import entries from "cloudcare/js/form_entry/entries";
@@ -21,6 +21,24 @@ _.delay(function () {
         },
     };
 });
+
+/**
+ * Opens a popover on click whose body is the given element. The element is moved
+ * into the popover rather than copied, so its Knockout bindings stay live.
+ */
+ko.bindingHandlers.tableCellPopover = {
+    init: function (element, valueAccessor) {
+        const popover = new Popover(element, {
+            content: valueAccessor(),
+            html: true,
+            trigger: 'click',
+            placement: 'bottom',
+        });
+        ko.utils.domNodeDisposal.addDisposeCallback(element, function () {
+            popover.dispose();
+        });
+    },
+};
 
 //if index is part of a repeat, return only the part beyond the deepest repeat
 function relativeIndex(ix) {

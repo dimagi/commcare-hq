@@ -176,7 +176,17 @@
         <td>
           <!-- ko if: $data -->
           <!-- ko if: $parents[1].isTableMinimal -->
-          <span data-bind="text: $parents[1].cellText($data)"></span>
+          <button
+            type="button"
+            class="btn btn-link p-0 w-100 text-start text-reset text-decoration-none"
+            data-bind="
+              text: $parents[1].cellText($data),
+              tableCellPopover: $element.nextElementSibling.firstElementChild,
+            "
+          ></button>
+          <div class="d-none">
+            <div data-bind="template: {name: $parents[1].childTemplate($data)}"></div>
+          </div>
           <!-- /ko -->
           <!-- ko ifnot: $parents[1].isTableMinimal -->
           <div data-bind="template: {name: $parents[1].childTemplate($data)}"></div>
