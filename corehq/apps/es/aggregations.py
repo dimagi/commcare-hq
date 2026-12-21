@@ -373,7 +373,7 @@ class TopHitsAggregation(Aggregation):
                 },
             }]
         if include:
-            self.body["_source"] = {"include": include}
+            self.body["_source"] = {"includes": include}
 
 
 class FilterResult(AggregationResult):

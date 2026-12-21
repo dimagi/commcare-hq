@@ -394,11 +394,13 @@ class CaseSearchTests(ElasticTestMixin, TestCase):
                     "case_properties.value.exact": {
                         "missing": "_first",
                         "order": "asc",
-                        "nested_path": "case_properties",
-                        "nested_filter": {
-                            "term": {
-                                "case_properties.key.exact": "name"
-                            }
+                        "nested": {
+                            "path": "case_properties",
+                            "filter": {
+                                "term": {
+                                    "case_properties.key.exact": "name"
+                                }
+                            },
                         }
                     }
                 },
@@ -406,11 +408,13 @@ class CaseSearchTests(ElasticTestMixin, TestCase):
                     "case_properties.value.date": {
                         "missing": "_last",
                         "order": "desc",
-                        "nested_path": "case_properties",
-                        "nested_filter": {
-                            "term": {
-                                "case_properties.key.exact": "date_of_birth"
-                            }
+                        "nested": {
+                            "path": "case_properties",
+                            "filter": {
+                                "term": {
+                                    "case_properties.key.exact": "date_of_birth"
+                                }
+                            },
                         }
                     }
                 }

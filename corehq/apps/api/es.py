@@ -11,17 +11,11 @@ from corehq.apps.api.models import ESCase, ESXFormInstance
 from corehq.apps.api.util import object_does_not_exist
 from corehq.apps.es import filters
 from corehq.apps.es.cases import CaseES, case_adapter
-from corehq.apps.es.exceptions import ESError
 from corehq.apps.es.forms import FormES, form_adapter
-from corehq.apps.es.utils import flatten_field_dict
 from corehq.apps.reports.filters.forms import FormsByApplicationFilter
 from corehq.apps.es.exceptions import ESNotFound
 
 logger = logging.getLogger('es')
-
-
-class ESUserError(Http400):
-    pass
 
 
 class DateTimeError(ValueError):
@@ -59,37 +53,11 @@ class ESView:
         """
 
         logger.info("ESlog: [%s.%s] ESquery: %s" % (self.__class__.__name__, self.domain, json.dumps(es_query)))
-        if 'fields' in es_query or 'script_fields' in es_query:
-            #nasty hack to add domain field to query that does specific fields.
-            #do nothing if there's no field query because we get everything
-            fields = es_query.get('fields', [])
-            fields.append('domain')
-            es_query['fields'] = fields
-
-        try:
-            es_results = self.adapter.search(es_query)
-        except ESError:
-            if 'query_string' in es_query.get('query', {}).get('filtered', {}).get('query', {}):
-                # the error may have been caused by a bad query string
-                # re-run with no query string to check
-                querystring = es_query['query']['filtered']['query']['query_string']['query']
-                new_query = es_query
-                new_query['query']['filtered']['query'] = {"match_all": {}}
-                new_results = self.run_query(new_query)
-                if new_results:
-                    # the request succeeded without that query string
-                    # an error with a blank query will return None
-                    raise ESUserError("Error with elasticsearch query: %s" %
-                        querystring)
-            raise
+        es_results = self.adapter.search(es_query)
 
         hits = []
         for res in es_results['hits']['hits']:
-            if '_source' in res:
-                res_domain = res['_source'].get('domain', None)
-            elif 'fields' in res:
-                res['fields'] = flatten_field_dict(res)
-                res_domain = res['fields'].get('domain', None)
+            res_domain = res.get('_source', {}).get('domain', None)
 
             # security check
             if res_domain == self.domain:

@@ -144,11 +144,14 @@ class ApplicationStatusReport(GetParamsMixin, PaginatedReportMixin, DeploymentsR
             return {
                 self.primary_sort_prop: {
                     'order': 'desc',
-                    'nested_filter': {
-                        'term': {
-                            self.sort_filter: self.selected_app_id
-                        }
-                    }
+                    'nested': {
+                        'path': self.sort_base,
+                        'filter': {
+                            'term': {
+                                self.sort_filter: self.selected_app_id
+                            }
+                        },
+                    },
                 }
             }
         else:
@@ -187,11 +190,6 @@ class ApplicationStatusReport(GetParamsMixin, PaginatedReportMixin, DeploymentsR
         sort_dict = {
             sort_prop: {
                 "order": sort_dir,
-                "nested_filter": {
-                    "term": {
-                        self.sort_filter: self.selected_app_id
-                    }
-                }
             }
         }
         sort_prop_path = sort_prop.split('.')
@@ -199,7 +197,10 @@ class ApplicationStatusReport(GetParamsMixin, PaginatedReportMixin, DeploymentsR
             sort_prop_path.pop()
         sort_prop_path.pop()
         if sort_prop_path:
-            sort_dict[sort_prop]['nested_path'] = '.'.join(sort_prop_path)
+            sort_dict[sort_prop]['nested'] = {
+                'path': '.'.join(sort_prop_path),
+                'filter': {'term': {self.sort_filter: self.selected_app_id}},
+            }
         return sort_dict
 
     @property

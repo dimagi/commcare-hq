@@ -294,7 +294,7 @@ class TestAggregations(ElasticTestMixin, SimpleTestCase):
                             }
                         }],
                         "_source": {
-                            "include": [
+                            "includes": [
                                 "title"
                             ]
                         },
@@ -575,3 +575,27 @@ class TestDateHistogram(SimpleTestCase):
             'submissions', 'received_on', DateHistogram.Interval.DAY))
         counts = res.aggregations.submissions.counts_by_bucket()
         self.assertEqual(15, len(counts))
+
+
+@es_test(requires=[form_adapter])
+class TestTopHitsAggregation(SimpleTestCase):
+
+    def test_top_hits_returns_only_included_fields(self):
+        domain = str(uuid.uuid4())
+        populate_es_index([{
+            '_id': doc_id,
+            'domain': domain,
+            'received_on': datetime.fromisoformat(received_on),
+            'form': {'name': name, 'question': 'yes'},
+        } for doc_id, received_on, name in [
+            ('older', '2022-03-01', 'Older form'),
+            ('newer', '2022-03-02', 'Newer form'),
+        ]], 'forms')
+        res = (FormES()
+               .remove_default_filters()
+               .domain(domain)
+               .aggregation(TopHitsAggregation(
+                   'latest', field='received_on', is_ascending=False, include=['form.name']))
+               .run())
+
+        assert res.aggregations.latest.raw_hits[0]['_source'] == {'form': {'name': 'Newer form'}}

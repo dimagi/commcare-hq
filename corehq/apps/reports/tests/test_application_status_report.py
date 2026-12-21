@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta
 from unittest.mock import patch
 
@@ -142,10 +143,14 @@ class TestApplicationStatusReport(TestCase):
 
     def setUp(self):
         super().setUp()
-        self.request = self.request_factory.get('/a/{}/reports/app_status/'.format(self.domain_name_a))
-        self.request.couch_user = self.admin_user
-        self.request.domain = self.domain_name_a
-        self.request.can_access_all_locations = True
+        self.request = self._get_request()
+
+    def _get_request(self, **params):
+        request = self.request_factory.get('/a/{}/reports/app_status/'.format(self.domain_name_a), params)
+        request.couch_user = self.admin_user
+        request.domain = self.domain_name_a
+        request.can_access_all_locations = True
+        return request
 
     def test_report_with_reporting_data_of_multiple_domains(self):
         """
@@ -155,6 +160,24 @@ class TestApplicationStatusReport(TestCase):
         rows = report.rows
         self.assertEqual(len(rows), 3)
         self.assertEqual(rows[0][0], 'mobile_worker2')
+
+    def test_default_sort_for_a_selected_app(self):
+        # Sorted by each user's last submission for the app, newest first
+        request = self._get_request(app=json.dumps(self.app_a._id))
+        report = ApplicationStatusReport(request, domain=self.domain_name_a)
+        self.assertEqual(report.rows[0][0], 'mobile_worker1')
+
+    def test_sort_by_a_column_for_a_selected_app(self):
+        request = self._get_request(**{
+            'app': json.dumps(self.app_a._id),
+            'order[0][column]': '5',  # Application Version
+            'order[0][dir]': 'desc',
+        })
+        report = ApplicationStatusReport(request, domain=self.domain_name_a)
+        self.assertEqual(
+            [row[0] for row in report.rows],
+            ['mobile_worker4', 'mobile_worker3', 'mobile_worker2', 'mobile_worker1'],
+        )
 
     def test_get_formatted_assigned_location_names(self):
         user_loc_dict = {

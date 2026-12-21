@@ -341,8 +341,8 @@ class ESQuery(object):
         source = include
         if exclude:
             source = {
-                'include': include,
-                'exclude': exclude
+                'includes': include,
+                'excludes': exclude
             }
         query = self.clone()
         query._source = source
@@ -425,8 +425,10 @@ class ESQuery(object):
         sort_field = {
             '{}.{}'.format(path, field_name): {
                 'order': 'desc' if desc else 'asc',
-                'nested_path': path,
-                'nested_filter': nested_filter,
+                'nested': {
+                    'path': path,
+                    'filter': nested_filter,
+                },
                 'missing': sort_missing,
             }
         }

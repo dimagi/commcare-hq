@@ -416,8 +416,18 @@ def _chunked_get_form_counts_by_user_xmlns(domain, startdate, enddate, user_ids=
     return counts
 
 
+def _has_duration():
+    return filters.AND(
+        filters.exists('form.meta.timeStart'),
+        filters.exists('form.meta.timeEnd'),
+    )
+
+
 def _duration_script():
-    return "doc['form.meta.timeEnd'].value.getMillis() - doc['form.meta.timeStart'].value.getMillis()"
+    return (
+        "doc['form.meta.timeEnd'].value.toInstant().toEpochMilli()"
+        " - doc['form.meta.timeStart'].value.toInstant().toEpochMilli()"
+    )
 
 
 def get_form_duration_stats_by_user(
@@ -440,6 +450,7 @@ def get_form_duration_stats_by_user(
         .remove_default_filter('has_user')
         .xmlns(xmlns)
         .filter(date_filter_fn(gte=startdate, lt=enddate))
+        .filter(_has_duration())
         .aggregation(
             TermsAggregation('user_id', 'form.meta.userID').aggregation(
                 ExtendedStatsAggregation(
@@ -496,6 +507,7 @@ def get_form_duration_stats_for_users(
         .remove_default_filter('has_user')
         .xmlns(xmlns)
         .filter(date_filter_fn(gte=startdate, lt=enddate))
+        .filter(_has_duration())
         .aggregation(
             ExtendedStatsAggregation(
                 'duration_stats',

@@ -57,11 +57,13 @@ class CaseSearchElasticRecordTests(TestCase):
             {
                 'case_properties.value.numeric': {
                     'order': 'desc',
-                    'nested_path': 'case_properties',
-                    'nested_filter': {
-                        'term': {
-                            'case_properties.key.exact': 'description'
-                        }
+                    'nested': {
+                        'path': 'case_properties',
+                        'filter': {
+                            'term': {
+                                'case_properties.key.exact': 'description'
+                            }
+                        },
                     },
                     'missing': None
                 }
@@ -69,11 +71,13 @@ class CaseSearchElasticRecordTests(TestCase):
             {
                 'case_properties.value.date': {
                     'order': 'desc',
-                    'nested_path': 'case_properties',
-                    'nested_filter': {
-                        'term': {
-                            'case_properties.key.exact': 'description'
-                        }
+                    'nested': {
+                        'path': 'case_properties',
+                        'filter': {
+                            'term': {
+                                'case_properties.key.exact': 'description'
+                            }
+                        },
                     },
                     'missing': None
                 }
@@ -81,11 +85,13 @@ class CaseSearchElasticRecordTests(TestCase):
             {
                 'case_properties.value.exact': {
                     'order': 'desc',
-                    'nested_path': 'case_properties',
-                    'nested_filter': {
-                        'term': {
-                            'case_properties.key.exact': 'description'
-                        }
+                    'nested': {
+                        'path': 'case_properties',
+                        'filter': {
+                            'term': {
+                                'case_properties.key.exact': 'description'
+                            }
+                        },
                     },
                     'missing': None
                 }
