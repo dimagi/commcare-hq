@@ -444,9 +444,16 @@ describe('formUI.tableLayout', function () {
     });
     const tileRow = (children) => ({type: constants.GROUPED_ELEMENT_TILE_ROW_TYPE, children: children});
     const ixs = (cells) => _.map(cells, (cell) => cell && cell.ix);
+    const cellIxs = (layout, row) => ixs(formUI.rowCells(row, layout.columnCount));
+    const bodyIxs = (layout) => _.map(layout.rows, (row) => cellIxs(layout, row));
 
     it('should return no rows for an empty table', function () {
-        assert.deepEqual(formUI.tableLayout([]), {header: null, rows: []});
+        assert.deepEqual(formUI.tableLayout([]), {header: null, rows: [], columnCount: 0});
+    });
+
+    it('should use the children themselves as rows', function () {
+        const row = group('1,0', [question('1,0,0')]);
+        assert.strictEqual(formUI.tableLayout([row]).rows[0], row);
     });
 
     it('should place cells by the last step of their ix', function () {
@@ -455,7 +462,7 @@ describe('formUI.tableLayout', function () {
             group('1,0_1', [question('1,0_1,0'), question('1,0_1,1')]),
         ]);
         assert.isNull(layout.header);
-        assert.deepEqual(_.map(layout.rows, ixs), [
+        assert.deepEqual(bodyIxs(layout), [
             ['1,0_0,0', '1,0_0,1'],
             ['1,0_1,0', '1,0_1,1'],
         ]);
@@ -465,7 +472,7 @@ describe('formUI.tableLayout', function () {
         const layout = formUI.tableLayout([
             group('1,0_0', [question('1,0_0,0'), question('1,0_0,2')]),
         ]);
-        assert.deepEqual(_.map(layout.rows, ixs), [['1,0_0,0', null, '1,0_0,2']]);
+        assert.deepEqual(bodyIxs(layout), [['1,0_0,0', null, '1,0_0,2']]);
     });
 
     it('should pad short rows with empty trailing cells', function () {
@@ -473,7 +480,7 @@ describe('formUI.tableLayout', function () {
             group('1,0', [question('1,0,0'), question('1,0,1')]),
             group('1,1', [question('1,1,0')]),
         ]);
-        assert.deepEqual(_.map(layout.rows, ixs), [
+        assert.deepEqual(bodyIxs(layout), [
             ['1,0,0', '1,0,1'],
             ['1,1,0', null],
         ]);
@@ -484,7 +491,7 @@ describe('formUI.tableLayout', function () {
             group('1,0', [question('1,0,0'), question('1,0,1')]),
             question('1,1'),
         ]);
-        assert.deepEqual(_.map(layout.rows, ixs), [
+        assert.deepEqual(bodyIxs(layout), [
             ['1,0,0', '1,0,1'],
             ['1,1', null],
         ]);
@@ -495,8 +502,8 @@ describe('formUI.tableLayout', function () {
             group('1,0', [question('1,0,0'), question('1,0,1')], {raw: 'table-header'}),
             group('1,1_0', [question('1,1_0,0')]),
         ]);
-        assert.deepEqual(ixs(layout.header), ['1,0,0', '1,0,1']);
-        assert.deepEqual(_.map(layout.rows, ixs), [['1,1_0,0', null]]);
+        assert.deepEqual(cellIxs(layout, layout.header), ['1,0,0', '1,0,1']);
+        assert.deepEqual(bodyIxs(layout), [['1,1_0,0', null]]);
     });
 
     it('should treat table-header on a later group as an ordinary row', function () {
@@ -513,7 +520,7 @@ describe('formUI.tableLayout', function () {
             group('1,0_0', [question('1,0_0,0')]),
             _.extend(group('1,0_1', []), {exists: 'false'}),
         ]);
-        assert.deepEqual(_.map(layout.rows, ixs), [['1,0_0,0']]);
+        assert.deepEqual(bodyIxs(layout), [['1,0_0,0']]);
     });
 
     it('should look through grouped element tile rows', function () {
@@ -522,7 +529,7 @@ describe('formUI.tableLayout', function () {
                 tileRow([question('1,0_0,0'), question('1,0_0,1')]),
             ])]),
         ]);
-        assert.deepEqual(_.map(layout.rows, ixs), [['1,0_0,0', '1,0_0,1']]);
+        assert.deepEqual(bodyIxs(layout), [['1,0_0,0', '1,0_0,1']]);
     });
 });
 

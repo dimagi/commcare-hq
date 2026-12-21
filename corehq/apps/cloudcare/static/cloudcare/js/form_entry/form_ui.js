@@ -162,7 +162,7 @@ function isGroup(element) {
     return ko.utils.unwrapObservable(element.type) === constants.GROUP_TYPE;
 }
 
-function rowCells(row) {
+function placeCells(row) {
     if (!isGroup(row)) {
         return [row];
     }
@@ -174,13 +174,26 @@ function rowCells(row) {
 }
 
 /**
- * Lays out the children of a ``table`` group as rows of cells. Each row group's
- * children are placed in columns by the last step of their ``ix``, so elements
- * hidden by relevance leave a gap instead of shifting the cells after them.
+ * The cells of a row of a ``table`` group. A row group's children are placed in
+ * columns by the last step of their ``ix``, so elements hidden by relevance leave a
+ * gap instead of shifting the cells after them. Any other element is a single cell.
+ *
+ * @returns {Array} - The cells, padded with nulls to ``columnCount``
+ */
+function rowCells(row, columnCount) {
+    const cells = placeCells(row);
+    return _.times(columnCount, function (i) {
+        return cells[i] || null;
+    });
+}
+
+/**
+ * Lays out the children of a ``table`` group as rows. Rows are the children
+ * themselves, which Knockout keeps as the same objects across updates, so the
+ * table re-renders only what changed.
  *
  * @param {Array} children - The ``table`` group's children, as JSON or Knockout objects
- * @returns {Object} - ``header`` (an array of cells, or null) and ``rows`` (an array
- * of arrays of cells), all padded with nulls to the same number of columns
+ * @returns {Object} - ``header`` (a row, or null), ``rows``, and ``columnCount``
  */
 function tableLayout(children) {
     const rows = _.filter(unwrapTileRows(children), function (child) {
@@ -189,19 +202,13 @@ function tableLayout(children) {
     let header = null;
     if (rows.length && isGroup(rows[0])
             && stylesContains(constants.TABLE_HEADER, ko.utils.unwrapObservable(rows[0].style))) {
-        header = rowCells(rows.shift());
+        header = rows.shift();
     }
-    const bodyRows = _.map(rows, rowCells);
-    const allRows = header ? [header].concat(bodyRows) : bodyRows;
-    const columnCount = Math.max(0, ..._.pluck(allRows, 'length'));
-    const pad = function (cells) {
-        return _.times(columnCount, function (i) {
-            return cells[i] || null;
-        });
-    };
+    const allRows = header ? [header].concat(rows) : rows;
     return {
-        header: header && pad(header),
-        rows: _.map(bodyRows, pad),
+        header: header,
+        rows: rows,
+        columnCount: Math.max(0, ..._.map(allRows, row => placeCells(row).length)),
     };
 }
 
@@ -857,6 +864,7 @@ function Group(json, parent) {
     self.tableLayout = ko.pureComputed(function () {
         return tableLayout(self.children());
     });
+    self.rowCells = rowCells;
     self.isTableMinimal = self.isTable && _.contains(styles, constants.TABLE_MINIMAL);
     self.cellText = cellText;
     self.showChildren = ko.observable(!self.collapsible || _.contains(styles, constants.COLLAPSIBLE_OPEN) || (isRepeatable && !collapsedIx.includes(self.rel_ix())));
@@ -1212,5 +1220,6 @@ export default {
     },
     removeSiblingsOfRepeatGroup: removeSiblingsOfRepeatGroup,
     tableLayout: tableLayout,
+    rowCells: rowCells,
     cellText: cellText,
 };

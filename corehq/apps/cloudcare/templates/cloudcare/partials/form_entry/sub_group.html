@@ -157,7 +157,7 @@
   <table class="table table-bordered">
     <!-- ko if: tableLayout().header -->
     <thead>
-      <tr data-bind="foreach: tableLayout().header">
+      <tr data-bind="foreach: rowCells(tableLayout().header, tableLayout().columnCount)">
         <th>
           <!-- ko if: $data -->
           <!-- ko if: $parent.isTableMinimal -->
@@ -172,7 +172,7 @@
     </thead>
     <!-- /ko -->
     <tbody data-bind="foreach: tableLayout().rows">
-      <tr data-bind="foreach: $data">
+      <tr data-bind="foreach: $parent.rowCells($data, $parent.tableLayout().columnCount)">
         <td>
           <!-- ko if: $data -->
           <!-- ko if: $parents[1].isTableMinimal -->
