@@ -144,6 +144,67 @@ function parseMeta(type, style) {
     return meta;
 }
 
+function unwrapTileRows(children) {
+    return _.flatten(_.map(children, function (child) {
+        if (ko.utils.unwrapObservable(child.type) === constants.GROUPED_ELEMENT_TILE_ROW_TYPE) {
+            return ko.utils.unwrapObservable(child.children);
+        }
+        return [child];
+    }), true);
+}
+
+function columnIndex(ix) {
+    const lastStep = _.last(ko.utils.unwrapObservable(ix).split(','));
+    return parseInt(lastStep.split('_')[0], 10);
+}
+
+function isGroup(element) {
+    return ko.utils.unwrapObservable(element.type) === constants.GROUP_TYPE;
+}
+
+function rowCells(row) {
+    if (!isGroup(row)) {
+        return [row];
+    }
+    const cells = [];
+    for (const child of unwrapTileRows(ko.utils.unwrapObservable(row.children))) {
+        cells[columnIndex(child.ix)] = child;
+    }
+    return cells;
+}
+
+/**
+ * Lays out the children of a ``table`` group as rows of cells. Each row group's
+ * children are placed in columns by the last step of their ``ix``, so elements
+ * hidden by relevance leave a gap instead of shifting the cells after them.
+ *
+ * @param {Array} children - The ``table`` group's children, as JSON or Knockout objects
+ * @returns {Object} - ``header`` (an array of cells, or null) and ``rows`` (an array
+ * of arrays of cells), all padded with nulls to the same number of columns
+ */
+function tableLayout(children) {
+    const rows = _.filter(unwrapTileRows(children), function (child) {
+        return ko.utils.unwrapObservable(child.exists) !== "false";
+    });
+    let header = null;
+    if (rows.length && isGroup(rows[0])
+            && stylesContains(constants.TABLE_HEADER, ko.utils.unwrapObservable(rows[0].style))) {
+        header = rowCells(rows.shift());
+    }
+    const bodyRows = _.map(rows, rowCells);
+    const allRows = header ? [header].concat(bodyRows) : bodyRows;
+    const columnCount = Math.max(0, ..._.pluck(allRows, 'length'));
+    const pad = function (cells) {
+        return _.times(columnCount, function (i) {
+            return cells[i] || null;
+        });
+    };
+    return {
+        header: header && pad(header),
+        rows: _.map(bodyRows, pad),
+    };
+}
+
 function getParentForm(self) {
     let curr = self;
     while (curr.parent) {
@@ -1108,4 +1169,5 @@ export default {
         return new Question(json, parent);
     },
     removeSiblingsOfRepeatGroup: removeSiblingsOfRepeatGroup,
+    tableLayout: tableLayout,
 };

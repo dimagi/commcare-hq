@@ -43,6 +43,8 @@ export default {
     SHORT: 'short',
     MEDIUM: 'medium',
     GROUP_BORDER: 'group-border',
+    TABLE: 'table',
+    TABLE_HEADER: 'table-header',
     HINT_AS_PLACEHOLDER: 'hint-as-placeholder',
     RECEIVER_FIELD_INDEXED: 'indexed',
     RENDER_DOCUMENT: 'render-document',
