@@ -3,14 +3,22 @@ import json
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
 from django.test import RequestFactory
 
-from corehq.apps.document_templates.case_documents import CaseDocumentError, Failure
-from corehq.apps.document_templates.views import render_document
+from corehq.apps.document_templates.case_documents import (
+    CaseDocumentError,
+    Failure,
+)
+from corehq.apps.document_templates.views import (
+    render_document,
+    render_document_from_context,
+)
 
 DOMAIN = 'document-templates-test'
 PDF = b'%PDF one'
 RENDER = 'corehq.apps.document_templates.views.render_case_documents'
+RENDER_CONTEXT = 'corehq.apps.document_templates.views.render_context_document'
 GET_USER = 'corehq.apps.document_templates.views.CouchUser.get_by_username'
 IS_PERMITTED = 'corehq.apps.document_templates.views.is_permitted_to_restore'
 COUCH_USER = SimpleNamespace(get_id='user-1')
@@ -90,3 +98,36 @@ def test_login_as_user_not_permitted_is_a_403():
     assert response.status_code == 403
     assert json.loads(response.content) == {'error': 'Not allowed', 'failed': []}
     build.assert_not_called()
+
+
+def _post_context(body):
+    request = RequestFactory().post('/', body, content_type='application/json')
+    request.couch_user = COUCH_USER
+    return inspect.unwrap(render_document_from_context)(request, DOMAIN)
+
+
+def test_context_is_rendered():
+    context = {'document_template_slug': 'welcome', 'first_name': 'Alice'}
+    with patch(RENDER_CONTEXT, return_value=PDF) as render:
+        response = _post_context(json.dumps(context))
+    render.assert_called_once_with(DOMAIN, context)
+    assert response.getvalue() == PDF
+    assert response['Content-Type'] == 'application/pdf'
+    assert response['Content-Disposition'] == 'inline; filename="document.pdf"'
+    assert response['X-Content-Type-Options'] == 'nosniff'
+
+
+def test_context_render_errors_are_returned_as_400():
+    with patch(RENDER_CONTEXT, side_effect=CaseDocumentError('body: x is undefined')):
+        response = _post_context('{}')
+    assert response.status_code == 400
+    assert json.loads(response.content) == {'error': 'body: x is undefined', 'failed': []}
+
+
+@pytest.mark.parametrize('body', ['', 'not json', '[]', '"welcome"', 'null'])
+def test_context_that_is_not_a_json_object_is_a_400(body):
+    with patch(RENDER_CONTEXT) as render:
+        response = _post_context(body)
+    render.assert_not_called()
+    assert response.status_code == 400
+    assert json.loads(response.content) == {'error': 'The request body must be a JSON object', 'failed': []}

@@ -27,6 +27,7 @@ from corehq.apps.cloudcare.decorators import require_cloudcare_access
 from corehq.apps.document_templates.case_documents import (
     CaseDocumentError,
     render_case_documents,
+    render_context_document,
 )
 from corehq.apps.document_templates.images import (
     ImageError,
@@ -394,21 +395,54 @@ def render_document(request, domain):
     try:
         pdf = render_case_documents(domain, data['case_ids'], user)
     except CaseDocumentError as error:
-        notify_error('Document template render failed', details={
-            'domain': domain,
-            'error': error.message,
-            'failed': [
-                {'case_id': failure.case_id, 'reason': failure.reason}
-                for failure in error.failures
-            ],
-        })
-        return JsonResponse({
-            'error': error.message,
-            'failed': [
-                {'case_id': failure.case_id, 'name': failure.name, 'reason': failure.reason}
-                for failure in error.failures
-            ],
-        }, status=400)
+        return _render_failed(domain, error)
+    return _pdf_response(pdf)
+
+
+@location_safe
+@login_and_domain_required
+@require_cloudcare_access
+@toggles.DOCUMENT_TEMPLATES.required_decorator()
+@require_POST
+def render_document_from_context(request, domain):
+    """Called from web apps with a JSON object as the request body
+
+    The object is the template context, and its ``document_template_slug``
+    picks the template. Responds with a PDF with one document, or with status
+    400 and JSON ``{"error": message, "failed": []}``.
+    """
+    try:
+        context = json.loads(request.body)
+    except ValueError:
+        context = None
+    try:
+        if not isinstance(context, dict):
+            raise CaseDocumentError(gettext('The request body must be a JSON object'))
+        pdf = render_context_document(domain, context)
+    except CaseDocumentError as error:
+        return _render_failed(domain, error)
+    return _pdf_response(pdf)
+
+
+def _render_failed(domain, error):
+    notify_error('Document template render failed', details={
+        'domain': domain,
+        'error': error.message,
+        'failed': [
+            {'case_id': failure.case_id, 'reason': failure.reason}
+            for failure in error.failures
+        ],
+    })
+    return JsonResponse({
+        'error': error.message,
+        'failed': [
+            {'case_id': failure.case_id, 'name': failure.name, 'reason': failure.reason}
+            for failure in error.failures
+        ],
+    }, status=400)
+
+
+def _pdf_response(pdf):
     response = FileResponse(BytesIO(pdf), filename='document.pdf')
     response['X-Content-Type-Options'] = 'nosniff'
     return response
