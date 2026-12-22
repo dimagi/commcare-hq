@@ -217,12 +217,14 @@ $(function () {
                 } else {
                     // Keeps the input value in the outer window in sync with newest token generated in
                     // iframe_close_window after session timeout, avoiding csrf error.
-                    var iframe = $('iframe').get(0).contentWindow.document;
                     var outerCSRFInput = $('#csrfTokenContainer');
                     var iframeInputValue;
                     try {
-                        iframeInputValue = iframe.getElementsByTagName('input')[0].value;
+                        var iframe = $modal.find('iframe').get(0).contentWindow.document;
+                        iframeInputValue = iframe.getElementById('csrfTokenContainer').value;
                         outerCSRFInput.val(iframeInputValue);
+                        // Update all {% csrf_token %} inputs on the page
+                        $("input[name=csrfmiddlewaretoken]").val(iframeInputValue);
                     } catch {
                         $button.removeClass("btn-default").addClass("btn-danger");
                         error = gettext("There was a problem, please refresh and try again");
