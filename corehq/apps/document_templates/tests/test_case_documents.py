@@ -279,16 +279,16 @@ class TestRenderContextDocument(TestCase):
         assert message.startswith('Template logo: header: The image does not exist')
 
     def test_missing_slug_is_an_error(self):
-        assert self._error({'first_name': 'Alice'}) == 'No known "document_template_slug"'
+        assert self._error({'first_name': 'Alice'}) == 'No property "document_template_slug" defined'
 
     def test_unknown_slug_is_an_error(self):
-        assert self._error({'document_template_slug': 'nope'}) == 'No known "document_template_slug"'
+        assert self._error({'document_template_slug': 'nope'}) == 'No template with slug "nope"'
 
     def test_template_of_another_domain_is_not_used(self):
-        assert self._error({'document_template_slug': 'theirs'}) == 'No known "document_template_slug"'
+        assert self._error({'document_template_slug': 'theirs'}) == 'No template with slug "theirs"'
 
     def test_deleted_template_is_not_used(self):
-        assert self._error({'document_template_slug': 'retired'}) == 'No known "document_template_slug"'
+        assert self._error({'document_template_slug': 'retired'}) == 'No template with slug "retired"'
 
     def test_missing_variable_is_an_error(self):
         assert self._error({'document_template_slug': 'welcome'}) == "body: 'first_name' is undefined"

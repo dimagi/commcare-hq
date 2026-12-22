@@ -109,9 +109,12 @@ def render_context_document(domain, context):
         cannot be rendered. Its ``failures`` list is empty.
     """
     slug = context.get(SLUG_PROPERTY)
-    template = Template.objects.filter(domain=domain, slug=slug, deleted=False).first()
-    if template is None:
-        raise CaseDocumentError(_('No known "{property}"').format(property=SLUG_PROPERTY))
+    if not slug:
+        raise CaseDocumentError(_('No property "{property}" defined').format(property=SLUG_PROPERTY))
+    try:
+        template = Template.objects.get(domain=domain, slug=slug, deleted=False)
+    except Template.DoesNotExist:
+        raise CaseDocumentError(_('No template with slug "{slug}"').format(slug=slug))
     try:
         return render_pdf([template.generate_document(context)])
     except ImageError as error:
