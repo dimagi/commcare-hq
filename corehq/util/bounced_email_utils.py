@@ -106,7 +106,7 @@ def get_email_statuses(emails):
     )
     complaint_bounced_emails = _get_complaint_bounced_emails(bounced_emails)
     legacy_bounced_emails = _get_legacy_bounced_emails(emails)
-    emails_over_limit = _get_emails_over_limit(emails)
+    emails_over_limit = _get_emails_over_limit(bounced_emails)
     whitelisted_emails = set(get_emails_to_never_bounce())
     for email in emails:
         statuses_for_email = {
@@ -133,6 +133,23 @@ BLOCKING_STATUSES = (
 )
 
 
+def is_blocked(statuses):
+    """
+    :param statuses: the statuses of one email from ``get_email_statuses``
+    """
+    return not statuses['whitelisted'] and any(
+        statuses[status] for status in BLOCKING_STATUSES
+    )
+
+
+def get_blocked_emails(emails):
+    return {
+        email
+        for email, statuses in get_email_statuses(emails).items()
+        if is_blocked(statuses)
+    }
+
+
 @dataclass
 class BlockStatus:
     """
@@ -147,13 +164,12 @@ class BlockStatus:
     whitelisted: bool
 
 
-def get_block_status(email, statuses):
+def get_block_status(statuses):
     """
-    :param statuses: the statuses of ``email`` from ``get_email_statuses``
+    :param statuses: the statuses of one email from ``get_email_statuses``
     """
     return BlockStatus(
-        # Use the same check as sending email, so that this can't drift
-        is_blocked=email in BouncedEmail.get_hard_bounced_emails([email]),
+        is_blocked=is_blocked(statuses),
         reasons=[status for status in BLOCKING_STATUSES if statuses[status]],
         whitelisted=statuses['whitelisted'],
     )

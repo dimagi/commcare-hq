@@ -5,6 +5,7 @@ from django.test import TestCase, override_settings
 import time_machine
 
 from corehq.util.bounced_email_utils import (
+    BLOCKING_STATUSES,
     BounceKind,
     get_block_status,
     get_bounce_details,
@@ -26,6 +27,10 @@ SYSTEM_EMAIL = 'system_email@example.com'
 
 
 class TestGetEmailStatuses(TestCase):
+    def test_every_status_is_blocking_or_whitelisted(self):
+        statuses = get_email_statuses([EMAIL])[EMAIL]
+        assert set(statuses) == {*BLOCKING_STATUSES, 'whitelisted'}
+
     @override_settings(SOFT_ASSERT_EMAIL=SYSTEM_EMAIL)
     def test_whitelisted_only_for_never_bounce_emails(self):
         statuses = get_email_statuses(['someone@example.com', SYSTEM_EMAIL])
@@ -224,4 +229,4 @@ def _create_transient(email, recorded):
 
 
 def _block_status(email):
-    return get_block_status(email, get_email_statuses([email])[email])
+    return get_block_status(get_email_statuses([email])[email])
