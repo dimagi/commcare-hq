@@ -18,7 +18,6 @@ from django.utils.translation import gettext as _
 from django.views import View
 
 from corehq.apps.sso.models import IdentityProvider
-from django_digest.decorators import httpdigest
 from django_otp import match_token
 from django_prbac.utils import has_privilege
 from oauth2_provider.oauth2_backends import get_oauthlib_core
@@ -31,7 +30,6 @@ from corehq import privileges
 from corehq.apps.domain.auth import (
     API_KEY,
     BASIC,
-    DIGEST,
     FORMPLAYER,
     OAUTH2,
     HQApiKeyAuthentication,
@@ -375,11 +373,19 @@ def login_or_basic_or_api_key_ex(allow_cc_users=False, allow_sessions=True, requ
     )
 
 
-def login_or_digest_ex(allow_cc_users=False, allow_sessions=True, require_domain=True):
+def _unauthorized(view):
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        return HttpResponse(status=401)
+    return wrapper
+
+
+def login_or_401_ex(allow_cc_users=False, require_domain=True):
+    """Allow only session auth. Respond 401, without an auth challenge,
+    to requests that are not session-authenticated."""
     return _login_or_challenge(
-        httpdigest,
+        _unauthorized,
         allow_cc_users=allow_cc_users,
-        allow_sessions=allow_sessions,
         require_domain=require_domain,
     )
 
@@ -465,16 +471,16 @@ def two_factor_exempt(view_func):
 
 
 def api_auth(*, allow_creds_in_data=True, oauth_scopes=None):
-    """Allow any auth type basic, digest, session, apikey, or oauth"""
+    """Allow any auth type basic, session, apikey, or oauth"""
     return get_multi_auth_decorator(
-        default=DIGEST,
+        default=BASIC,
         oauth_scopes=oauth_scopes,
         allow_creds_in_data=allow_creds_in_data,
     )
 
 
 # Use these decorators on views to allow sesson-auth or an extra authorization method
-login_or_digest = login_or_digest_ex()
+login_or_401 = login_or_401_ex()
 login_or_basic = login_or_basic_ex()
 login_or_api_key = login_or_api_key_ex()
 
@@ -509,7 +515,6 @@ def get_auth_decorator_map(
     )
 
     return {
-        DIGEST: login_or_digest_ex(**decorator_function_kwargs),
         BASIC: basic_auth_fn,
         API_KEY: login_or_api_key_ex(allow_creds_in_data=allow_creds_in_data,
                                      **decorator_function_kwargs),

@@ -120,8 +120,7 @@ an application.
 Project Users and Application Users are stored with separate models. These models include all permission and
 project space membership information, as well as some metadata about the user such as their email address,
 phone number, etc. Additionally, authentication stubs are synchronized in real time to SQL where they are saved as
-Django Users, allowing us to use standard Django authentication, as well as Django Digest, a third-party Django
-package for supporting HTTP Digest Authentication.
+Django Users, allowing us to use standard Django authentication.
 
 Device and Worker Monitoring
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~

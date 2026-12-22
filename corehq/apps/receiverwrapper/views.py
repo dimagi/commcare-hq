@@ -29,7 +29,6 @@ from dimagi.utils.logging import notify_exception
 from corehq import toggles
 from corehq.apps.domain.auth import (
     BASIC,
-    DIGEST,
     NOAUTH,
     API_KEY,
     OAUTH2,
@@ -39,7 +38,6 @@ from corehq.apps.domain.decorators import (
     api_auth,
     check_domain_mobile_access,
     login_or_basic_or_api_key_ex,
-    login_or_digest_ex,
     login_or_api_key_ex,
     login_or_oauth2_ex,
     two_factor_exempt,
@@ -401,20 +399,6 @@ def _noauth_post(request, domain, app_id=None):
     )
 
 
-@login_or_digest_ex(allow_cc_users=True)
-@two_factor_exempt
-@set_request_duration_reporting_threshold(60)
-def _secure_post_digest(request, domain, app_id=None):
-    """only ever called from secure post"""
-    return _process_form(
-        request=request,
-        domain=domain,
-        app_id=app_id,
-        user_id=request.couch_user.get_id,
-        authenticated=True,
-    )
-
-
 @handle_401_response
 @login_or_basic_or_api_key_ex(allow_cc_users=True)
 @two_factor_exempt
@@ -469,7 +453,6 @@ def _secure_post_api_key(request, domain, app_id=None):
 @allow_public_form_session
 def secure_post(request, domain, app_id=None):
     authtype_map = {
-        DIGEST: _secure_post_digest,
         BASIC: _secure_post_basic,
         NOAUTH: _noauth_post,
         API_KEY: _secure_post_api_key,

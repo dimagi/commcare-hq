@@ -4,7 +4,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.urls import reverse
 
 import requests
-from requests.auth import HTTPDigestAuth
+from requests.auth import HTTPBasicAuth
 
 from corehq.apps.app_manager.models import import_app_from_doc
 
@@ -83,7 +83,7 @@ class Command(BaseCommand):
         url = reverse('app_source', kwargs={'domain': domain, 'app_id': app_id})
         full_url = '{}{}'.format(url_base, url)
         print("Making request to: {}".format(full_url))
-        resp = requests.get(full_url, auth=HTTPDigestAuth(username, password), headers=headers)
+        resp = requests.get(full_url, auth=HTTPBasicAuth(username, password), headers=headers)
         if not resp.status_code == 200:
             return "Command Failed: {}: {}".format(resp.status_code, resp.text)
 

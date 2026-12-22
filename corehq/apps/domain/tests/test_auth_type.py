@@ -22,11 +22,11 @@ class TestDetermineAuthType(SimpleTestCase):
 
         return FakeRequest(user_agent, auth_header)
 
-    def test_digest_is_default(self):
-        self.assertEqual('digest', determine_authtype_from_request(self._mock_request()))
+    def test_basic_is_default(self):
+        self.assertEqual('basic', determine_authtype_from_request(self._mock_request()))
 
     def test_override_default(self):
-        self.assertEqual('digest', determine_authtype_from_request(self._mock_request()))
+        self.assertEqual('oauth2', determine_authtype_from_request(self._mock_request(), default='oauth2'))
 
     def test_basic_header_overrides_default(self):
         self.assertEqual('basic',
@@ -62,9 +62,11 @@ class TestDetermineAuthTypeFromRequest(SimpleTestCase):
         request = self.get_django_request(auth=requests.auth.HTTPBasicAuth('foo', 'bar'))
         self.assertEqual('basic', determine_authtype_from_request(request))
 
-    def test_digest_auth(self):
-        request = self.get_django_request(auth=requests.auth.HTTPDigestAuth('foo', 'bar'))
-        self.assertEqual('digest', determine_authtype_from_request(request))
+    def test_digest_auth_is_not_recognized(self):
+        request = self.get_django_request(headers={
+            'Authorization': 'Digest username="foo", realm="DJANGO", nonce="abc", uri="/", response="def"'
+        })
+        self.assertEqual('basic', determine_authtype_from_request(request))
 
     def test_api_auth(self):
         # http://django-tastypie.readthedocs.io/en/latest/authentication.html#apikeyauthentication

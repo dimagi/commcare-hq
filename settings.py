@@ -279,7 +279,6 @@ FIELD_AUDIT_AUDITORS = [
 ]
 
 HQ_APPS = (
-    'django_digest',
     'corehq.apps.auditcare.AuditcareConfig',
     'casexml.apps.case',
     'corehq.apps.casegroups',
@@ -947,8 +946,6 @@ MESSAGE_LOG_OPTIONS = {
 PREVIEWER_RE = '^$'
 
 MESSAGE_STORAGE = 'django.contrib.messages.storage.session.SessionStorage'
-
-DIGEST_LOGIN_FACTORY = 'django_digest.NoEmailLoginFactory'
 
 # Django Compressor
 COMPRESS_PRECOMPILERS = AVAILABLE_COMPRESS_PRECOMPILERS = (
