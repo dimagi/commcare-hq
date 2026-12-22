@@ -271,6 +271,7 @@
     "templates": [
       "accounting_admin/edit_identity_provider.html",
       "accounting_admin/new_identity_provider.html",
+      "acs_errors.html",
       "enterprise_admin/edit_identity_provider.html",
       "enterprise_admin/manage_sso.html",
       "partials/admin_danger_zone.html",
