@@ -16,7 +16,7 @@ class SingleSignOnErrorMiddleware(MiddlewareMixin):
             set_bootstrap_version5()
             return render(
                 request,
-                'sso/bootstrap5/sso_error.html',
+                'sso/sso_error.html',
                 {'error': exception},
                 status=503,
             )
