@@ -90,10 +90,11 @@ class BasePublicWebformForm(forms.Form):
         help_text=gettext_lazy("Identifies this public webform. Respondents will see the form's name.")
     )
     expires_at = forms.DateTimeField(
-        label=gettext_lazy("Close Requests At"),
+        label=gettext_lazy("Close Webform At"),
         help_text=gettext_lazy(
-            "The public request page closes at this time. "
-            "One-time links already sent can be used until they expire."
+            "At this time, the public URL stops accepting new respondents. "
+            "Respondents who already have the form open, or a one-time link "
+            "that hasn't expired, can still submit their responses."
         ),
     )
     direct_access = forms.BooleanField(
