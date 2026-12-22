@@ -35,13 +35,12 @@
                   There was an issue logging in with {{ service }}:
                 {% endblocktrans %}
               </p>
-              <p>
-                {{ error.message }}
-              </p>
+              <p>{{ error.message }}</p>
             {% elif request.idp.is_active %}
               <p class="lead">
                 {% blocktrans with request.idp.name as idp_name %}
-                  It looks like there is an issue with {{ idp_name }}'s configuration.
+                  It looks like there is an issue with {{ idp_name }}'s
+                  configuration.
                 {% endblocktrans %}
               </p>
               <p>
@@ -60,7 +59,8 @@
                 <p>
                   {% blocktrans %}
                     Information seems to be missing from your SSO configuration.
-                    Please review the <a href="{{ docs_link }}">documentation</a>
+                    Please review the
+                    <a href="{{ docs_link }}">documentation</a>
                     for setting up SSO.
                   {% endblocktrans %}
                 </p>
@@ -72,8 +72,8 @@
                 </p>
                 <p>
                   {% blocktrans %}
-                    It looks like your x509 certificate is missing from your
-                    SSO setup.  Please review the
+                    It looks like your x509 certificate is missing from your SSO
+                    setup. Please review the
                     <a href="{{ docs_link }}">documentation</a>
                     for setting up SSO.
                   {% endblocktrans %}
@@ -86,8 +86,9 @@
                 </p>
                 <p>
                   {% blocktrans %}
-                    It looks like there was an issue obtaining the user's information from
-                    your Identity Provider. Please review the <a href="{{ docs_link }}">documentation</a>
+                    It looks like there was an issue obtaining the user's
+                    information from your Identity Provider. Please review the
+                    <a href="{{ docs_link }}">documentation</a>
                     for setting up SSO.
                   {% endblocktrans %}
                 </p>
@@ -99,8 +100,10 @@
                 </p>
                 <p>
                   {% blocktrans %}
-                    It looks like you tried to authenticate without a valid OpenID Connect Session.
-                    Please review the <a href="{{ docs_link }}">documentation</a> for setting up SSO.
+                    It looks like you tried to authenticate without a valid
+                    OpenID Connect Session. Please review the
+                    <a href="{{ docs_link }}">documentation</a> for setting up
+                    SSO.
                   {% endblocktrans %}
                 </p>
               {% elif is_oidc and error.code == error.METHOD_NOT_ALLOWED %}
@@ -111,8 +114,9 @@
                 </p>
                 <p>
                   {% blocktrans %}
-                    You did not complete a full SSO handshake.
-                    Please review the <a href="{{ docs_link }}">documentation</a> for setting up SSO.
+                    You did not complete a full SSO handshake. Please review the
+                    <a href="{{ docs_link }}">documentation</a> for setting up
+                    SSO.
                   {% endblocktrans %}
                 </p>
               {% else %}
@@ -124,13 +128,12 @@
                 <p>
                   {% blocktrans with error.code as error_code %}
                     The error code is "{{ error_code }}". Please reach out to
-                    your support contact with this information so we can
-                    assist with this issue.
+                    your support contact with this information so we can assist
+                    with this issue.
                   {% endblocktrans %}
                 </p>
               {% endif %}
             {% endif %}
-
           </div>
         </div>
       </div>
