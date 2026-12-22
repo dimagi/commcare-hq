@@ -6,6 +6,7 @@ from io import BytesIO
 from unittest.mock import Mock, patch
 
 from django.contrib.messages import get_messages
+from django.contrib.messages.storage.fallback import FallbackStorage
 from django.http import Http404, HttpResponseRedirect
 from django.test import Client, TestCase
 from django.test.client import RequestFactory
@@ -46,6 +47,7 @@ from corehq.apps.users.views.mobile.users import (
 )
 from corehq.apps.users.views.role import (
     _delete_user_role,
+    _save_user_role,
     _update_role_from_view,
 )
 from corehq.const import USER_CHANGE_VIA_WEB
@@ -217,6 +219,50 @@ class TestUpdateRoleFromView(TestCase):
         role_data["default_landing_page"] = "bad value"
         with self.assertRaises(ValueError):
             _update_role_from_view(self.domain, role_data)
+
+
+class TestSaveUserRoleMessage(TestCase):
+    domain = 'test-save-role-message'
+
+    def setUp(self):
+        for target, value in [('domain_has_privilege', True), ('get_role_user_count', 0)]:
+            patcher = patch(f'corehq.apps.users.views.role.{target}', return_value=value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_create_role_adds_success_message(self):
+        response, messages = self._save({'name': 'Supervisor'})
+        assert response.status_code == 200
+        assert messages == ['Role "Supervisor" created.']
+
+    def test_update_role_adds_no_message(self):
+        role = UserRole.create(self.domain, 'Supervisor')
+        response, messages = self._save({'name': 'Supervisor'}, role_id=role.get_id)
+        assert response.status_code == 200
+        assert messages == []
+
+    def test_duplicate_name_adds_no_message(self):
+        UserRole.create(self.domain, 'Supervisor')
+        response, messages = self._save({'name': 'Supervisor'})
+        assert response.status_code == 400
+        assert messages == []
+
+    def _save(self, overrides, role_id=None):
+        role_data = {
+            'name': None,
+            'default_landing_page': None,
+            'is_non_admin_editable': False,
+            'permissions': get_default_available_permissions(),
+            'assignable_by': [],
+            **overrides,
+        }
+        request = RequestFactory().post(
+            '/', data=json.dumps(role_data), content_type='application/json'
+        )
+        request.session = 'session'
+        request._messages = FallbackStorage(request)
+        response = _save_user_role(request, self.domain, role_id=role_id)
+        return response, [str(message) for message in get_messages(request)]
 
 
 class TestDeleteRole(TestCase):
