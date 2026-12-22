@@ -1,7 +1,23 @@
 CommCare FHIR Integration
 =========================
 
-CommCare HQ offers three ways of sharing data over FHIR:
+.. warning::
+
+   **Deprecated, not supported for new projects.** The FHIR features
+   described here (the "FHIR integration" feature flag, forwarding cases
+   to FHIR, importing from FHIR, and the FHIR API) are deprecated. New
+   projects should not enable them, and CommCare does not offer FHIR R4
+   compliance or support for national FHIR implementation guides.
+
+   To exchange data with a FHIR system, use CommCare's APIs and data
+   forwarding to send data to a service you run. That service converts
+   the data to FHIR. See the `FHIR Integration help page
+   <https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2459828312/FHIR+Integration>`_.
+
+   This documentation is kept as a reference for existing projects that
+   still use these features.
+
+CommCare HQ includes legacy support for three ways of sharing data over FHIR:
 
 #. Data forwarding allows CommCare cases to be sent to remote FHIR
    services.
