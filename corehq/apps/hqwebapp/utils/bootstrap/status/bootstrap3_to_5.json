@@ -280,7 +280,8 @@
       "partials/manage_sso_exempt_users.html",
       "partials/manage_sso_test_users.html",
       "permissions/untrusted_identity_provider_for_domain.html",
-      "sso_error.html"
+      "sso_error.html",
+      "sso_request_denied.html"
     ],
     "javascript": [
       "js/enterprise_edit_identity_provider.js"

@@ -49,7 +49,7 @@ def render_sso_error(request, error):
 
 @use_bootstrap5
 def render_sso_user_login_failed(request):
-    return render(request, 'sso/bootstrap5/sso_request_denied.html', {})
+    return render(request, 'sso/sso_request_denied.html', {})
 
 
 @use_bootstrap5
