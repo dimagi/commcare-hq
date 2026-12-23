@@ -1444,6 +1444,7 @@ msgstr ""
 #: corehq/apps/geospatial/templates/geospatial/partials/bootstrap3/delete_saved_area_modal.html
 #: corehq/apps/geospatial/templates/geospatial/partials/bootstrap5/delete_saved_area_modal.html
 #: corehq/apps/groups/templates/groups/group_members.html
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
 #: corehq/apps/hqadmin/templates/hqadmin/offboarding/external_platforms.html
 #: corehq/apps/hqadmin/templates/hqadmin/web_user_lookup.html
 #: corehq/apps/hqwebapp/management/commands/generate_widget_translations.py
@@ -2697,8 +2698,6 @@ msgstr ""
 "  "
 
 #: corehq/apps/accounting/templates/accounting/email/downgrade.html
-#: corehq/apps/accounting/templates/accounting/email/downgrade_warning.html
-#: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
 msgid ""
 "\n"
 "      As a reminder, payments can be made via credit card, Electronic Fund\n"
@@ -2830,25 +2829,49 @@ msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/email/downgrade_warning.html
 #: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
+#| msgid ""
+#| "\n"
+#| "      You can also pre-pay for several months at any time by following\n"
+#| "      <a\n"
+#| "        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#How-to-Prepay-by-Credit-or-Debit-Card\"\n"
+#| "        >these steps</a\n"
+#| "      >.\n"
+#| "    "
 msgid ""
 "\n"
-"      You can also pre-pay for several months at any time by following\n"
+"      For more information on Subscription Management & Billing, please see the\n"
 "      <a\n"
-"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\"\n"
-"        >these steps</a\n"
+"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\"\n"
+"        >Help Site</a\n"
 "      >.\n"
 "    "
 msgstr ""
 "\n"
-"      Unaweza pia kulipia miezi kadhaa mapema wakati wowote kwa kufuata\n"
+"      Kwa maelezo zaidi kuhusu Usimamizi wa Usajili na Malipo, tafadhali tembelea\n"
 "      <a\n"
-"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\"\n"
-"        >hatua hizi</a\n"
+"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\"\n"
+"        >Tovuti ya Usaidizi</a\n"
 "      >.\n"
 "    "
 
 #: corehq/apps/accounting/templates/accounting/email/downgrade_warning.txt
 #, python-format
+#| msgid ""
+#| "\n"
+#| "Dear %(domain_or_account)s administrator,\n"
+#| "\n"
+#| "Your CommCare %(subscriptions_to_downgrade)s will be paused after tomorrow because your CommCare Billing Statements are more than %(days_overdue)s days overdue.\n"
+#| "If you do not make a payment before tomorrow, your subscription will automatically be paused and you will lose access to your project space and data until you re-subscribe to a paid plan.\n"
+#| "\n"
+#| "To see the full list of unpaid invoices you can follow this link: %(statements_url)s\n"
+#| "As a reminder, payments can be made via credit card, Electronic Fund Transfer (EFT), or check by following the instructions at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
+#| "You can also pre-pay for several months at any time by following the steps at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+#| "\n"
+#| "If you have any questions, please don’t hesitate to contact %(contact_email)s. Thank you for using CommCare.\n"
+#| "\n"
+#| "Best regards,\n"
+#| "The CommCare Team\n"
+#| "www.commcarehq.org\n"
 msgid ""
 "\n"
 "Dear %(domain_or_account)s administrator,\n"
@@ -2857,8 +2880,8 @@ msgid ""
 "If you do not make a payment before tomorrow, your subscription will automatically be paused and you will lose access to your project space and data until you re-subscribe to a paid plan.\n"
 "\n"
 "To see the full list of unpaid invoices you can follow this link: %(statements_url)s\n"
-"As a reminder, payments can be made via credit card, Electronic Fund Transfer (EFT), or check by following the instructions at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
-"You can also pre-pay for several months at any time by following the steps at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+"\n"
+"For more information on Subscription Management & Billing, please visit https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\n"
 "\n"
 "If you have any questions, please don’t hesitate to contact %(contact_email)s. Thank you for using CommCare.\n"
 "\n"
@@ -2867,18 +2890,18 @@ msgid ""
 "www.commcarehq.org\n"
 msgstr ""
 "\n"
-"Mpendwa msimamizi wa %(domain_or_account)s,\n"
+"Msimamizi wa %(domain_or_account)s mpendwa,\n"
 "\n"
-"Usajili wako wa CommCare %(subscriptions_to_downgrade)s utasimamishwa baada ya kesho kwa sababu Taarifa zako za Malipo za CommCare zimepitwa na wakati kwa zaidi ya siku %(days_overdue)s.\n"
-"Ikiwa hutalipa kabla ya kesho, usajili wako utasimamishwa kiotomatiki na utapoteza ufikiaji wa nafasi ya mradi na data yako hadi ujiandikishe tena kwenye mpango wa kulipia.\n"
+"%(subscriptions_to_downgrade)s zako za CommCare zitasitishwa baada ya kesho kwa sababu Taarifa zako za Malipo za CommCare zimechelewa kwa zaidi ya siku %(days_overdue)s.\n"
+"Usipofanya malipo kabla ya kesho, usajili wako utasitishwa kiotomatiki na hutakuwa na ufikiaji wa nafasi ya mradi na data yako hadi ujisajili tena kwenye mpango wa kulipia.\n"
 "\n"
-"Ili kuona orodha kamili ya ankara ambazo hazijalipwa unaweza kufuata kiungo hiki: %(statements_url)s\n"
-"Kama ukumbusho, malipo yanaweza kufanywa kwa kadi ya mkopo, Uhamisho wa Fedha wa Kielektroniki (EFT), au hundi kwa kufuata maagizo kwenye https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
-"Unaweza pia kulipia miezi kadhaa mapema wakati wowote kwa kufuata hatua kwenye https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+"Ili kuona orodha kamili ya ankara ambazo hazijalipwa, fuata kiungo hiki: %(statements_url)s\n"
+"\n"
+"Kwa maelezo zaidi kuhusu Usimamizi wa Usajili na Malipo, tafadhali tembelea https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\n"
 "\n"
 "Ikiwa una maswali yoyote, tafadhali usisite kuwasiliana na %(contact_email)s. Asante kwa kutumia CommCare.\n"
 "\n"
-"Wako mwaminifu,\n"
+"Salamu,\n"
 "Timu ya CommCare\n"
 "www.commcarehq.org\n"
 
@@ -3615,24 +3638,6 @@ msgstr ""
 "  "
 
 #: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
-msgid ""
-"\n"
-"      You can also pre-pay for several months at any time by following\n"
-"      <a\n"
-"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#How-to-Prepay-by-Credit-or-Debit-Card\"\n"
-"        >these steps</a\n"
-"      >.\n"
-"    "
-msgstr ""
-"\n"
-"      Unaweza pia kulipia miezi kadhaa mapema wakati wowote kwa kufuata\n"
-"      <a\n"
-"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#How-to-Prepay-by-Credit-or-Debit-Card\"\n"
-"        >hatua hizi</a\n"
-"      >.\n"
-"    "
-
-#: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
 #, python-format
 msgid ""
 "\n"
@@ -3685,6 +3690,25 @@ msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/email/overdue_notice.txt
 #, python-format
+#| msgid ""
+#| "\n"
+#| "Dear %(domain_or_account)s administrator,\n"
+#| "\n"
+#| "Your billing account has unpaid CommCare Billing Statements which are more than %(days_overdue)s days overdue. The balance currently owed is: $%(total)s.\n"
+#| "\n"
+#| "To see the full list of unpaid invoices you can follow this link: %(statements_url)s\n"
+#| "As a reminder, payments can be made via credit card, Electronic Fund Transfer (EFT), or check by following the instructions at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
+#| "You can also pre-pay for several months at any time by following the steps at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+#| "\n"
+#| "Please make a payment as soon as possible for the amount due.\n"
+#| "If you are not able to make a payment, your subscription will be paused on %(date_to_pause)s.\n"
+#| "As of this date, you will lose access to your project space until you re-subscribe to a paid plan.\n"
+#| "\n"
+#| "If you have any questions or if you think your recent payments haven’t been reflected in this balance, please don’t hesitate to contact %(contact_email)s.\n"
+#| "\n"
+#| "Thanks,\n"
+#| "The CommCare Team\n"
+#| "www.commcarehq.org\n"
 msgid ""
 "\n"
 "Dear %(domain_or_account)s administrator,\n"
@@ -3692,8 +3716,6 @@ msgid ""
 "Your billing account has unpaid CommCare Billing Statements which are more than %(days_overdue)s days overdue. The balance currently owed is: $%(total)s.\n"
 "\n"
 "To see the full list of unpaid invoices you can follow this link: %(statements_url)s\n"
-"As a reminder, payments can be made via credit card, Electronic Fund Transfer (EFT), or check by following the instructions at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
-"You can also pre-pay for several months at any time by following the steps at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
 "\n"
 "Please make a payment as soon as possible for the amount due.\n"
 "If you are not able to make a payment, your subscription will be paused on %(date_to_pause)s.\n"
@@ -3701,24 +3723,26 @@ msgid ""
 "\n"
 "If you have any questions or if you think your recent payments haven’t been reflected in this balance, please don’t hesitate to contact %(contact_email)s.\n"
 "\n"
+"For more information on Subscription Management & Billing, please visit https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\n"
+"\n"
 "Thanks,\n"
 "The CommCare Team\n"
 "www.commcarehq.org\n"
 msgstr ""
 "\n"
-"Mpendwa msimamizi wa %(domain_or_account)s,\n"
+"Msimamizi wa %(domain_or_account)s mpendwa,\n"
 "\n"
-"Akaunti yako ya malipo ina Taarifa za Malipo za CommCare ambazo hazijalipwa na zimepitwa na wakati kwa zaidi ya siku %(days_overdue)s. Salio linalodaiwa kwa sasa ni: $%(total)s.\n"
+"Akaunti yako ya malipo ina Taarifa za Malipo za CommCare ambazo hazijalipwa na zimechelewa kwa zaidi ya siku %(days_overdue)s. Salio linalodaiwa kwa sasa ni: $%(total)s.\n"
 "\n"
-"Ili kuona orodha kamili ya ankara ambazo hazijalipwa unaweza kufuata kiungo hiki: %(statements_url)s\n"
-"Kama ukumbusho, malipo yanaweza kufanywa kwa kadi ya mkopo, Uhamisho wa Fedha wa Kielektroniki (EFT), au hundi kwa kufuata maagizo kwenye https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
-"Unaweza pia kulipia miezi kadhaa mapema wakati wowote kwa kufuata hatua kwenye https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+"Ili kuona orodha kamili ya ankara ambazo hazijalipwa, fuata kiungo hiki: %(statements_url)s\n"
 "\n"
-"Tafadhali fanya malipo haraka iwezekanavyo kwa kiasi kinachodaiwa.\n"
-"Ikiwa huwezi kufanya malipo, usajili wako utasimamishwa tarehe %(date_to_pause)s.\n"
-"Kuanzia tarehe hii, utapoteza ufikiaji wa nafasi ya mradi wako hadi ujiandikishe tena kwenye mpango wa kulipia.\n"
+"Tafadhali lipa kiasi kinachodaiwa haraka iwezekanavyo.\n"
+"Ikiwa huwezi kufanya malipo, usajili wako utasitishwa tarehe %(date_to_pause)s.\n"
+"Kuanzia tarehe hii, hutakuwa na ufikiaji wa nafasi ya mradi wako hadi ujisajili tena kwenye mpango wa kulipia.\n"
 "\n"
-"Ikiwa una maswali yoyote au kama unadhani malipo yako ya hivi karibuni hayajaonekana kwenye salio hili, tafadhali usisite kuwasiliana na %(contact_email)s.\n"
+"Ikiwa una maswali yoyote au unadhani malipo yako ya hivi karibuni hayajaonyeshwa kwenye salio hili, tafadhali usisite kuwasiliana na %(contact_email)s.\n"
+"\n"
+"Kwa maelezo zaidi kuhusu Usimamizi wa Usajili na Malipo, tafadhali tembelea https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\n"
 "\n"
 "Asante,\n"
 "Timu ya CommCare\n"
@@ -4361,6 +4385,7 @@ msgstr "Tazama PDF"
 
 #: corehq/apps/accounting/templates/accounting/invoice.html
 #: corehq/apps/hqadmin/forms.py
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
 msgid "Reason"
 msgstr "Sababu"
 
@@ -5680,8 +5705,10 @@ msgstr "Chanzo cha Data"
 #: corehq/apps/domain/forms.py
 #: corehq/apps/domain/templates/domain/bootstrap3/manage_releases_by_location.html
 #: corehq/apps/domain/templates/domain/bootstrap5/manage_releases_by_location.html
-#: corehq/apps/enterprise/enterprise.py corehq/apps/hqwebapp/doc_info.py
-#: corehq/apps/linked_domain/const.py corehq/apps/public_webforms/forms.py
+#: corehq/apps/enterprise/enterprise.py
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#: corehq/apps/hqwebapp/doc_info.py corehq/apps/linked_domain/const.py
+#: corehq/apps/public_webforms/forms.py
 #: corehq/apps/public_webforms/templates/public_webforms/partials/create_form_choices.html
 #: corehq/apps/reports/filters/forms.py corehq/apps/reports/filters/select.py
 #: corehq/apps/reports/standard/deployments.py
@@ -8080,6 +8107,7 @@ msgstr "Sakinisha CommCare"
 #: corehq/apps/fixtures/templates/fixtures/partials/edit_table_modal.html
 #: corehq/apps/geospatial/templates/geospatial/bootstrap3/case_management.html
 #: corehq/apps/geospatial/templates/geospatial/bootstrap5/case_management.html
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
 #: corehq/apps/hqadmin/templates/hqadmin/offboarding/external_platforms.html
 #: corehq/apps/hqadmin/templates/hqadmin/partials/pillow-operation-modal.html
 #: corehq/apps/hqmedia/templates/hqmedia/partials/bootstrap3/multimedia_uploader.html
@@ -17193,10 +17221,6 @@ msgid "Some documents cannot be generated"
 msgstr "Baadhi ya hati haziwezi kuzalishwa"
 
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
-#| msgid ""
-#| "\n"
-#| "    Content for training users\n"
-#| "  "
 msgid "Generate for remaining cases"
 msgstr "Zalisha kwa kesi zilizosalia"
 
@@ -21397,36 +21421,30 @@ msgid "At most {max} cases can be rendered at once"
 msgstr "Kesi zisizozidi {max} zinaweza kuonyeshwa kwa wakati mmoja"
 
 #: corehq/apps/document_templates/case_documents.py
-#| msgid "User not found"
 msgid "Case not found"
 msgstr "Kesi haijapatikana"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-#| msgid "Case property does not exist."
 msgid "Case property \"{property}\" is not set"
 msgstr "Sifa ya kesi \"{property}\" haijawekwa"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-#| msgid "Filter {} not found!"
 msgid "Template \"{slug}\" not found"
 msgstr "Kiolezo \"{slug}\" hakijapatikana"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-#| msgid "Case {case_id}: {error}"
 msgid "Template {slug}: {error}"
 msgstr "Kiolezo {slug}: {error}"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-#| msgid "At most {max} cases can be rendered at once"
 msgid "{count} of {total} cases cannot be rendered"
 msgstr "Kesi {count} kati ya {total} haziwezi kuwasilishwa"
 
 #: corehq/apps/document_templates/images.py
-#| msgid "Select a file to upload"
 msgid "Choose an image to upload."
 msgstr "Chagua picha ya kupakia."
 
@@ -21454,7 +21472,6 @@ msgid "The image file is damaged."
 msgstr "Faili ya picha imeharibika."
 
 #: corehq/apps/document_templates/images.py
-#| msgid "The role '{}' does not exist"
 msgid "The image does not exist."
 msgstr "Picha haipo."
 
@@ -21478,7 +21495,6 @@ msgid "{width:g} in wide"
 msgstr "Upana wa {width:g} in"
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "An answer is required."
 msgid "An image is centered."
 msgstr "Picha imewekwa katikati."
 
@@ -21487,22 +21503,18 @@ msgid "An image is left-aligned."
 msgstr "Picha imepangiliwa kushoto."
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "header"
 msgid "Header"
 msgstr "Kichwa"
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "The type of the case"
 msgid "at the top of the first page."
 msgstr "juu ya ukurasa wa kwanza."
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "IP Address"
 msgid "Address"
 msgstr "Anwani"
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "Disables the email field on the sign up page"
 msgid "below the header on the first page."
 msgstr "chini ya kichwa kwenye ukurasa wa kwanza."
 
@@ -21524,7 +21536,6 @@ msgid "at the bottom of every page."
 msgstr "chini ya kila ukurasa."
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "This email is managed by {} and cannot be edited."
 msgid "The image cannot be read."
 msgstr "Picha haiwezi kusomwa."
 
@@ -21534,12 +21545,10 @@ msgid "{area} does not fit its area"
 msgstr "{area} haitoshei katika eneo lake"
 
 #: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
-#| msgid "The name of this form"
 msgid "The image of this area"
 msgstr "Picha ya eneo hili"
 
 #: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
-#| msgid "Upload Icon Image"
 msgid "Upload an image"
 msgstr "Pakia picha"
 
@@ -21570,23 +21579,19 @@ msgid "Slug"
 msgstr "Slug"
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
-#| msgid "The label couldn't be translated."
 msgid "The preview could not be generated."
 msgstr "Onyesho la kukagua halikuweza kuzalishwa."
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
-#| msgid "Could not find download. Please refresh page and try again."
 msgid "Your session has expired. Please refresh the page and log in again."
 msgstr ""
 "Kipindi chako kimeisha. Tafadhali onyesha upya ukurasa na uingie tena."
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
-#| msgid "Generate Tokens"
 msgid "Generate PDF"
 msgstr "Zalisha PDF"
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
-#| msgid "Update previews"
 msgid "Open preview"
 msgstr "Fungua onyesho la kukagua"
 
@@ -21622,7 +21627,6 @@ msgstr "Hakuna violezo vya hati vilivyosanidiwa."
 
 #: corehq/apps/document_templates/views.py
 #, python-brace-format
-#| msgid "Type of Report"
 msgid "Type of {area}"
 msgstr "Aina ya {area}"
 
@@ -21638,11 +21642,20 @@ msgstr "Kiolezo Kipya"
 msgid "Edit Document Template"
 msgstr "Hariri Kiolezo cha Hati"
 
-#: corehq/apps/domain/calculations.py corehq/apps/users/views/mobile/users.py
+#: corehq/apps/document_templates/views.py
+#| msgid "Invalid restore as user {}"
+msgid "Invalid login-as user {}"
+msgstr "Mtumiaji batili wa kuingia kama {}"
+
+#: corehq/apps/domain/calculations.py
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#: corehq/apps/users/views/mobile/users.py
 msgid "yes"
 msgstr "ndiyo"
 
-#: corehq/apps/domain/calculations.py corehq/apps/users/views/mobile/users.py
+#: corehq/apps/domain/calculations.py
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#: corehq/apps/users/views/mobile/users.py
 #: corehq/messaging/scheduling/forms.py
 msgid "no"
 msgstr "hapana"
@@ -32342,9 +32355,59 @@ msgstr "Kwa mfano, Kilimo"
 msgid "A sector with this name already exists."
 msgstr "Tayari kuna sekta yenye jina hili."
 
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+msgid "Only unregistered applications with a released build are listed."
+msgstr ""
+"Programu ambazo hazijasajiliwa na zina toleo lililotolewa pekee ndizo "
+"zimeorodheshwa."
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#| msgid "Minimum group size"
+msgid "Minimum plan"
+msgstr "Mpango wa chini kabisa"
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#| msgid "Documentation"
+msgid "Documentation URL"
+msgstr "URL ya nyaraka"
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+msgid ""
+"Create sector labels using Manage sectors before adding a template app."
+msgstr ""
+"Unda lebo za sekta ukitumia Dhibiti sekta kabla ya kuongeza programu ya "
+"kiolezo."
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#| msgid "Select Action"
+msgid "Select sectors"
+msgstr "Chagua sekta"
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#| msgid "Select an Application"
+msgid "Select an application"
+msgstr "Chagua programu"
+
+#: corehq/apps/hqadmin/manage_template_apps/views.py
+#, python-brace-format
+#| msgid ""
+#| "The project space {} does not exist. Verify that the name is correct, and "
+#| "that the domain has not been deleted."
+msgid ""
+"The source project space {domain} does not exist in this environment. Create"
+" it to manage template apps."
+msgstr ""
+"Nafasi ya mradi chanzo {domain} haipo katika mazingira haya. Iunde ili "
+"kudhibiti programu za violezo."
+
 #: corehq/apps/hqadmin/manage_template_apps/views.py corehq/tabs/tabclasses.py
 msgid "Manage Template Apps"
 msgstr "Dhibiti Programu za Kiolezo"
+
+#: corehq/apps/hqadmin/manage_template_apps/views.py
+#| msgid "Template Namespace"
+msgid "Template app added."
+msgstr "Programu ya kiolezo imeongezwa."
 
 #: corehq/apps/hqadmin/manage_template_apps/views.py
 msgid "Sector label deleted."
@@ -32645,6 +32708,84 @@ msgstr "Angalia Hali"
 msgid "Email status for %(email)s"
 msgstr "Hali ya barua pepe kwa %(email)s"
 
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "Blocked"
+msgid "Blocked:"
+msgstr "Imezuiwa:"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid "yes, because %(reasons)s"
+msgstr "ndiyo, kwa sababu %(reasons)s"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid ""
+"no, because it is whitelisted as a system email. It would otherwise be "
+"blocked because %(reasons)s."
+msgstr ""
+"hapana, kwa sababu imeidhinishwa kama barua pepe ya mfumo. Vinginevyo "
+"ingezuiwa kwa sababu %(reasons)s."
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "Loading events"
+msgid "Bounce events"
+msgstr "Matukio ya barua pepe kurudishwa"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid ""
+"Bounces counted toward the limit: %(count)s (%(general)s General permanent, "
+"all time + %(transient)s transient recorded in the last %(hours)s hours). "
+"The email is blocked as over_limits when this is more than %(threshold)s."
+msgstr ""
+"Barua pepe zilizorudishwa zilizohesabiwa kufikia kikomo: %(count)s (jumla ya"
+" %(general)s za kudumu za kawaida, tangu mwanzo + %(transient)s za muda "
+"zilizorekodiwa katika saa %(hours)s zilizopita). Barua pepe huzuiwa kama "
+"over_limits ikiwa idadi hii inazidi %(threshold)s."
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid "Last bounce: %(last)s UTC."
+msgstr "Barua pepe ya mwisho kurudishwa: %(last)s UTC."
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "Last Modified (UTC)"
+msgid "Recorded (UTC)"
+msgstr "Imerekodiwa (UTC)"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+msgid "Kind"
+msgstr "Aina"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "type"
+msgid "Sub type"
+msgstr "Aina ndogo"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "Feed Type"
+msgid "Feedback type"
+msgstr "Aina ya mrejesho"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "Definition"
+msgid "Destination"
+msgstr "Anwani lengwa"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid ""
+"No bounce events recorded (transient bounces older than %(hours)s hours are "
+"not shown)."
+msgstr ""
+"Hakuna matukio ya barua pepe kurudishwa yaliyorekodiwa (barua pepe za muda "
+"zilizorudishwa zaidi ya saa %(hours)s zilizopita hazionyeshwi)."
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+msgid "The block does not come from bounce events."
+msgstr "Kizuizi hakitokani na matukio ya barua pepe kurudishwa."
+
 #: corehq/apps/hqadmin/templates/hqadmin/gir_downloader.html
 msgid ""
 "Enter a month to download all Global Impact Report data as csv for that "
@@ -32666,6 +32807,17 @@ msgstr "Pakua kama CSV"
 #: corehq/apps/hqadmin/templates/hqadmin/malt_downloader.html
 msgid "Enter a month to download all MALT data as csv for that month"
 msgstr "Weka mwezi ili kupakua data yote ya MALT kama csv kwa mwezi huo"
+
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/manage_template_apps.html
+#| msgid "Template Apps"
+msgid "Add Template App"
+msgstr "Ongeza Programu ya Kiolezo"
+
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
+#| msgid "Manage Template Apps"
+msgid "Save template app"
+msgstr "Hifadhi programu ya kiolezo"
 
 #: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/manage_template_apps.html
 #: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/sectors/manage_sector_modal.html
@@ -36843,7 +36995,6 @@ msgid "Automatic Update Rule"
 msgstr "Sheria ya Usasishaji Otomatiki"
 
 #: corehq/apps/linked_domain/const.py
-#| msgid "Document Templates"
 msgid "Document Template"
 msgstr "Kiolezo cha Hati"
 
@@ -36876,15 +37027,11 @@ msgid "Custom Product Data Fields"
 msgstr "Sehemu Maalum za Data za Bidhaa"
 
 #: corehq/apps/linked_domain/document_templates.py
-#| msgid ""
-#| "Linking expressions to a remote link is not currently supported"
 msgid "Linking document templates to a remote link is not currently supported"
 msgstr ""
 "Kuunganisha violezo vya hati kwenye kiungo cha mbali hakutumiki kwa sasa"
 
 #: corehq/apps/linked_domain/document_templates.py
-#| msgid ""
-#| "Endpoint does not exist in the upstream domain. Maybe it has been deleted?"
 msgid ""
 "Document template does not exist in the upstream domain. Maybe it has been "
 "deleted?"
@@ -36892,8 +37039,6 @@ msgstr "Kiolezo cha hati hakipo katika kikoa cha chanzo. Huenda kimefutwa?"
 
 #: corehq/apps/linked_domain/document_templates.py
 #, python-brace-format
-#| msgid ""
-#| "Endpoint {name} conflicts with an existing endpoint in {domain}"
 msgid ""
 "Document template {slug} conflicts with an existing template in {domain}"
 msgstr ""
@@ -39736,6 +39881,15 @@ msgstr ""
 "                <a href=\"http://www.dimagi.com/terms/latest/aup/\"\n"
 "                target=\"_blank\">Sera ya Matumizi Yanayokubalika</a> za Dimagi.\n"
 "                "
+
+#: corehq/apps/registration/forms.py
+msgid ""
+"Send me CommCare getting started resources and occasional check-ins to help "
+"me use CommCare. I can unsubscribe at any time."
+msgstr ""
+"Nitumie nyenzo za kuanza kutumia CommCare na ujumbe wa mara kwa mara wa "
+"kufuatilia ili kunisaidia kutumia CommCare. Ninaweza kujiondoa wakati "
+"wowote."
 
 #: corehq/apps/registration/forms.py
 msgid "Choose Your Cloud Location"
@@ -60989,6 +61143,23 @@ msgstr "Safu zinazohitajika ni {column_names}"
 msgid "Enter valid JSON"
 msgstr "Weka JSON halali"
 
+#~ msgid ""
+#~ "\n"
+#~ "      You can also pre-pay for several months at any time by following\n"
+#~ "      <a\n"
+#~ "        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\"\n"
+#~ "        >these steps</a\n"
+#~ "      >.\n"
+#~ "    "
+#~ msgstr ""
+#~ "\n"
+#~ "      Unaweza pia kulipia miezi kadhaa mapema wakati wowote kwa kufuata\n"
+#~ "      <a\n"
+#~ "        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\"\n"
+#~ "        >hatua hizi</a\n"
+#~ "      >.\n"
+#~ "    "
+
 #~ msgid "Generation Failed"
 #~ msgstr "Uzalishaji Umeshindwa"
 
@@ -62402,9 +62573,6 @@ msgstr "Weka JSON halali"
 
 #~ msgid "You have no events"
 #~ msgstr "Huna matukio"
-
-#~ msgid "Loading events"
-#~ msgstr "Inapakia matukio"
 
 #~ msgid "Events"
 #~ msgstr "Matukio"

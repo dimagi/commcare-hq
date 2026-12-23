@@ -1522,6 +1522,7 @@ msgstr ""
 #: corehq/apps/geospatial/templates/geospatial/partials/bootstrap3/delete_saved_area_modal.html
 #: corehq/apps/geospatial/templates/geospatial/partials/bootstrap5/delete_saved_area_modal.html
 #: corehq/apps/groups/templates/groups/group_members.html
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
 #: corehq/apps/hqadmin/templates/hqadmin/offboarding/external_platforms.html
 #: corehq/apps/hqadmin/templates/hqadmin/web_user_lookup.html
 #: corehq/apps/hqwebapp/management/commands/generate_widget_translations.py
@@ -2759,8 +2760,6 @@ msgstr ""
 "  "
 
 #: corehq/apps/accounting/templates/accounting/email/downgrade.html
-#: corehq/apps/accounting/templates/accounting/email/downgrade_warning.html
-#: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
 msgid ""
 "\n"
 "      As a reminder, payments can be made via credit card, Electronic Fund\n"
@@ -2892,25 +2891,49 @@ msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/email/downgrade_warning.html
 #: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
+#| msgid ""
+#| "\n"
+#| "      You can also pre-pay for several months at any time by following\n"
+#| "      <a\n"
+#| "        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#How-to-Prepay-by-Credit-or-Debit-Card\"\n"
+#| "        >these steps</a\n"
+#| "      >.\n"
+#| "    "
 msgid ""
 "\n"
-"      You can also pre-pay for several months at any time by following\n"
+"      For more information on Subscription Management & Billing, please see the\n"
 "      <a\n"
-"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\"\n"
-"        >these steps</a\n"
+"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\"\n"
+"        >Help Site</a\n"
 "      >.\n"
 "    "
 msgstr ""
 "\n"
-"      Ви також можете передплатити на кілька місяців наперед у будь-який час, дотримуючись\n"
+"      Докладніше про керування підписками та виставлення рахунків дивіться на\n"
 "      <a\n"
-"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\"\n"
-"        >цих кроків</a\n"
+"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\"\n"
+"        >сайті довідки</a\n"
 "      >.\n"
 "    "
 
 #: corehq/apps/accounting/templates/accounting/email/downgrade_warning.txt
 #, python-format
+#| msgid ""
+#| "\n"
+#| "Dear %(domain_or_account)s administrator,\n"
+#| "\n"
+#| "Your CommCare %(subscriptions_to_downgrade)s will be paused after tomorrow because your CommCare Billing Statements are more than %(days_overdue)s days overdue.\n"
+#| "If you do not make a payment before tomorrow, your subscription will automatically be paused and you will lose access to your project space and data until you re-subscribe to a paid plan.\n"
+#| "\n"
+#| "To see the full list of unpaid invoices you can follow this link: %(statements_url)s\n"
+#| "As a reminder, payments can be made via credit card, Electronic Fund Transfer (EFT), or check by following the instructions at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
+#| "You can also pre-pay for several months at any time by following the steps at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+#| "\n"
+#| "If you have any questions, please don’t hesitate to contact %(contact_email)s. Thank you for using CommCare.\n"
+#| "\n"
+#| "Best regards,\n"
+#| "The CommCare Team\n"
+#| "www.commcarehq.org\n"
 msgid ""
 "\n"
 "Dear %(domain_or_account)s administrator,\n"
@@ -2919,8 +2942,8 @@ msgid ""
 "If you do not make a payment before tomorrow, your subscription will automatically be paused and you will lose access to your project space and data until you re-subscribe to a paid plan.\n"
 "\n"
 "To see the full list of unpaid invoices you can follow this link: %(statements_url)s\n"
-"As a reminder, payments can be made via credit card, Electronic Fund Transfer (EFT), or check by following the instructions at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
-"You can also pre-pay for several months at any time by following the steps at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+"\n"
+"For more information on Subscription Management & Billing, please visit https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\n"
 "\n"
 "If you have any questions, please don’t hesitate to contact %(contact_email)s. Thank you for using CommCare.\n"
 "\n"
@@ -2929,18 +2952,18 @@ msgid ""
 "www.commcarehq.org\n"
 msgstr ""
 "\n"
-"Шановний(-а) адміністраторе %(domain_or_account)s,\n"
+"Шановний адміністраторе %(domain_or_account)s!\n"
 "\n"
-"Ваші підписки CommCare %(subscriptions_to_downgrade)s будуть призупинені після завтрашнього дня, оскільки ваші рахунки CommCare прострочені більше ніж на %(days_overdue)s днів.\n"
-"Якщо ви не здійсните оплату до завтра, ваша підписка буде автоматично призупинена, і ви втратите доступ до простору проєкту та даних, доки не оформите нову платну підписку.\n"
+"Ваші підписки CommCare %(subscriptions_to_downgrade)s буде призупинено післязавтра, оскільки прострочення оплати рахунків CommCare перевищує %(days_overdue)s днів.\n"
+"Якщо ви не здійсните оплату до завтра, підписку буде автоматично призупинено, і ви втратите доступ до простору проєкту та даних, доки знову не оформите платний план.\n"
 "\n"
-"Щоб переглянути повний список неоплачених рахунків, перейдіть за цим посиланням: %(statements_url)s\n"
-"Нагадуємо, що оплату можна здійснити кредитною карткою, електронним переказом (EFT) або чеком, дотримуючись інструкцій на https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
-"Ви також можете передплатити на кілька місяців наперед у будь-який час, дотримуючись інструкцій на https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+"Повний список неоплачених рахунків можна переглянути за цим посиланням: %(statements_url)s\n"
 "\n"
-"Якщо у вас виникли питання, будь ласка, не вагайтеся звертатися до %(contact_email)s. Дякуємо, що користуєтеся CommCare.\n"
+"Докладніше про керування підписками та виставлення рахунків дивіться на сторінці https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\n"
 "\n"
-"З найкращими побажаннями,\n"
+"Якщо у вас виникнуть запитання, звертайтеся до %(contact_email)s. Дякуємо, що користуєтеся CommCare.\n"
+"\n"
+"З повагою,\n"
 "Команда CommCare\n"
 "www.commcarehq.org\n"
 
@@ -3672,24 +3695,6 @@ msgstr ""
 "  "
 
 #: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
-msgid ""
-"\n"
-"      You can also pre-pay for several months at any time by following\n"
-"      <a\n"
-"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#How-to-Prepay-by-Credit-or-Debit-Card\"\n"
-"        >these steps</a\n"
-"      >.\n"
-"    "
-msgstr ""
-"\n"
-"      Ви також можете передплатити на кілька місяців наперед у будь-який час, дотримуючись\n"
-"      <a\n"
-"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#How-to-Prepay-by-Credit-or-Debit-Card\"\n"
-"        >цих кроків</a\n"
-"      >.\n"
-"    "
-
-#: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
 #, python-format
 msgid ""
 "\n"
@@ -3743,6 +3748,25 @@ msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/email/overdue_notice.txt
 #, python-format
+#| msgid ""
+#| "\n"
+#| "Dear %(domain_or_account)s administrator,\n"
+#| "\n"
+#| "Your billing account has unpaid CommCare Billing Statements which are more than %(days_overdue)s days overdue. The balance currently owed is: $%(total)s.\n"
+#| "\n"
+#| "To see the full list of unpaid invoices you can follow this link: %(statements_url)s\n"
+#| "As a reminder, payments can be made via credit card, Electronic Fund Transfer (EFT), or check by following the instructions at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
+#| "You can also pre-pay for several months at any time by following the steps at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+#| "\n"
+#| "Please make a payment as soon as possible for the amount due.\n"
+#| "If you are not able to make a payment, your subscription will be paused on %(date_to_pause)s.\n"
+#| "As of this date, you will lose access to your project space until you re-subscribe to a paid plan.\n"
+#| "\n"
+#| "If you have any questions or if you think your recent payments haven’t been reflected in this balance, please don’t hesitate to contact %(contact_email)s.\n"
+#| "\n"
+#| "Thanks,\n"
+#| "The CommCare Team\n"
+#| "www.commcarehq.org\n"
 msgid ""
 "\n"
 "Dear %(domain_or_account)s administrator,\n"
@@ -3750,8 +3774,6 @@ msgid ""
 "Your billing account has unpaid CommCare Billing Statements which are more than %(days_overdue)s days overdue. The balance currently owed is: $%(total)s.\n"
 "\n"
 "To see the full list of unpaid invoices you can follow this link: %(statements_url)s\n"
-"As a reminder, payments can be made via credit card, Electronic Fund Transfer (EFT), or check by following the instructions at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
-"You can also pre-pay for several months at any time by following the steps at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
 "\n"
 "Please make a payment as soon as possible for the amount due.\n"
 "If you are not able to make a payment, your subscription will be paused on %(date_to_pause)s.\n"
@@ -3759,24 +3781,26 @@ msgid ""
 "\n"
 "If you have any questions or if you think your recent payments haven’t been reflected in this balance, please don’t hesitate to contact %(contact_email)s.\n"
 "\n"
+"For more information on Subscription Management & Billing, please visit https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\n"
+"\n"
 "Thanks,\n"
 "The CommCare Team\n"
 "www.commcarehq.org\n"
 msgstr ""
 "\n"
-"Шановний(-а) адміністраторе %(domain_or_account)s,\n"
+"Шановний адміністраторе %(domain_or_account)s!\n"
 "\n"
-"На вашому платіжному рахунку є неоплачені рахунки CommCare, які прострочені більше ніж на %(days_overdue)s днів. Поточний залишок до сплати: $%(total)s.\n"
+"На вашому платіжному обліковому записі є неоплачені рахунки CommCare, прострочення оплати яких перевищує %(days_overdue)s днів. Поточна сума заборгованості: $%(total)s.\n"
 "\n"
-"Щоб переглянути повний список неоплачених рахунків, перейдіть за цим посиланням: %(statements_url)s\n"
-"Нагадуємо, що оплату можна здійснити кредитною карткою, електронним переказом (EFT) або чеком, дотримуючись інструкцій на https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
-"Ви також можете передплатити на кілька місяців наперед у будь-який час, дотримуючись інструкцій на https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+"Повний список неоплачених рахунків можна переглянути за цим посиланням: %(statements_url)s\n"
 "\n"
-"Будь ласка, здійсніть оплату якомога швидше на зазначену суму.\n"
-"Якщо ви не зможете здійснити оплату, ваша підписка буде призупинена %(date_to_pause)s.\n"
-"З цієї дати ви втратите доступ до простору проєкту, доки не оформите нову платну підписку.\n"
+"Будь ласка, якнайшвидше сплатіть належну суму.\n"
+"Якщо ви не можете здійснити оплату, підписку буде призупинено %(date_to_pause)s.\n"
+"Починаючи з цієї дати, ви втратите доступ до простору проєкту, доки знову не оформите платний план.\n"
 "\n"
-"Якщо у вас виникли питання або ви вважаєте, що ваші останні платежі ще не відображені у цьому балансі, будь ласка, не вагайтеся звертатися до %(contact_email)s.\n"
+"Якщо у вас виникнуть запитання або ви вважаєте, що останні платежі ще не враховано в цій сумі, звертайтеся до %(contact_email)s.\n"
+"\n"
+"Докладніше про керування підписками та виставлення рахунків дивіться на сторінці https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\n"
 "\n"
 "Дякуємо,\n"
 "Команда CommCare\n"
@@ -4415,6 +4439,7 @@ msgstr "Переглянути PDF"
 
 #: corehq/apps/accounting/templates/accounting/invoice.html
 #: corehq/apps/hqadmin/forms.py
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
 msgid "Reason"
 msgstr "Причина"
 
@@ -5745,8 +5770,10 @@ msgstr "Джерело даних"
 #: corehq/apps/domain/forms.py
 #: corehq/apps/domain/templates/domain/bootstrap3/manage_releases_by_location.html
 #: corehq/apps/domain/templates/domain/bootstrap5/manage_releases_by_location.html
-#: corehq/apps/enterprise/enterprise.py corehq/apps/hqwebapp/doc_info.py
-#: corehq/apps/linked_domain/const.py corehq/apps/public_webforms/forms.py
+#: corehq/apps/enterprise/enterprise.py
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#: corehq/apps/hqwebapp/doc_info.py corehq/apps/linked_domain/const.py
+#: corehq/apps/public_webforms/forms.py
 #: corehq/apps/public_webforms/templates/public_webforms/partials/create_form_choices.html
 #: corehq/apps/reports/filters/forms.py corehq/apps/reports/filters/select.py
 #: corehq/apps/reports/standard/deployments.py
@@ -8135,6 +8162,7 @@ msgstr "Встановити CommCare"
 #: corehq/apps/fixtures/templates/fixtures/partials/edit_table_modal.html
 #: corehq/apps/geospatial/templates/geospatial/bootstrap3/case_management.html
 #: corehq/apps/geospatial/templates/geospatial/bootstrap5/case_management.html
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
 #: corehq/apps/hqadmin/templates/hqadmin/offboarding/external_platforms.html
 #: corehq/apps/hqadmin/templates/hqadmin/partials/pillow-operation-modal.html
 #: corehq/apps/hqmedia/templates/hqmedia/partials/bootstrap3/multimedia_uploader.html
@@ -17245,10 +17273,6 @@ msgid "Some documents cannot be generated"
 msgstr "Не вдалося згенерувати деякі документи"
 
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
-#| msgid ""
-#| "\n"
-#| "    Content for training users\n"
-#| "  "
 msgid "Generate for remaining cases"
 msgstr "Згенерувати для решти випадків"
 
@@ -21455,36 +21479,30 @@ msgid "At most {max} cases can be rendered at once"
 msgstr "Одночасно можна відобразити не більше ніж {max} справ"
 
 #: corehq/apps/document_templates/case_documents.py
-#| msgid "User not found"
 msgid "Case not found"
 msgstr "Випадок не знайдено"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-#| msgid "Case property does not exist."
 msgid "Case property \"{property}\" is not set"
 msgstr "Властивість випадку \"{property}\" не задано"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-#| msgid "Filter {} not found!"
 msgid "Template \"{slug}\" not found"
 msgstr "Шаблон \"{slug}\" не знайдено"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-#| msgid "Case {case_id}: {error}"
 msgid "Template {slug}: {error}"
 msgstr "Шаблон {slug}: {error}"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-#| msgid "At most {max} cases can be rendered at once"
 msgid "{count} of {total} cases cannot be rendered"
 msgstr "Не вдалося відобразити {count} із {total} випадків"
 
 #: corehq/apps/document_templates/images.py
-#| msgid "Select a file to upload"
 msgid "Choose an image to upload."
 msgstr "Виберіть зображення для завантаження."
 
@@ -21512,7 +21530,6 @@ msgid "The image file is damaged."
 msgstr "Файл зображення пошкоджено."
 
 #: corehq/apps/document_templates/images.py
-#| msgid "The role '{}' does not exist"
 msgid "The image does not exist."
 msgstr "Зображення не існує."
 
@@ -21536,7 +21553,6 @@ msgid "{width:g} in wide"
 msgstr "Ширина — {width:g} дюймів"
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "An answer is required."
 msgid "An image is centered."
 msgstr "Зображення вирівняно по центру."
 
@@ -21545,22 +21561,18 @@ msgid "An image is left-aligned."
 msgstr "Зображення вирівняно ліворуч."
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "header"
 msgid "Header"
 msgstr "Верхній колонтитул"
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "The type of the case"
 msgid "at the top of the first page."
 msgstr "угорі першої сторінки."
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "IP Address"
 msgid "Address"
 msgstr "Адреса"
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "Disables the email field on the sign up page"
 msgid "below the header on the first page."
 msgstr "під верхнім колонтитулом на першій сторінці."
 
@@ -21582,7 +21594,6 @@ msgid "at the bottom of every page."
 msgstr "унизу кожної сторінки."
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "This email is managed by {} and cannot be edited."
 msgid "The image cannot be read."
 msgstr "Не вдалося прочитати зображення."
 
@@ -21592,12 +21603,10 @@ msgid "{area} does not fit its area"
 msgstr "{area} не вміщується у відведену для нього область"
 
 #: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
-#| msgid "The name of this form"
 msgid "The image of this area"
 msgstr "Зображення цієї області"
 
 #: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
-#| msgid "Upload Icon Image"
 msgid "Upload an image"
 msgstr "Завантажити зображення"
 
@@ -21628,22 +21637,18 @@ msgid "Slug"
 msgstr "Слаг"
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
-#| msgid "The label couldn't be translated."
 msgid "The preview could not be generated."
 msgstr "Не вдалося створити попередній перегляд."
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
-#| msgid "Could not find download. Please refresh page and try again."
 msgid "Your session has expired. Please refresh the page and log in again."
 msgstr "Термін дії сеансу завершився. Оновіть сторінку та увійдіть знову."
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
-#| msgid "Generate Tokens"
 msgid "Generate PDF"
 msgstr "Згенерувати PDF"
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
-#| msgid "Update previews"
 msgid "Open preview"
 msgstr "Відкрити попередній перегляд"
 
@@ -21679,7 +21684,6 @@ msgstr "Шаблони документів не налаштовано."
 
 #: corehq/apps/document_templates/views.py
 #, python-brace-format
-#| msgid "Type of Report"
 msgid "Type of {area}"
 msgstr "Тип: {area}"
 
@@ -21695,11 +21699,20 @@ msgstr "Новий шаблон"
 msgid "Edit Document Template"
 msgstr "Редагувати шаблон документа"
 
-#: corehq/apps/domain/calculations.py corehq/apps/users/views/mobile/users.py
+#: corehq/apps/document_templates/views.py
+#| msgid "Invalid restore as user {}"
+msgid "Invalid login-as user {}"
+msgstr "Недійсний користувач для входу від імені іншого користувача {}"
+
+#: corehq/apps/domain/calculations.py
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#: corehq/apps/users/views/mobile/users.py
 msgid "yes"
 msgstr "так"
 
-#: corehq/apps/domain/calculations.py corehq/apps/users/views/mobile/users.py
+#: corehq/apps/domain/calculations.py
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#: corehq/apps/users/views/mobile/users.py
 #: corehq/messaging/scheduling/forms.py
 msgid "no"
 msgstr "ні"
@@ -32428,9 +32441,58 @@ msgstr "Наприклад, сільське господарство"
 msgid "A sector with this name already exists."
 msgstr "Сектор із такою назвою вже існує."
 
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+msgid "Only unregistered applications with a released build are listed."
+msgstr ""
+"У списку наведено лише незареєстровані застосунки з опублікованою збіркою."
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#| msgid "Minimum group size"
+msgid "Minimum plan"
+msgstr "Мінімальний план"
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#| msgid "Documentation"
+msgid "Documentation URL"
+msgstr "URL документації"
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+msgid ""
+"Create sector labels using Manage sectors before adding a template app."
+msgstr ""
+"Перш ніж додавати шаблонний застосунок, створіть мітки секторів у розділі "
+"«Керування секторами»."
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#| msgid "Select Action"
+msgid "Select sectors"
+msgstr "Виберіть сектори"
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#| msgid "Select an Application"
+msgid "Select an application"
+msgstr "Виберіть застосунок"
+
+#: corehq/apps/hqadmin/manage_template_apps/views.py
+#, python-brace-format
+#| msgid ""
+#| "The project space {} does not exist. Verify that the name is correct, and "
+#| "that the domain has not been deleted."
+msgid ""
+"The source project space {domain} does not exist in this environment. Create"
+" it to manage template apps."
+msgstr ""
+"Простору проєкту-джерела {domain} немає в цьому середовищі. Створіть його, "
+"щоб керувати шаблонними застосунками."
+
 #: corehq/apps/hqadmin/manage_template_apps/views.py corehq/tabs/tabclasses.py
 msgid "Manage Template Apps"
 msgstr "Керування шаблонними застосунками"
+
+#: corehq/apps/hqadmin/manage_template_apps/views.py
+#| msgid "Template Namespace"
+msgid "Template app added."
+msgstr "Шаблонний застосунок додано."
 
 #: corehq/apps/hqadmin/manage_template_apps/views.py
 msgid "Sector label deleted."
@@ -32733,6 +32795,84 @@ msgstr "Перевірити статус"
 msgid "Email status for %(email)s"
 msgstr "Статус електронної пошти для %(email)s"
 
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "Blocked"
+msgid "Blocked:"
+msgstr "Заблоковано:"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid "yes, because %(reasons)s"
+msgstr "так, оскільки %(reasons)s"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid ""
+"no, because it is whitelisted as a system email. It would otherwise be "
+"blocked because %(reasons)s."
+msgstr ""
+"ні, оскільки адреса внесена до білого списку системних адрес електронної "
+"пошти. Інакше її було б заблоковано, оскільки %(reasons)s."
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "Loading events"
+msgid "Bounce events"
+msgstr "Події повернення листів"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid ""
+"Bounces counted toward the limit: %(count)s (%(general)s General permanent, "
+"all time + %(transient)s transient recorded in the last %(hours)s hours). "
+"The email is blocked as over_limits when this is more than %(threshold)s."
+msgstr ""
+"Повернення, зараховані до ліміту: %(count)s (%(general)s постійних "
+"загальних, за весь час + %(transient)s тимчасових, зафіксованих за останні "
+"%(hours)s годин). Електронну адресу блокують зі статусом over_limits, якщо "
+"це значення перевищує %(threshold)s."
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid "Last bounce: %(last)s UTC."
+msgstr "Останнє повернення: %(last)s UTC."
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "Last Modified (UTC)"
+msgid "Recorded (UTC)"
+msgstr "Зафіксовано (UTC)"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+msgid "Kind"
+msgstr "Тип"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "type"
+msgid "Sub type"
+msgstr "Підтип"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "Feed Type"
+msgid "Feedback type"
+msgstr "Тип відгуку"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "Definition"
+msgid "Destination"
+msgstr "Адресат"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid ""
+"No bounce events recorded (transient bounces older than %(hours)s hours are "
+"not shown)."
+msgstr ""
+"Подій повернення не зафіксовано (тимчасові повернення, що сталися понад "
+"%(hours)s годин тому, не відображаються)."
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+msgid "The block does not come from bounce events."
+msgstr "Блокування не пов’язане з подіями повернення листів."
+
 #: corehq/apps/hqadmin/templates/hqadmin/gir_downloader.html
 msgid ""
 "Enter a month to download all Global Impact Report data as csv for that "
@@ -32755,6 +32895,17 @@ msgstr "Завантажити як CSV"
 msgid "Enter a month to download all MALT data as csv for that month"
 msgstr ""
 "Введіть місяць, щоб завантажити всі дані MALT у форматі csv за цей місяць"
+
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/manage_template_apps.html
+#| msgid "Template Apps"
+msgid "Add Template App"
+msgstr "Додати шаблонний застосунок"
+
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
+#| msgid "Manage Template Apps"
+msgid "Save template app"
+msgstr "Зберегти шаблонний застосунок"
 
 #: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/manage_template_apps.html
 #: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/sectors/manage_sector_modal.html
@@ -36959,7 +37110,6 @@ msgid "Automatic Update Rule"
 msgstr "Правило автоматичного оновлення"
 
 #: corehq/apps/linked_domain/const.py
-#| msgid "Document Templates"
 msgid "Document Template"
 msgstr "Шаблон документа"
 
@@ -36992,16 +37142,12 @@ msgid "Custom Product Data Fields"
 msgstr "Користувацькі поля даних продукту"
 
 #: corehq/apps/linked_domain/document_templates.py
-#| msgid ""
-#| "Linking expressions to a remote link is not currently supported"
 msgid "Linking document templates to a remote link is not currently supported"
 msgstr ""
 "Зв’язування шаблонів документів із віддаленим посиланням наразі не "
 "підтримується"
 
 #: corehq/apps/linked_domain/document_templates.py
-#| msgid ""
-#| "Endpoint does not exist in the upstream domain. Maybe it has been deleted?"
 msgid ""
 "Document template does not exist in the upstream domain. Maybe it has been "
 "deleted?"
@@ -37009,8 +37155,6 @@ msgstr "Шаблону документа немає у вихідному до�
 
 #: corehq/apps/linked_domain/document_templates.py
 #, python-brace-format
-#| msgid ""
-#| "Endpoint {name} conflicts with an existing endpoint in {domain}"
 msgid ""
 "Document template {slug} conflicts with an existing template in {domain}"
 msgstr ""
@@ -39855,6 +39999,15 @@ msgstr ""
 "                <a href=\"http://www.dimagi.com/terms/latest/aup/\"\n"
 "                target=\"_blank\">Політикою прийнятного використання</a> Dimagi.\n"
 "                "
+
+#: corehq/apps/registration/forms.py
+msgid ""
+"Send me CommCare getting started resources and occasional check-ins to help "
+"me use CommCare. I can unsubscribe at any time."
+msgstr ""
+"Надсилайте мені матеріали для початку роботи з CommCare та періодичні "
+"повідомлення, які допоможуть користуватися CommCare. Я можу відписатися "
+"будь-коли."
 
 #: corehq/apps/registration/forms.py
 msgid "Choose Your Cloud Location"
@@ -61110,6 +61263,23 @@ msgstr "Обов'язкові колонки: {column_names}"
 msgid "Enter valid JSON"
 msgstr "Введіть коректний JSON"
 
+#~ msgid ""
+#~ "\n"
+#~ "      You can also pre-pay for several months at any time by following\n"
+#~ "      <a\n"
+#~ "        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\"\n"
+#~ "        >these steps</a\n"
+#~ "      >.\n"
+#~ "    "
+#~ msgstr ""
+#~ "\n"
+#~ "      Ви також можете передплатити на кілька місяців наперед у будь-який час, дотримуючись\n"
+#~ "      <a\n"
+#~ "        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\"\n"
+#~ "        >цих кроків</a\n"
+#~ "      >.\n"
+#~ "    "
+
 #~ msgid "Generation Failed"
 #~ msgstr "Не вдалося створити"
 
@@ -62515,9 +62685,6 @@ msgstr "Введіть коректний JSON"
 
 #~ msgid "You have no events"
 #~ msgstr "У вас немає подій"
-
-#~ msgid "Loading events"
-#~ msgstr "Завантаження подій"
 
 #~ msgid "Events"
 #~ msgstr "Події"
