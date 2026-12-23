@@ -714,7 +714,7 @@ describe('Entries', function () {
         });
 
         it('Should link to the PDF and set the answer to its cases', async function () {
-            assert.isTrue(entry.question.isFetchButton);
+            assert.isTrue(entry.question.isIntent);
             assert.equal(entry.templateType, 'fetch_value');
             fetchStub.resolves(pdfResponse());
 
@@ -980,7 +980,7 @@ describe('Entries', function () {
 
                 await entry.onClickGenerate();
 
-                assert.isTrue(question.isFetchButton);
+                assert.isTrue(question.isIntent);
                 assert.equal(entry.templateType, 'fetch_value');
                 assert.equal(fetchStub.firstCall.args[0], '/render_document_from_context/');
                 assert.equal(fetchStub.firstCall.args[1].body, context);
@@ -1029,7 +1029,6 @@ describe('Entries', function () {
                 json.intent.class = 'org.example.OTHER';
                 const question = formUI.Question(json);
 
-                assert.isFalse(question.isFetchButton);
                 assert.notEqual(question.entry.templateType, 'fetch_value');
             });
         });

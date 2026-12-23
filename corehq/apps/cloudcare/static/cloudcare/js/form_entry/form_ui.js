@@ -936,13 +936,10 @@ function Question(json, parent) {
     });
 
     self.isButton = self.datatype() === 'select' && self.stylesContains(constants.BUTTON_SELECT);
-    self.isFetchButton = self.datatype() === constants.INTENT && _.contains(
-        [constants.RENDER_DOCUMENT, constants.RENDER_DOCUMENT_CONTEXT],
-        _.result(self.intent(), 'class'),
-    );
+    self.isIntent = self.datatype() === constants.INTENT;
     self.isLabel = self.datatype() === 'info';
     self.hasLabelContent = ko.computed(function () {
-        return !self.isButton && !self.isFetchButton && (
+        return !self.isButton && !self.isIntent && (
             ko.utils.unwrapObservable(self.caption)
             || ko.utils.unwrapObservable(self.caption_markdown)
             || ko.utils.unwrapObservable(self.help)
