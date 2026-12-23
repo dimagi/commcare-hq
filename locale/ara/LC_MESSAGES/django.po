@@ -1582,6 +1582,7 @@ msgstr ""
 #: corehq/apps/geospatial/templates/geospatial/partials/bootstrap3/delete_saved_area_modal.html
 #: corehq/apps/geospatial/templates/geospatial/partials/bootstrap5/delete_saved_area_modal.html
 #: corehq/apps/groups/templates/groups/group_members.html
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
 #: corehq/apps/hqadmin/templates/hqadmin/offboarding/external_platforms.html
 #: corehq/apps/hqadmin/templates/hqadmin/web_user_lookup.html
 #: corehq/apps/hqwebapp/management/commands/generate_widget_translations.py
@@ -2802,8 +2803,6 @@ msgstr ""
 "  "
 
 #: corehq/apps/accounting/templates/accounting/email/downgrade.html
-#: corehq/apps/accounting/templates/accounting/email/downgrade_warning.html
-#: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
 msgid ""
 "\n"
 "      As a reminder, payments can be made via credit card, Electronic Fund\n"
@@ -2932,25 +2931,49 @@ msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/email/downgrade_warning.html
 #: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
+#| msgid ""
+#| "\n"
+#| "      You can also pre-pay for several months at any time by following\n"
+#| "      <a\n"
+#| "        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#How-to-Prepay-by-Credit-or-Debit-Card\"\n"
+#| "        >these steps</a\n"
+#| "      >.\n"
+#| "    "
 msgid ""
 "\n"
-"      You can also pre-pay for several months at any time by following\n"
+"      For more information on Subscription Management & Billing, please see the\n"
 "      <a\n"
-"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\"\n"
-"        >these steps</a\n"
+"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\"\n"
+"        >Help Site</a\n"
 "      >.\n"
 "    "
 msgstr ""
 "\n"
-"      يمكنك أيضًا الدفع مقدمًا لعدة أشهر في أي وقت باتباع\n"
+"      لمزيد من المعلومات حول إدارة الاشتراكات والفوترة، يُرجى الاطّلاع على\n"
 "      <a\n"
-"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\"\n"
-"        >هذه الخطوات</a\n"
+"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\"\n"
+"        >موقع المساعدة</a\n"
 "      >.\n"
 "    "
 
 #: corehq/apps/accounting/templates/accounting/email/downgrade_warning.txt
 #, python-format
+#| msgid ""
+#| "\n"
+#| "Dear %(domain_or_account)s administrator,\n"
+#| "\n"
+#| "Your CommCare %(subscriptions_to_downgrade)s will be paused after tomorrow because your CommCare Billing Statements are more than %(days_overdue)s days overdue.\n"
+#| "If you do not make a payment before tomorrow, your subscription will automatically be paused and you will lose access to your project space and data until you re-subscribe to a paid plan.\n"
+#| "\n"
+#| "To see the full list of unpaid invoices you can follow this link: %(statements_url)s\n"
+#| "As a reminder, payments can be made via credit card, Electronic Fund Transfer (EFT), or check by following the instructions at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
+#| "You can also pre-pay for several months at any time by following the steps at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+#| "\n"
+#| "If you have any questions, please don’t hesitate to contact %(contact_email)s. Thank you for using CommCare.\n"
+#| "\n"
+#| "Best regards,\n"
+#| "The CommCare Team\n"
+#| "www.commcarehq.org\n"
 msgid ""
 "\n"
 "Dear %(domain_or_account)s administrator,\n"
@@ -2959,8 +2982,8 @@ msgid ""
 "If you do not make a payment before tomorrow, your subscription will automatically be paused and you will lose access to your project space and data until you re-subscribe to a paid plan.\n"
 "\n"
 "To see the full list of unpaid invoices you can follow this link: %(statements_url)s\n"
-"As a reminder, payments can be made via credit card, Electronic Fund Transfer (EFT), or check by following the instructions at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
-"You can also pre-pay for several months at any time by following the steps at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+"\n"
+"For more information on Subscription Management & Billing, please visit https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\n"
 "\n"
 "If you have any questions, please don’t hesitate to contact %(contact_email)s. Thank you for using CommCare.\n"
 "\n"
@@ -2971,14 +2994,14 @@ msgstr ""
 "\n"
 "عزيزي/عزيزتي مسؤول %(domain_or_account)s،\n"
 "\n"
-"سيتم إيقاف %(subscriptions_to_downgrade)s الخاصة بك في CommCare بعد الغد لأن بيانات الفوترة الخاصة بك متأخرة لأكثر من %(days_overdue)s يومًا.\n"
-"إذا لم تقم بالدفع قبل الغد، سيتم إيقاف اشتراكك تلقائيًا وستفقد الوصول إلى مساحة مشروعك وبياناتك حتى تعيد الاشتراك في خطة مدفوعة.\n"
+"سيتم إيقاف %(subscriptions_to_downgrade)s في CommCare مؤقتًا بعد غد، لأن كشوف فوترة CommCare الخاصة بك متأخرة لأكثر من %(days_overdue)s يومًا.\n"
+"إذا لم تسدد دفعة قبل الغد، فسيتم إيقاف اشتراكك مؤقتًا تلقائيًا، وستفقد إمكانية الوصول إلى مساحة مشروعك وبياناتك إلى أن تعيد الاشتراك في خطة مدفوعة.\n"
 "\n"
-"لمشاهدة القائمة الكاملة للفواتير غير المدفوعة يمكنك اتباع هذا الرابط: %(statements_url)s\n"
-"كتذكير، يمكن دفع الفواتير عبر بطاقة الائتمان، التحويل الإلكتروني للأموال (EFT)، أو الشيك باتباع التعليمات على https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
-"يمكنك أيضًا الدفع المسبق لعدة أشهر في أي وقت باتباع الخطوات على https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+"للاطّلاع على القائمة الكاملة بالفواتير غير المدفوعة، يمكنك اتباع هذا الرابط: %(statements_url)s\n"
 "\n"
-"إذا كان لديك أي أسئلة، لا تتردد في التواصل مع %(contact_email)s. شكرًا لاستخدامك CommCare.\n"
+"لمزيد من المعلومات حول إدارة الاشتراكات والفوترة، يُرجى زيارة https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\n"
+"\n"
+"إذا كانت لديك أي أسئلة، فلا تتردد في التواصل مع %(contact_email)s. شكرًا لاستخدامك CommCare.\n"
 "\n"
 "مع أطيب التحيات،\n"
 "فريق CommCare\n"
@@ -3707,24 +3730,6 @@ msgstr ""
 "  "
 
 #: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
-msgid ""
-"\n"
-"      You can also pre-pay for several months at any time by following\n"
-"      <a\n"
-"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#How-to-Prepay-by-Credit-or-Debit-Card\"\n"
-"        >these steps</a\n"
-"      >.\n"
-"    "
-msgstr ""
-"\n"
-"      يمكنك أيضًا الدفع المسبق لعدة أشهر في أي وقت باتباع\n"
-"      <a\n"
-"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#How-to-Prepay-by-Credit-or-Debit-Card\"\n"
-"        >هذه الخطوات</a\n"
-"      >.\n"
-"    "
-
-#: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
 #, python-format
 msgid ""
 "\n"
@@ -3775,6 +3780,25 @@ msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/email/overdue_notice.txt
 #, python-format
+#| msgid ""
+#| "\n"
+#| "Dear %(domain_or_account)s administrator,\n"
+#| "\n"
+#| "Your billing account has unpaid CommCare Billing Statements which are more than %(days_overdue)s days overdue. The balance currently owed is: $%(total)s.\n"
+#| "\n"
+#| "To see the full list of unpaid invoices you can follow this link: %(statements_url)s\n"
+#| "As a reminder, payments can be made via credit card, Electronic Fund Transfer (EFT), or check by following the instructions at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
+#| "You can also pre-pay for several months at any time by following the steps at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+#| "\n"
+#| "Please make a payment as soon as possible for the amount due.\n"
+#| "If you are not able to make a payment, your subscription will be paused on %(date_to_pause)s.\n"
+#| "As of this date, you will lose access to your project space until you re-subscribe to a paid plan.\n"
+#| "\n"
+#| "If you have any questions or if you think your recent payments haven’t been reflected in this balance, please don’t hesitate to contact %(contact_email)s.\n"
+#| "\n"
+#| "Thanks,\n"
+#| "The CommCare Team\n"
+#| "www.commcarehq.org\n"
 msgid ""
 "\n"
 "Dear %(domain_or_account)s administrator,\n"
@@ -3782,14 +3806,14 @@ msgid ""
 "Your billing account has unpaid CommCare Billing Statements which are more than %(days_overdue)s days overdue. The balance currently owed is: $%(total)s.\n"
 "\n"
 "To see the full list of unpaid invoices you can follow this link: %(statements_url)s\n"
-"As a reminder, payments can be made via credit card, Electronic Fund Transfer (EFT), or check by following the instructions at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
-"You can also pre-pay for several months at any time by following the steps at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
 "\n"
 "Please make a payment as soon as possible for the amount due.\n"
 "If you are not able to make a payment, your subscription will be paused on %(date_to_pause)s.\n"
 "As of this date, you will lose access to your project space until you re-subscribe to a paid plan.\n"
 "\n"
 "If you have any questions or if you think your recent payments haven’t been reflected in this balance, please don’t hesitate to contact %(contact_email)s.\n"
+"\n"
+"For more information on Subscription Management & Billing, please visit https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\n"
 "\n"
 "Thanks,\n"
 "The CommCare Team\n"
@@ -3798,17 +3822,17 @@ msgstr ""
 "\n"
 "عزيزي/عزيزتي مسؤول %(domain_or_account)s،\n"
 "\n"
-"لدى حساب الفوترة الخاص بك بيانات فوترة غير مدفوعة في CommCare متأخرة لأكثر من %(days_overdue)s يومًا. الرصيد المستحق حاليًا هو: $%(total)s.\n"
+"يحتوي حساب الفوترة الخاص بك على كشوف فوترة CommCare غير مدفوعة ومتأخرة لأكثر من %(days_overdue)s يومًا. الرصيد المستحق حاليًا هو: $%(total)s.\n"
 "\n"
-"لمشاهدة القائمة الكاملة للفواتير غير المدفوعة يمكنك اتباع هذا الرابط: %(statements_url)s\n"
-"كتذكير، يمكن دفع الفواتير عبر بطاقة الائتمان، التحويل الإلكتروني للأموال (EFT)، أو الشيك باتباع التعليمات على https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing#Payment-Methods\n"
-"يمكنك أيضًا الدفع المسبق لعدة أشهر في أي وقت باتباع الخطوات على https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+"للاطّلاع على القائمة الكاملة بالفواتير غير المدفوعة، يمكنك اتباع هذا الرابط: %(statements_url)s\n"
 "\n"
-"يرجى دفع المبلغ المستحق في أقرب وقت ممكن.\n"
-"إذا لم تتمكن من الدفع، سيتم إيقاف اشتراكك في %(date_to_pause)s.\n"
-"اعتبارًا من هذا التاريخ، ستفقد الوصول إلى مساحة مشروعك حتى تعيد الاشتراك في خطة مدفوعة.\n"
+"يُرجى سداد المبلغ المستحق في أقرب وقت ممكن.\n"
+"إذا لم تتمكن من السداد، فسيتم إيقاف اشتراكك مؤقتًا في %(date_to_pause)s.\n"
+"اعتبارًا من هذا التاريخ، ستفقد إمكانية الوصول إلى مساحة مشروعك إلى أن تعيد الاشتراك في خطة مدفوعة.\n"
 "\n"
-"إذا كان لديك أي أسئلة أو تعتقد أن مدفوعاتك الأخيرة لم تنعكس في هذا الرصيد، لا تتردد في التواصل مع %(contact_email)s.\n"
+"إذا كانت لديك أي أسئلة أو كنت تعتقد أن دفعاتك الأخيرة لم تُحتسب ضمن هذا الرصيد، فلا تتردد في التواصل مع %(contact_email)s.\n"
+"\n"
+"لمزيد من المعلومات حول إدارة الاشتراكات والفوترة، يُرجى زيارة https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/Subscription+Management+Billing\n"
 "\n"
 "شكرًا،\n"
 "فريق CommCare\n"
@@ -4442,6 +4466,7 @@ msgstr "عرض PDF"
 
 #: corehq/apps/accounting/templates/accounting/invoice.html
 #: corehq/apps/hqadmin/forms.py
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
 msgid "Reason"
 msgstr "السبب"
 
@@ -5767,8 +5792,10 @@ msgstr "مصدر البيانات"
 #: corehq/apps/domain/forms.py
 #: corehq/apps/domain/templates/domain/bootstrap3/manage_releases_by_location.html
 #: corehq/apps/domain/templates/domain/bootstrap5/manage_releases_by_location.html
-#: corehq/apps/enterprise/enterprise.py corehq/apps/hqwebapp/doc_info.py
-#: corehq/apps/linked_domain/const.py corehq/apps/public_webforms/forms.py
+#: corehq/apps/enterprise/enterprise.py
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#: corehq/apps/hqwebapp/doc_info.py corehq/apps/linked_domain/const.py
+#: corehq/apps/public_webforms/forms.py
 #: corehq/apps/public_webforms/templates/public_webforms/partials/create_form_choices.html
 #: corehq/apps/reports/filters/forms.py corehq/apps/reports/filters/select.py
 #: corehq/apps/reports/standard/deployments.py
@@ -8110,6 +8137,7 @@ msgstr "تثبيت CommCare"
 #: corehq/apps/fixtures/templates/fixtures/partials/edit_table_modal.html
 #: corehq/apps/geospatial/templates/geospatial/bootstrap3/case_management.html
 #: corehq/apps/geospatial/templates/geospatial/bootstrap5/case_management.html
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
 #: corehq/apps/hqadmin/templates/hqadmin/offboarding/external_platforms.html
 #: corehq/apps/hqadmin/templates/hqadmin/partials/pillow-operation-modal.html
 #: corehq/apps/hqmedia/templates/hqmedia/partials/bootstrap3/multimedia_uploader.html
@@ -17087,10 +17115,6 @@ msgid "Some documents cannot be generated"
 msgstr "تعذّر إنشاء بعض المستندات"
 
 #: corehq/apps/cloudcare/templates/cloudcare/partials/form_entry/entry_fetch_value.html
-#| msgid ""
-#| "\n"
-#| "    Content for training users\n"
-#| "  "
 msgid "Generate for remaining cases"
 msgstr "إنشاء المستندات للحالات المتبقية"
 
@@ -21254,36 +21278,30 @@ msgid "At most {max} cases can be rendered at once"
 msgstr "يمكن عرض {max} حالة كحد أقصى في المرة الواحدة"
 
 #: corehq/apps/document_templates/case_documents.py
-#| msgid "User not found"
 msgid "Case not found"
 msgstr "الحالة غير موجودة"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-#| msgid "Case property does not exist."
 msgid "Case property \"{property}\" is not set"
 msgstr "لم يتم تعيين خاصية الحالة \"{property}\""
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-#| msgid "Filter {} not found!"
 msgid "Template \"{slug}\" not found"
 msgstr "القالب \"{slug}\" غير موجود"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-#| msgid "Case {case_id}: {error}"
 msgid "Template {slug}: {error}"
 msgstr "القالب {slug}: {error}"
 
 #: corehq/apps/document_templates/case_documents.py
 #, python-brace-format
-#| msgid "At most {max} cases can be rendered at once"
 msgid "{count} of {total} cases cannot be rendered"
 msgstr "تعذّر عرض {count} من أصل {total} حالة"
 
 #: corehq/apps/document_templates/images.py
-#| msgid "Select a file to upload"
 msgid "Choose an image to upload."
 msgstr "اختر صورة لتحميلها."
 
@@ -21311,7 +21329,6 @@ msgid "The image file is damaged."
 msgstr "ملف الصورة تالف."
 
 #: corehq/apps/document_templates/images.py
-#| msgid "The role '{}' does not exist"
 msgid "The image does not exist."
 msgstr "الصورة غير موجودة."
 
@@ -21335,7 +21352,6 @@ msgid "{width:g} in wide"
 msgstr "عرضها {width:g} بوصة"
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "An answer is required."
 msgid "An image is centered."
 msgstr "تكون الصورة في المنتصف."
 
@@ -21344,22 +21360,18 @@ msgid "An image is left-aligned."
 msgstr "تكون الصورة بمحاذاة اليسار."
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "header"
 msgid "Header"
 msgstr "الترويسة"
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "The type of the case"
 msgid "at the top of the first page."
 msgstr "في أعلى الصفحة الأولى."
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "IP Address"
 msgid "Address"
 msgstr "العنوان"
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "Disables the email field on the sign up page"
 msgid "below the header on the first page."
 msgstr "أسفل الترويسة في الصفحة الأولى."
 
@@ -21381,7 +21393,6 @@ msgid "at the bottom of every page."
 msgstr "في أسفل كل صفحة."
 
 #: corehq/apps/document_templates/rendering.py
-#| msgid "This email is managed by {} and cannot be edited."
 msgid "The image cannot be read."
 msgstr "تعذّرت قراءة الصورة."
 
@@ -21391,12 +21402,10 @@ msgid "{area} does not fit its area"
 msgstr "لا تتناسب {area} مع المساحة المخصصة لها"
 
 #: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
-#| msgid "The name of this form"
 msgid "The image of this area"
 msgstr "صورة هذه المساحة"
 
 #: corehq/apps/document_templates/templates/document_templates/partials/area_image.html
-#| msgid "Upload Icon Image"
 msgid "Upload an image"
 msgstr "حمّل صورة"
 
@@ -21427,22 +21436,18 @@ msgid "Slug"
 msgstr "رمز التعريف"
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
-#| msgid "The label couldn't be translated."
 msgid "The preview could not be generated."
 msgstr "تعذّر إنشاء المعاينة."
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
-#| msgid "Could not find download. Please refresh page and try again."
 msgid "Your session has expired. Please refresh the page and log in again."
 msgstr "انتهت صلاحية جلستك. يُرجى تحديث الصفحة وتسجيل الدخول مجددًا."
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
-#| msgid "Generate Tokens"
 msgid "Generate PDF"
 msgstr "إنشاء PDF"
 
 #: corehq/apps/document_templates/templates/document_templates/template_form.html
-#| msgid "Update previews"
 msgid "Open preview"
 msgstr "فتح المعاينة"
 
@@ -21478,7 +21483,6 @@ msgstr "لم يتم إعداد أي قوالب للمستندات."
 
 #: corehq/apps/document_templates/views.py
 #, python-brace-format
-#| msgid "Type of Report"
 msgid "Type of {area}"
 msgstr "نوع {area}"
 
@@ -21494,11 +21498,20 @@ msgstr "قالب جديد"
 msgid "Edit Document Template"
 msgstr "تعديل قالب مستند"
 
-#: corehq/apps/domain/calculations.py corehq/apps/users/views/mobile/users.py
+#: corehq/apps/document_templates/views.py
+#| msgid "Invalid restore as user {}"
+msgid "Invalid login-as user {}"
+msgstr "مستخدم تسجيل الدخول باسم غير صالح {}"
+
+#: corehq/apps/domain/calculations.py
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#: corehq/apps/users/views/mobile/users.py
 msgid "yes"
 msgstr "نعم"
 
-#: corehq/apps/domain/calculations.py corehq/apps/users/views/mobile/users.py
+#: corehq/apps/domain/calculations.py
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#: corehq/apps/users/views/mobile/users.py
 #: corehq/messaging/scheduling/forms.py
 msgid "no"
 msgstr "لا"
@@ -32025,9 +32038,55 @@ msgstr "على سبيل المثال، الزراعة"
 msgid "A sector with this name already exists."
 msgstr "يوجد قطاع بهذا الاسم بالفعل."
 
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+msgid "Only unregistered applications with a released build are listed."
+msgstr "تُدرج التطبيقات غير المسجّلة التي لديها إصدار منشور فقط."
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#| msgid "Minimum group size"
+msgid "Minimum plan"
+msgstr "الحد الأدنى للخطة"
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#| msgid "Documentation"
+msgid "Documentation URL"
+msgstr "عنوان URL للتوثيق"
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+msgid ""
+"Create sector labels using Manage sectors before adding a template app."
+msgstr "أنشئ تسميات القطاعات باستخدام «إدارة القطاعات» قبل إضافة تطبيق قالب."
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#| msgid "Select Action"
+msgid "Select sectors"
+msgstr "اختيار القطاعات"
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#| msgid "Select an Application"
+msgid "Select an application"
+msgstr "اختيار تطبيق"
+
+#: corehq/apps/hqadmin/manage_template_apps/views.py
+#, python-brace-format
+#| msgid ""
+#| "The project space {} does not exist. Verify that the name is correct, and "
+#| "that the domain has not been deleted."
+msgid ""
+"The source project space {domain} does not exist in this environment. Create"
+" it to manage template apps."
+msgstr ""
+"مساحة المشروع المصدر {domain} غير موجودة في هذه البيئة. أنشئها لإدارة "
+"تطبيقات القوالب."
+
 #: corehq/apps/hqadmin/manage_template_apps/views.py corehq/tabs/tabclasses.py
 msgid "Manage Template Apps"
 msgstr "إدارة تطبيقات القوالب"
+
+#: corehq/apps/hqadmin/manage_template_apps/views.py
+#| msgid "Template Namespace"
+msgid "Template app added."
+msgstr "تمت إضافة تطبيق القالب."
 
 #: corehq/apps/hqadmin/manage_template_apps/views.py
 msgid "Sector label deleted."
@@ -32327,6 +32386,84 @@ msgstr "تحقق من الحالة"
 msgid "Email status for %(email)s"
 msgstr "حالة البريد الإلكتروني لـ %(email)s"
 
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "Blocked"
+msgid "Blocked:"
+msgstr "محظور:"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid "yes, because %(reasons)s"
+msgstr "نعم، بسبب %(reasons)s"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid ""
+"no, because it is whitelisted as a system email. It would otherwise be "
+"blocked because %(reasons)s."
+msgstr ""
+"لا، لأنه مدرج في القائمة البيضاء باعتباره بريدًا إلكترونيًا للنظام. لولا "
+"ذلك، لحُظر بسبب %(reasons)s."
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "Loading events"
+msgid "Bounce events"
+msgstr "أحداث الارتداد"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid ""
+"Bounces counted toward the limit: %(count)s (%(general)s General permanent, "
+"all time + %(transient)s transient recorded in the last %(hours)s hours). "
+"The email is blocked as over_limits when this is more than %(threshold)s."
+msgstr ""
+"مرات الارتداد المحتسبة ضمن الحد: %(count)s (%(general)s ارتداد دائم عام، "
+"طوال الوقت + %(transient)s ارتداد مؤقت مسجّل خلال آخر %(hours)s ساعة). يُحظر"
+" البريد الإلكتروني باعتباره متجاوزًا للحدود عندما يتجاوز هذا العدد "
+"%(threshold)s."
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid "Last bounce: %(last)s UTC."
+msgstr "آخر ارتداد: %(last)s بالتوقيت العالمي المنسق (UTC)."
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "Last Modified (UTC)"
+msgid "Recorded (UTC)"
+msgstr "وقت التسجيل (UTC)"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+msgid "Kind"
+msgstr "النوع"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "type"
+msgid "Sub type"
+msgstr "النوع الفرعي"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "Feed Type"
+msgid "Feedback type"
+msgstr "نوع الملاحظات"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#| msgid "Definition"
+msgid "Destination"
+msgstr "الوجهة"
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid ""
+"No bounce events recorded (transient bounces older than %(hours)s hours are "
+"not shown)."
+msgstr ""
+"لم تُسجّل أي أحداث ارتداد (لا تظهر حالات الارتداد المؤقت التي مضى عليها أكثر"
+" من %(hours)s ساعة)."
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+msgid "The block does not come from bounce events."
+msgstr "الحظر ليس ناتجًا عن أحداث الارتداد."
+
 #: corehq/apps/hqadmin/templates/hqadmin/gir_downloader.html
 msgid ""
 "Enter a month to download all Global Impact Report data as csv for that "
@@ -32346,6 +32483,17 @@ msgstr "تنزيل كملف CSV"
 #: corehq/apps/hqadmin/templates/hqadmin/malt_downloader.html
 msgid "Enter a month to download all MALT data as csv for that month"
 msgstr "أدخل شهرًا لتنزيل جميع بيانات MALT كملف csv لهذا الشهر"
+
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/manage_template_apps.html
+#| msgid "Template Apps"
+msgid "Add Template App"
+msgstr "إضافة تطبيق قالب"
+
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
+#| msgid "Manage Template Apps"
+msgid "Save template app"
+msgstr "حفظ تطبيق القالب"
 
 #: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/manage_template_apps.html
 #: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/sectors/manage_sector_modal.html
@@ -36477,7 +36625,6 @@ msgid "Automatic Update Rule"
 msgstr "قاعدة التحديث التلقائي"
 
 #: corehq/apps/linked_domain/const.py
-#| msgid "Document Templates"
 msgid "Document Template"
 msgstr "قالب مستند"
 
@@ -36510,14 +36657,10 @@ msgid "Custom Product Data Fields"
 msgstr "حقول بيانات المنتج المخصصة"
 
 #: corehq/apps/linked_domain/document_templates.py
-#| msgid ""
-#| "Linking expressions to a remote link is not currently supported"
 msgid "Linking document templates to a remote link is not currently supported"
 msgstr "ربط قوالب المستندات برابط بعيد غير مدعوم حاليًا"
 
 #: corehq/apps/linked_domain/document_templates.py
-#| msgid ""
-#| "Endpoint does not exist in the upstream domain. Maybe it has been deleted?"
 msgid ""
 "Document template does not exist in the upstream domain. Maybe it has been "
 "deleted?"
@@ -36525,8 +36668,6 @@ msgstr "قالب المستند غير موجود في النطاق المصدر
 
 #: corehq/apps/linked_domain/document_templates.py
 #, python-brace-format
-#| msgid ""
-#| "Endpoint {name} conflicts with an existing endpoint in {domain}"
 msgid ""
 "Document template {slug} conflicts with an existing template in {domain}"
 msgstr "يتعارض قالب المستند {slug} مع قالب موجود في {domain}"
@@ -39301,6 +39442,14 @@ msgstr ""
 "                <a href=\"http://www.dimagi.com/terms/latest/aup/\"\n"
 "                target=\"_blank\">سياسة الاستخدام المقبول</a> الخاصة بـ Dimagi.\n"
 "                "
+
+#: corehq/apps/registration/forms.py
+msgid ""
+"Send me CommCare getting started resources and occasional check-ins to help "
+"me use CommCare. I can unsubscribe at any time."
+msgstr ""
+"أرسلوا إليّ موارد البدء باستخدام CommCare ورسائل متابعة بين الحين والآخر "
+"لمساعدتي على استخدام CommCare. يمكنني إلغاء الاشتراك في أي وقت."
 
 #: corehq/apps/registration/forms.py
 msgid "Choose Your Cloud Location"
@@ -60206,6 +60355,23 @@ msgstr "الأعمدة المطلوبة هي {column_names}"
 msgid "Enter valid JSON"
 msgstr "أدخل JSON صالحًا"
 
+#~ msgid ""
+#~ "\n"
+#~ "      You can also pre-pay for several months at any time by following\n"
+#~ "      <a\n"
+#~ "        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\"\n"
+#~ "        >these steps</a\n"
+#~ "      >.\n"
+#~ "    "
+#~ msgstr ""
+#~ "\n"
+#~ "      يمكنك أيضًا الدفع مقدمًا لعدة أشهر في أي وقت باتباع\n"
+#~ "      <a\n"
+#~ "        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\"\n"
+#~ "        >هذه الخطوات</a\n"
+#~ "      >.\n"
+#~ "    "
+
 #~ msgid "Generation Failed"
 #~ msgstr "فشل الإنشاء"
 
@@ -61562,9 +61728,6 @@ msgstr "أدخل JSON صالحًا"
 
 #~ msgid "You have no events"
 #~ msgstr "ليس لديك أي أحداث"
-
-#~ msgid "Loading events"
-#~ msgstr "جارٍ تحميل الأحداث"
 
 #~ msgid "Events"
 #~ msgstr "الأحداث"

@@ -1316,6 +1316,7 @@ msgstr ""
 #: corehq/apps/geospatial/templates/geospatial/partials/bootstrap3/delete_saved_area_modal.html
 #: corehq/apps/geospatial/templates/geospatial/partials/bootstrap5/delete_saved_area_modal.html
 #: corehq/apps/groups/templates/groups/group_members.html
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
 #: corehq/apps/hqadmin/templates/hqadmin/offboarding/external_platforms.html
 #: corehq/apps/hqadmin/templates/hqadmin/web_user_lookup.html
 #: corehq/apps/hqwebapp/management/commands/generate_widget_translations.py
@@ -2321,8 +2322,6 @@ msgid ""
 msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/email/downgrade.html
-#: corehq/apps/accounting/templates/accounting/email/downgrade_warning.html
-#: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
 msgid ""
 "\n"
 "      As a reminder, payments can be made via credit card, Electronic Fund\n"
@@ -2423,11 +2422,12 @@ msgstr ""
 #: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
 msgid ""
 "\n"
-"      You can also pre-pay for several months at any time by following\n"
+"      For more information on Subscription Management & Billing, please see "
+"the\n"
 "      <a\n"
 "        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/"
-"2143950358/CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\"\n"
-"        >these steps</a\n"
+"2143955299/Subscription+Management+Billing\"\n"
+"        >Help Site</a\n"
 "      >.\n"
 "    "
 msgstr ""
@@ -2447,13 +2447,10 @@ msgid ""
 "\n"
 "To see the full list of unpaid invoices you can follow this link: "
 "%(statements_url)s\n"
-"As a reminder, payments can be made via credit card, Electronic Fund "
-"Transfer (EFT), or check by following the instructions at https://"
-"dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/"
-"Subscription+Management+Billing#Payment-Methods\n"
-"You can also pre-pay for several months at any time by following the steps "
-"at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/"
-"CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
+"\n"
+"For more information on Subscription Management & Billing, please visit "
+"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/"
+"Subscription+Management+Billing\n"
 "\n"
 "If you have any questions, please don’t hesitate to contact "
 "%(contact_email)s. Thank you for using CommCare.\n"
@@ -2995,19 +2992,6 @@ msgid ""
 msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
-msgid ""
-"\n"
-"      You can also pre-pay for several months at any time by following\n"
-"      <a\n"
-"        href=\"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/"
-"2143955299/Subscription+Management+Billing#How-to-Prepay-by-Credit-or-Debit-"
-"Card\"\n"
-"        >these steps</a\n"
-"      >.\n"
-"    "
-msgstr ""
-
-#: corehq/apps/accounting/templates/accounting/email/overdue_notice.html
 #, python-format
 msgid ""
 "\n"
@@ -3054,13 +3038,6 @@ msgid ""
 "\n"
 "To see the full list of unpaid invoices you can follow this link: "
 "%(statements_url)s\n"
-"As a reminder, payments can be made via credit card, Electronic Fund "
-"Transfer (EFT), or check by following the instructions at https://"
-"dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/"
-"Subscription+Management+Billing#Payment-Methods\n"
-"You can also pre-pay for several months at any time by following the steps "
-"at https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143950358/"
-"CommCare+Subscriptions+Pricing+FAQs#Monthly-Billing\n"
 "\n"
 "Please make a payment as soon as possible for the amount due.\n"
 "If you are not able to make a payment, your subscription will be paused on "
@@ -3071,6 +3048,10 @@ msgid ""
 "If you have any questions or if you think your recent payments haven’t been "
 "reflected in this balance, please don’t hesitate to contact "
 "%(contact_email)s.\n"
+"\n"
+"For more information on Subscription Management & Billing, please visit "
+"https://dimagi.atlassian.net/wiki/spaces/commcarepublic/pages/2143955299/"
+"Subscription+Management+Billing\n"
 "\n"
 "Thanks,\n"
 "The CommCare Team\n"
@@ -3555,6 +3536,7 @@ msgstr ""
 
 #: corehq/apps/accounting/templates/accounting/invoice.html
 #: corehq/apps/hqadmin/forms.py
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
 msgid "Reason"
 msgstr ""
 
@@ -4727,8 +4709,10 @@ msgstr ""
 #: corehq/apps/domain/forms.py
 #: corehq/apps/domain/templates/domain/bootstrap3/manage_releases_by_location.html
 #: corehq/apps/domain/templates/domain/bootstrap5/manage_releases_by_location.html
-#: corehq/apps/enterprise/enterprise.py corehq/apps/hqwebapp/doc_info.py
-#: corehq/apps/linked_domain/const.py corehq/apps/public_webforms/forms.py
+#: corehq/apps/enterprise/enterprise.py
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+#: corehq/apps/hqwebapp/doc_info.py corehq/apps/linked_domain/const.py
+#: corehq/apps/public_webforms/forms.py
 #: corehq/apps/public_webforms/templates/public_webforms/partials/create_form_choices.html
 #: corehq/apps/reports/filters/forms.py corehq/apps/reports/filters/select.py
 #: corehq/apps/reports/standard/deployments.py
@@ -6870,6 +6854,7 @@ msgstr ""
 #: corehq/apps/fixtures/templates/fixtures/partials/edit_table_modal.html
 #: corehq/apps/geospatial/templates/geospatial/bootstrap3/case_management.html
 #: corehq/apps/geospatial/templates/geospatial/bootstrap5/case_management.html
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
 #: corehq/apps/hqadmin/templates/hqadmin/offboarding/external_platforms.html
 #: corehq/apps/hqadmin/templates/hqadmin/partials/pillow-operation-modal.html
 #: corehq/apps/hqmedia/templates/hqmedia/partials/bootstrap3/multimedia_uploader.html
@@ -18855,12 +18840,19 @@ msgstr ""
 msgid "Edit Document Template"
 msgstr ""
 
-#: corehq/apps/domain/calculations.py corehq/apps/users/views/mobile/users.py
+#: corehq/apps/document_templates/views.py
+msgid "Invalid login-as user {}"
+msgstr ""
+
+#: corehq/apps/domain/calculations.py
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#: corehq/apps/users/views/mobile/users.py
 msgid "yes"
 msgstr ""
 
-#: corehq/apps/domain/calculations.py corehq/apps/users/views/mobile/users.py
-#: corehq/messaging/scheduling/forms.py
+#: corehq/apps/domain/calculations.py
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#: corehq/apps/users/views/mobile/users.py corehq/messaging/scheduling/forms.py
 msgid "no"
 msgstr ""
 
@@ -28039,8 +28031,43 @@ msgstr ""
 msgid "A sector with this name already exists."
 msgstr ""
 
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+msgid "Only unregistered applications with a released build are listed."
+msgstr ""
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+msgid "Minimum plan"
+msgstr ""
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+msgid "Documentation URL"
+msgstr ""
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+msgid "Create sector labels using Manage sectors before adding a template app."
+msgstr ""
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+msgid "Select sectors"
+msgstr ""
+
+#: corehq/apps/hqadmin/manage_template_apps/forms.py
+msgid "Select an application"
+msgstr ""
+
+#: corehq/apps/hqadmin/manage_template_apps/views.py
+#, python-brace-format
+msgid ""
+"The source project space {domain} does not exist in this environment. Create "
+"it to manage template apps."
+msgstr ""
+
 #: corehq/apps/hqadmin/manage_template_apps/views.py corehq/tabs/tabclasses.py
 msgid "Manage Template Apps"
+msgstr ""
+
+#: corehq/apps/hqadmin/manage_template_apps/views.py
+msgid "Template app added."
 msgstr ""
 
 #: corehq/apps/hqadmin/manage_template_apps/views.py
@@ -28325,6 +28352,70 @@ msgstr ""
 msgid "Email status for %(email)s"
 msgstr ""
 
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+msgid "Blocked:"
+msgstr ""
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid "yes, because %(reasons)s"
+msgstr ""
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid ""
+"no, because it is whitelisted as a system email. It would otherwise be "
+"blocked because %(reasons)s."
+msgstr ""
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+msgid "Bounce events"
+msgstr ""
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid ""
+"Bounces counted toward the limit: %(count)s (%(general)s General permanent, "
+"all time + %(transient)s transient recorded in the last %(hours)s hours). "
+"The email is blocked as over_limits when this is more than %(threshold)s."
+msgstr ""
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid "Last bounce: %(last)s UTC."
+msgstr ""
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+msgid "Recorded (UTC)"
+msgstr ""
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+msgid "Kind"
+msgstr ""
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+msgid "Sub type"
+msgstr ""
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+msgid "Feedback type"
+msgstr ""
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+msgid "Destination"
+msgstr ""
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+#, python-format
+msgid ""
+"No bounce events recorded (transient bounces older than %(hours)s hours are "
+"not shown)."
+msgstr ""
+
+#: corehq/apps/hqadmin/templates/hqadmin/email_status.html
+msgid "The block does not come from bounce events."
+msgstr ""
+
 #: corehq/apps/hqadmin/templates/hqadmin/gir_downloader.html
 msgid ""
 "Enter a month to download all Global Impact Report data as csv for that month"
@@ -28342,6 +28433,15 @@ msgstr ""
 
 #: corehq/apps/hqadmin/templates/hqadmin/malt_downloader.html
 msgid "Enter a month to download all MALT data as csv for that month"
+msgstr ""
+
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/manage_template_apps.html
+msgid "Add Template App"
+msgstr ""
+
+#: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/apps/add_template_app_modal_content.html
+msgid "Save template app"
 msgstr ""
 
 #: corehq/apps/hqadmin/templates/hqadmin/manage_template_apps/manage_template_apps.html
@@ -34552,6 +34652,12 @@ msgid ""
 "                <a href=\"http://www.dimagi.com/terms/latest/aup/\"\n"
 "                target=\"_blank\">Acceptable Use Policy</a>.\n"
 "                "
+msgstr ""
+
+#: corehq/apps/registration/forms.py
+msgid ""
+"Send me CommCare getting started resources and occasional check-ins to help "
+"me use CommCare. I can unsubscribe at any time."
 msgstr ""
 
 #: corehq/apps/registration/forms.py
