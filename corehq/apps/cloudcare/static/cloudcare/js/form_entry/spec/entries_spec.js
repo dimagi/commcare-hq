@@ -721,6 +721,7 @@ describe('Entries', function () {
 
         it('Should send the login-as user', async function () {
             sinon.stub(UsersModels, 'getCurrentUser').returns({restoreAs: 'worker'});
+            entry = formUI.Question(questionJSON).entry;
             fetchStub.resolves(pdfResponse());
 
             await entry.onClickGenerate();
@@ -730,6 +731,7 @@ describe('Entries', function () {
 
         it('Should send a null login-as user if there is none', async function () {
             sinon.stub(UsersModels, 'getCurrentUser').returns({restoreAs: null});
+            entry = formUI.Question(questionJSON).entry;
             fetchStub.resolves(pdfResponse());
 
             await entry.onClickGenerate();
@@ -807,6 +809,71 @@ describe('Entries', function () {
 
             assert.isNull(entry.pdfUrl());
             assert.isTrue(revokeStub.calledOnceWith('blob:pdf'));
+        });
+
+        it('Should drop the PDF when the answer changes to an earlier partial answer', async function () {
+            fetchStub.onCall(0).resolves(failureResponse([
+                {case_id: 'b', name: 'Bob', reason: 'Missing property'},
+            ]));
+            fetchStub.onCall(1).resolves(pdfResponse());
+            fetchStub.onCall(2).resolves(pdfResponse());
+
+            await entry.onClickGenerate();
+            await entry.onClickGeneratePartial();
+            entry.answer('x y');
+            await entry.onClickGenerate();
+            assert.equal(entry.pdfUrl(), 'blob:pdf');
+            entry.answer('a c');
+
+            assert.isNull(entry.pdfUrl());
+        });
+
+        it('Should discard the PDF when the answer changes during the request', async function () {
+            fetchStub.resolves(pdfResponse());
+
+            const request = entry.onClickGenerate();
+            entry.answer('d');
+            await request;
+
+            assert.isNull(entry.pdfUrl());
+            assert.isFalse(entry.isLoading());
+        });
+
+        it('Should keep a new answer given while the remaining cases are generated', async function () {
+            fetchStub.onFirstCall().resolves(failureResponse([
+                {case_id: 'b', name: 'Bob', reason: 'Missing property'},
+            ]));
+            fetchStub.onSecondCall().resolves(pdfResponse());
+
+            await entry.onClickGenerate();
+            const request = entry.onClickGeneratePartial();
+            entry.answer('d');
+            await request;
+
+            assert.equal(entry.answer(), 'd');
+            assert.isNull(entry.pdfUrl());
+        });
+
+        it('Should clear the failure when the answer changes', async function () {
+            fetchStub.resolves(failureResponse([{case_id: 'b', name: 'Bob', reason: 'Missing property'}]));
+
+            await entry.onClickGenerate();
+            assert.isTrue(entry.hasFailureDetails());
+            entry.answer('d');
+
+            assert.isNull(entry.failure());
+            assert.isFalse(entry.hasFailureDetails());
+        });
+
+        it('Should discard the failure when the answer changes during the request', async function () {
+            fetchStub.resolves(failureResponse([{case_id: 'b', name: 'Bob', reason: 'Missing property'}]));
+
+            const request = entry.onClickGenerate();
+            entry.answer('d');
+            await request;
+
+            assert.isNull(entry.failure());
+            assert.isFalse(entry.isLoading());
         });
 
         it('Should show the error inline for request-level errors', async function () {

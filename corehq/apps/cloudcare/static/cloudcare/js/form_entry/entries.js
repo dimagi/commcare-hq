@@ -1297,8 +1297,19 @@ function RenderDocumentEntry(question, options) {
         }
     };
 
-    // Resolves to true if the PDF is generated
+    const currentBody = ko.pureComputed(options.getBody);
+    let renderedBody = null;
+
+    currentBody.subscribe(function (body) {
+        if (body !== renderedBody) {
+            self.dropPdf();
+        }
+        self.failure(null);
+    });
+
     self.generate = function (body) {
+        // not necessarily the same as body. Will mismatch for partial requests
+        const bodyAtRequest = currentBody();
         self.isLoading(true);
         self.failure(null);
         return fetch(url, {
@@ -1313,12 +1324,19 @@ function RenderDocumentEntry(question, options) {
             .then(function (response) {
                 if (response.ok) {
                     return response.blob().then(function (blob) {
+                        if (currentBody() !== bodyAtRequest) {
+                            return false;
+                        }
+                        renderedBody = body;
                         self.pdfUrl(URL.createObjectURL(blob));
                         return true;
                     });
                 }
                 if (response.status === 400) {
                     return response.json().then(function (data) {
+                        if (currentBody() !== bodyAtRequest) {
+                            return false;
+                        }
                         self.failure({
                             error: data.error || gettext("Generation Failed"),
                             failed: data.failed || [],
@@ -1338,6 +1356,10 @@ function RenderDocumentEntry(question, options) {
             });
     };
 
+    self.onClickGenerate = function () {
+        return self.generate(currentBody());
+    };
+
     self.onClickGeneratePartial = function () {};
 
     self.onFailureDetailsHidden = function () {
@@ -1349,8 +1371,8 @@ RenderDocumentEntry.prototype = Object.create(EntrySingleAnswer.prototype);
 RenderDocumentEntry.prototype.constructor = EntrySingleAnswer;
 
 /**
- * Renders the cases whose IDs are the answer, space separated, each with
- * its own properties as the template context. Sends the login-as user, if
+ * Renders the cases with IDs parsed from the answer (space separated), each
+ * with its own properties as the template context. Sends the login-as user, if
  * any, so the cases are rendered as that user.
  *
  * If some cases fail, the user can generate the PDF for the remaining
@@ -1359,20 +1381,24 @@ RenderDocumentEntry.prototype.constructor = EntrySingleAnswer;
  */
 function RenderCaseDocumentsEntry(question, options) {
     const self = this;
-    RenderDocumentEntry.call(self, question, _.extend({}, options, {urlName: 'render_document'}));
-
-    let partialAnswer = null;
-
-    // The PDF no longer matches the answer, unless the answer was set to the cases it has
-    self.answer.subscribe(function (value) {
-        if (value !== partialAnswer) {
-            self.dropPdf();
-        }
-    });
 
     const splitCaseIds = function (answer) {
         return _.compact(String(answer || '').split(/\s+/));
     };
+
+    const getBody = function (caseIds) {
+        return JSON.stringify({
+            case_ids: caseIds,
+            restore_as: UsersModels.getCurrentUser().restoreAs || null,
+        });
+    };
+
+    RenderDocumentEntry.call(self, question, _.extend({}, options, {
+        urlName: 'render_document',
+        getBody: function () {
+            return getBody(splitCaseIds(self.answer()));
+        },
+    }));
 
     const remainingCaseIds = ko.pureComputed(function () {
         const caseIds = _.uniq(splitCaseIds(self.answer()));
@@ -1384,23 +1410,11 @@ function RenderCaseDocumentsEntry(question, options) {
         return self.hasFailureDetails() && remainingCaseIds().length > 0;
     });
 
-    const generate = function (caseIds) {
-        return self.generate(JSON.stringify({
-            case_ids: caseIds,
-            restore_as: UsersModels.getCurrentUser().restoreAs || null,
-        }));
-    };
-
-    self.onClickGenerate = function () {
-        return generate(splitCaseIds(self.answer()));
-    };
-
     self.onClickGeneratePartial = function () {
         const caseIds = remainingCaseIds();
-        return generate(caseIds).then(function (generated) {
+        return self.generate(getBody(caseIds)).then(function (generated) {
             if (generated) {
-                partialAnswer = caseIds.join(' ');
-                self.answer(partialAnswer);
+                self.answer(caseIds.join(' '));
             }
         });
     };
@@ -1415,28 +1429,12 @@ RenderCaseDocumentsEntry.prototype.constructor = RenderDocumentEntry;
  * ``document_template_slug`` picks the template. The answer is not used.
  */
 function RenderContextDocumentEntry(question, options) {
-    const self = this;
-    RenderDocumentEntry.call(self, question, _.extend({}, options, {urlName: 'render_document_from_context'}));
-
-    const context = function () {
-        return question.intent().extras.context;
-    };
-    let renderedContext = null;
-
-    question.intent.subscribe(function () {
-        if (context() !== renderedContext) {
-            self.dropPdf();
-        }
-    });
-
-    self.onClickGenerate = function () {
-        const body = context();
-        return self.generate(body).then(function (generated) {
-            if (generated) {
-                renderedContext = body;
-            }
-        });
-    };
+    RenderDocumentEntry.call(this, question, _.extend({}, options, {
+        urlName: 'render_document_from_context',
+        getBody: function () {
+            return question.intent().extras.context;
+        },
+    }));
 }
 
 RenderContextDocumentEntry.prototype = Object.create(RenderDocumentEntry.prototype);
