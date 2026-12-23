@@ -675,6 +675,19 @@ describe('Entries', function () {
             );
         };
 
+        const casesJSON = function (caseIds, answer = null) {
+            return _.extend({}, questionJSON, {
+                datatype: constants.INTENT,
+                style: { raw: 'intent:print' },
+                answer: answer,
+                intent: {
+                    id: 'print',
+                    class: constants.RENDER_DOCUMENT,
+                    extras: caseIds ? { case_ids: JSON.stringify(caseIds) } : {},
+                },
+            });
+        };
+
         before(function () {
             initialPageData.registerUrl('render_document', '/render_document/');
             initialPageData.registerUrl('render_document_from_context', '/render_document_from_context/');
@@ -689,10 +702,7 @@ describe('Entries', function () {
         });
 
         beforeEach(function () {
-            questionJSON.datatype = constants.STRING;
-            questionJSON.style = { raw: constants.RENDER_DOCUMENT };
-            questionJSON.answer = 'a b c';
-            entry = formUI.Question(questionJSON).entry;
+            entry = formUI.Question(casesJSON(['a', 'b', 'c'])).entry;
             fetchStub = sinon.stub(window, 'fetch');
             sinon.stub(URL, 'createObjectURL').returns('blob:pdf');
             revokeStub = sinon.stub(URL, 'revokeObjectURL');
@@ -703,7 +713,8 @@ describe('Entries', function () {
             sinon.restore();
         });
 
-        it('Should link to the PDF and leave the answer unchanged', async function () {
+        it('Should link to the PDF and set the answer to its cases', async function () {
+            assert.isTrue(entry.question.isFetchButton);
             assert.equal(entry.templateType, 'fetch_value');
             fetchStub.resolves(pdfResponse());
 
@@ -714,14 +725,14 @@ describe('Entries', function () {
             assert.deepEqual(JSON.parse(fetchStub.firstCall.args[1].body).case_ids, ['a', 'b', 'c']);
             assert.equal(entry.pdfUrl(), 'blob:pdf');
             assert.equal(entry.answer(), 'a b c');
-            assert.isFalse(spy.called);
+            assert.isTrue(spy.calledOnce);
             assert.isNull(entry.failure());
             assert.isFalse(entry.isLoading());
         });
 
         it('Should send the login-as user', async function () {
             sinon.stub(UsersModels, 'getCurrentUser').returns({restoreAs: 'worker'});
-            entry = formUI.Question(questionJSON).entry;
+            entry = formUI.Question(casesJSON(['a', 'b', 'c'])).entry;
             fetchStub.resolves(pdfResponse());
 
             await entry.onClickGenerate();
@@ -731,7 +742,7 @@ describe('Entries', function () {
 
         it('Should send a null login-as user if there is none', async function () {
             sinon.stub(UsersModels, 'getCurrentUser').returns({restoreAs: null});
-            entry = formUI.Question(questionJSON).entry;
+            entry = formUI.Question(casesJSON(['a', 'b', 'c'])).entry;
             fetchStub.resolves(pdfResponse());
 
             await entry.onClickGenerate();
@@ -751,13 +762,12 @@ describe('Entries', function () {
             assert.isTrue(entry.hasFailureDetails());
             assert.isTrue(entry.canGeneratePartial());
             assert.isNull(entry.pdfUrl());
-            assert.equal(entry.answer(), 'a b c');
+            assert.isNull(entry.answer());
             assert.isFalse(spy.called);
         });
 
         it('Should not offer to generate the remaining cases when every case failed', async function () {
-            questionJSON.answer = 'a b a';
-            entry = formUI.Question(questionJSON).entry;
+            entry = formUI.Question(casesJSON(['a', 'b', 'a'])).entry;
             fetchStub.resolves(failureResponse([
                 {case_id: 'a', name: '', reason: 'Not found'},
                 {case_id: 'b', name: 'Bob', reason: 'Missing property'},
@@ -770,8 +780,7 @@ describe('Entries', function () {
         });
 
         it('Should generate the remaining cases and set the answer to them', async function () {
-            questionJSON.answer = 'a b c a';
-            entry = formUI.Question(questionJSON).entry;
+            entry = formUI.Question(casesJSON(['a', 'b', 'c', 'a'])).entry;
             fetchStub.onFirstCall().resolves(failureResponse([
                 {case_id: 'b', name: 'Bob', reason: 'Missing property'},
             ]));
@@ -801,45 +810,65 @@ describe('Entries', function () {
             assert.isNull(entry.pdfUrl());
         });
 
-        it('Should drop the PDF when the answer changes', async function () {
+        it('Should keep the PDF and answer when the extra is unchanged', async function () {
+            const form = formUI.Form({tree: [casesJSON(['a', 'b'])]});
+            entry = form.children()[0].children()[0].entry;
             fetchStub.resolves(pdfResponse());
 
             await entry.onClickGenerate();
-            entry.answer('d');
+            form.fromJS({children: [casesJSON(['a', 'b'], 'a b')]});
+            this.clock.tick(1000);
+
+            assert.equal(entry.pdfUrl(), 'blob:pdf');
+            assert.equal(entry.answer(), 'a b');
+        });
+
+        it('Should drop the PDF and clear the answer when the extra changes', async function () {
+            const form = formUI.Form({tree: [casesJSON(['a', 'b'])]});
+            entry = form.children()[0].children()[0].entry;
+            fetchStub.resolves(pdfResponse());
+
+            await entry.onClickGenerate();
+            form.fromJS({children: [casesJSON(['a', 'b'], 'a b')]});
+            // The server does not know yet that the answer is outdated
+            form.fromJS({children: [casesJSON(['x', 'y'], 'a b')]});
+            this.clock.tick(1000);
 
             assert.isNull(entry.pdfUrl());
             assert.isTrue(revokeStub.calledOnceWith('blob:pdf'));
+            assert.isNull(entry.answer());
+            assert.isNull(spy.lastCall.args[1].answer());
         });
 
-        it('Should drop the PDF when the answer changes to an earlier partial answer', async function () {
-            fetchStub.onCall(0).resolves(failureResponse([
+        it('Should drop a partial PDF and its answer when the extra changes to the same cases', async function () {
+            fetchStub.onFirstCall().resolves(failureResponse([
                 {case_id: 'b', name: 'Bob', reason: 'Missing property'},
             ]));
-            fetchStub.onCall(1).resolves(pdfResponse());
-            fetchStub.onCall(2).resolves(pdfResponse());
+            fetchStub.onSecondCall().resolves(pdfResponse());
 
             await entry.onClickGenerate();
             await entry.onClickGeneratePartial();
-            entry.answer('x y');
-            await entry.onClickGenerate();
-            assert.equal(entry.pdfUrl(), 'blob:pdf');
-            entry.answer('a c');
+            assert.equal(entry.answer(), 'a c');
+            entry.question.fromJS(casesJSON(['a', 'c'], 'a c'));
+            this.clock.tick(1000);
 
             assert.isNull(entry.pdfUrl());
+            assert.isNull(entry.answer());
         });
 
-        it('Should discard the PDF when the answer changes during the request', async function () {
+        it('Should discard the PDF when the extra changes during the request', async function () {
             fetchStub.resolves(pdfResponse());
 
             const request = entry.onClickGenerate();
-            entry.answer('d');
+            entry.question.fromJS(casesJSON(['x', 'y']));
             await request;
 
             assert.isNull(entry.pdfUrl());
+            assert.isNull(entry.answer());
             assert.isFalse(entry.isLoading());
         });
 
-        it('Should keep a new answer given while the remaining cases are generated', async function () {
+        it('Should discard a partial PDF when the extra changes during the request', async function () {
             fetchStub.onFirstCall().resolves(failureResponse([
                 {case_id: 'b', name: 'Bob', reason: 'Missing property'},
             ]));
@@ -847,33 +876,55 @@ describe('Entries', function () {
 
             await entry.onClickGenerate();
             const request = entry.onClickGeneratePartial();
-            entry.answer('d');
+            entry.question.fromJS(casesJSON(['x', 'y']));
             await request;
 
-            assert.equal(entry.answer(), 'd');
             assert.isNull(entry.pdfUrl());
+            assert.isNull(entry.answer());
         });
 
-        it('Should clear the failure when the answer changes', async function () {
+        it('Should send no cases when the extra is missing', async function () {
+            entry = formUI.Question(casesJSON(null)).entry;
+            fetchStub.resolves(failureResponse([]));
+
+            await entry.onClickGenerate();
+
+            assert.deepEqual(JSON.parse(fetchStub.firstCall.args[1].body).case_ids, []);
+        });
+
+        it('Should clear the failure when the extra changes', async function () {
             fetchStub.resolves(failureResponse([{case_id: 'b', name: 'Bob', reason: 'Missing property'}]));
 
             await entry.onClickGenerate();
             assert.isTrue(entry.hasFailureDetails());
-            entry.answer('d');
+            entry.question.fromJS(casesJSON(['x', 'y']));
 
             assert.isNull(entry.failure());
             assert.isFalse(entry.hasFailureDetails());
         });
 
-        it('Should discard the failure when the answer changes during the request', async function () {
+        it('Should discard the failure when the extra changes during the request', async function () {
             fetchStub.resolves(failureResponse([{case_id: 'b', name: 'Bob', reason: 'Missing property'}]));
 
             const request = entry.onClickGenerate();
-            entry.answer('d');
+            entry.question.fromJS(casesJSON(['x', 'y']));
             await request;
 
             assert.isNull(entry.failure());
             assert.isFalse(entry.isLoading());
+        });
+
+        it('Should send an extra that is not JSON as is, for the server to reject', async function () {
+            const json = casesJSON(null);
+            json.intent.extras.case_ids = 'a b';
+            entry = formUI.Question(json).entry;
+            fetchStub.resolves(failureResponse([]));
+
+            await entry.onClickGenerate();
+
+            assert.equal(JSON.parse(fetchStub.firstCall.args[1].body).case_ids, 'a b');
+            assert.isNotNull(entry.failure());
+            assert.isFalse(entry.canGeneratePartial());
         });
 
         it('Should show the error inline for request-level errors', async function () {
@@ -894,7 +945,7 @@ describe('Entries', function () {
             assert.equal(entry.failure().error, "Generation Failed");
             assert.isFalse(entry.hasFailureDetails());
             assert.isNull(entry.pdfUrl());
-            assert.equal(entry.answer(), 'a b c');
+            assert.isNull(entry.answer());
         });
 
         it('Should show a generic message for a 400 without JSON', async function () {

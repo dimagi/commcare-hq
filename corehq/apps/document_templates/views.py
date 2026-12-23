@@ -393,7 +393,10 @@ def render_document(request, domain):
         if not is_permitted:
             return JsonResponse({'error': message, 'failed': []}, status=403)
     try:
-        pdf = render_case_documents(domain, data['case_ids'], user)
+        case_ids = data.get('case_ids')
+        if not isinstance(case_ids, list):
+            raise CaseDocumentError(gettext('"case_ids" must be a JSON array'))
+        pdf = render_case_documents(domain, case_ids, user)
     except CaseDocumentError as error:
         return _render_failed(domain, error)
     return _pdf_response(pdf)

@@ -46,9 +46,9 @@ export default {
     GROUP_BORDER: 'group-border',
     HINT_AS_PLACEHOLDER: 'hint-as-placeholder',
     RECEIVER_FIELD_INDEXED: 'indexed',
-    RENDER_DOCUMENT: 'render-document',
 
     // Intent callout classes
+    RENDER_DOCUMENT: 'render-document',
     RENDER_DOCUMENT_CONTEXT: 'render-document-context',
 
     // Note it's important to differentiate these two

@@ -936,9 +936,9 @@ function Question(json, parent) {
     });
 
     self.isButton = self.datatype() === 'select' && self.stylesContains(constants.BUTTON_SELECT);
-    self.isFetchButton = (
-        (self.datatype() === constants.STRING && self.stylesContains(constants.RENDER_DOCUMENT))
-        || (self.datatype() === constants.INTENT && _.result(self.intent(), 'class') === constants.RENDER_DOCUMENT_CONTEXT)
+    self.isFetchButton = self.datatype() === constants.INTENT && _.contains(
+        [constants.RENDER_DOCUMENT, constants.RENDER_DOCUMENT_CONTEXT],
+        _.result(self.intent(), 'class'),
     );
     self.isLabel = self.datatype() === 'info';
     self.hasLabelContent = ko.computed(function () {

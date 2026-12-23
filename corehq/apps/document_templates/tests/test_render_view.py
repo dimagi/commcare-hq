@@ -68,6 +68,15 @@ def test_the_pdf_is_returned():
     assert response['X-Content-Type-Options'] == 'nosniff'
 
 
+@pytest.mark.parametrize('case_ids', [None, 'abc def', {'a': 1}, 5])
+def test_case_ids_that_are_not_a_list_are_a_400(case_ids):
+    with patch(RENDER) as render:
+        response = _post(case_ids)
+    render.assert_not_called()
+    assert response.status_code == 400
+    assert json.loads(response.content) == {'error': '"case_ids" must be a JSON array', 'failed': []}
+
+
 def test_cases_are_rendered_for_the_login_as_user():
     with (
         patch(GET_USER, return_value=LOGIN_AS_USER) as get_user,
