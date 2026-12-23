@@ -1263,6 +1263,9 @@ GeoPointEntry.prototype.constructor = EntryArrayAnswer;
  * A failure is shown inline, or in a modal if the server lists failure
  * details. Subclasses that can generate a PDF without the failed parts
  * override ``canGeneratePartial`` and ``onClickGeneratePartial``.
+ *
+ * The optional extras ``download_label`` and ``generate_remaining_label``
+ * replace the default texts of the link and the button for the partial PDF.
  */
 function RenderDocumentEntry(question, options) {
     const self = this;
@@ -1280,6 +1283,14 @@ function RenderDocumentEntry(question, options) {
             ko.utils.unwrapObservable(question.caption_markdown) ||
             ko.utils.unwrapObservable(question.caption)
         );
+    });
+
+    self.downloadLabel = ko.pureComputed(function () {
+        return question.intent().extras.download_label;
+    });
+
+    self.generateRemainingLabel = ko.pureComputed(function () {
+        return question.intent().extras.generate_remaining_label;
     });
 
     self.hasFailureDetails = ko.pureComputed(function () {

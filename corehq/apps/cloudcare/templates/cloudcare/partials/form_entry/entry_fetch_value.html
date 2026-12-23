@@ -21,7 +21,12 @@
     data-bind="attr: {href: pdfUrl}, visible: pdfUrl"
   >
     <i class="fa fa-download" aria-hidden="true"></i>
+    <!-- ko if: downloadLabel -->
+    <span data-bind="text: downloadLabel"></span>
+    <!-- /ko -->
+    <!-- ko ifnot: downloadLabel -->
     {% trans "Download" %}
+    <!-- /ko -->
   </a>
   <!-- ko if: failure() && !hasFailureDetails() -->
   <div
@@ -73,7 +78,12 @@
             class="btn btn-primary"
             data-bind="click: onClickGeneratePartial, visible: canGeneratePartial"
           >
+            <!-- ko if: generateRemainingLabel -->
+            <span data-bind="text: generateRemainingLabel"></span>
+            <!-- /ko -->
+            <!-- ko ifnot: generateRemainingLabel -->
             {% trans "Generate for remaining cases" %}
+            <!-- /ko -->
           </button>
         </div>
       </div>

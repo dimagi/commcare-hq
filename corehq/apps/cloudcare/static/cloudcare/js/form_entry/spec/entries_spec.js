@@ -927,6 +927,28 @@ describe('Entries', function () {
             assert.isFalse(entry.canGeneratePartial());
         });
 
+        it('Should take the labels from the extras and keep the PDF when they change', async function () {
+            const json = casesJSON(['a', 'b']);
+            assert.isUndefined(entry.downloadLabel());
+            assert.isUndefined(entry.generateRemainingLabel());
+
+            _.extend(json.intent.extras, {download_label: 'Open letters', generate_remaining_label: 'Skip them'});
+            entry = formUI.Question(json).entry;
+            fetchStub.resolves(pdfResponse());
+            await entry.onClickGenerate();
+            assert.equal(entry.downloadLabel(), 'Open letters');
+            assert.equal(entry.generateRemainingLabel(), 'Skip them');
+
+            const newJSON = casesJSON(['a', 'b'], 'a b');
+            newJSON.intent.extras.download_label = 'Open 2 letters';
+            entry.question.fromJS(newJSON);
+            this.clock.tick(1000);
+
+            assert.equal(entry.downloadLabel(), 'Open 2 letters');
+            assert.equal(entry.pdfUrl(), 'blob:pdf');
+            assert.equal(entry.answer(), 'a b');
+        });
+
         it('Should show the error inline for request-level errors', async function () {
             fetchStub.resolves(failureResponse([]));
 
