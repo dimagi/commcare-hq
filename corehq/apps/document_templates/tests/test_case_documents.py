@@ -13,11 +13,12 @@ from corehq.apps.document_templates.case_documents import (
     CaseDocumentError,
     Failure,
     render_case_documents,
+    render_context_document,
 )
 from corehq.apps.document_templates.images import load_images, save_image
 from corehq.apps.document_templates.models import Area, Template
 from corehq.apps.document_templates.rendering import generate_document
-from corehq.apps.document_templates.tests.utils import delete_image
+from corehq.apps.document_templates.tests.utils import delete_image, make_image
 from corehq.form_processor.tests.utils import (
     FormProcessorTestUtils,
     create_case,
@@ -226,3 +227,68 @@ class TestBuildCasePdf(TestCase):
             Failure(carol.case_id, 'Carol', "body: 'first_name' is undefined"),
             Failure(dan.case_id, 'Dan', 'address does not fit its area'),
         ]
+
+
+class TestRenderContextDocument(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        Template.objects.create(
+            domain=DOMAIN, name='Welcome', slug='welcome',
+            areas={'body': Area(value='Hello {{ first_name }}')},
+        )
+        Template.objects.create(
+            domain=OTHER_DOMAIN, name='Theirs', slug='theirs',
+            areas={'body': Area(value='Theirs')},
+        )
+        Template.objects.create(domain=DOMAIN, name='Retired', slug='retired', areas={}, deleted=True)
+
+    def _error(self, context):
+        with pytest.raises(CaseDocumentError) as error:
+            render_context_document(DOMAIN, context)
+        assert error.value.failures == []
+        return error.value.message
+
+    def test_context_is_rendered(self):
+        context = {'document_template_slug': 'welcome', 'first_name': 'Alice'}
+        with patch(
+            'corehq.apps.document_templates.rendering.generate_document', wraps=generate_document,
+        ) as generate:
+            pdf = render_context_document(DOMAIN, context)
+        generate.assert_called_once()
+        assert generate.call_args.args[1] == context
+        assert pdf.startswith(b'%PDF')
+
+    def test_image_areas_are_drawn(self):
+        image_id = save_image(DOMAIN, SimpleUploadedFile('logo.png', make_image()))
+        self.addCleanup(delete_image, image_id)
+        Template.objects.create(
+            domain=DOMAIN, name='Logo', slug='logo',
+            areas={'header': Area(type='image', value=image_id), 'body': Area(value='Hello')},
+        )
+        assert b'/Subtype /Image' in render_context_document(DOMAIN, {'document_template_slug': 'logo'})
+
+    def test_image_of_another_domain_fails_with_the_template_slug(self):
+        image_id = save_image(OTHER_DOMAIN, SimpleUploadedFile('logo.png', make_image()))
+        self.addCleanup(delete_image, image_id)
+        Template.objects.create(
+            domain=DOMAIN, name='Logo', slug='logo',
+            areas={'header': Area(type='image', value=image_id), 'body': Area(value='Hello')},
+        )
+        message = self._error({'document_template_slug': 'logo'})
+        assert message.startswith('Template logo: header: The image does not exist')
+
+    def test_missing_slug_is_an_error(self):
+        assert self._error({'first_name': 'Alice'}) == 'No property "document_template_slug" defined'
+
+    def test_unknown_slug_is_an_error(self):
+        assert self._error({'document_template_slug': 'nope'}) == 'No template with slug "nope"'
+
+    def test_template_of_another_domain_is_not_used(self):
+        assert self._error({'document_template_slug': 'theirs'}) == 'No template with slug "theirs"'
+
+    def test_deleted_template_is_not_used(self):
+        assert self._error({'document_template_slug': 'retired'}) == 'No template with slug "retired"'
+
+    def test_missing_variable_is_an_error(self):
+        assert self._error({'document_template_slug': 'welcome'}) == "body: 'first_name' is undefined"
