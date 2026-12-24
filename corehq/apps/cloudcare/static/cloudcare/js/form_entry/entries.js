@@ -1252,22 +1252,27 @@ GeoPointEntry.prototype = Object.create(EntryArrayAnswer.prototype);
 GeoPointEntry.prototype.constructor = EntryArrayAnswer;
 
 /**
- * An entry that sends the answer (space separated case IDs) and the login-as
- * user, if any, to the 'render_document' HQ endpoint. Once the PDF is
+ * Base for intent callouts that post a request body to an HQ endpoint that
+ * renders document templates, given as ``options.urlName``. Once the PDF is
  * generated, the button is replaced by a link that opens it, so no popup
  * blocker gets in the way.
  *
- * If some cases fail, they are listed in a modal, and the user can generate
- * the PDF for the remaining cases. The answer is then replaced with their
- * IDs, so the form acts on the cases that were printed.
+ * ``options.getBody`` returns the request body for the current extras. The
+ * PDF is dropped when it changes.
+ *
+ * A failure is shown inline, or in a modal if the server lists failure
+ * details. Subclasses that can generate a PDF without the failed parts
+ * override ``canGeneratePartial`` and ``onClickGeneratePartial``.
+ *
+ * The optional extras ``download_label`` and ``generate_remaining_label``
+ * replace the default texts of the link and the button for the partial PDF.
  */
 function RenderDocumentEntry(question, options) {
     const self = this;
     EntrySingleAnswer.call(self, question, options);
     self.templateType = 'fetch_value';
 
-    const url = initialPageData.reverse('render_document');
-    let renderedAnswer = null;
+    const url = initialPageData.reverse(options.urlName);
 
     self.isLoading = ko.observable(false);
     self.failure = ko.observable(null);
@@ -1280,41 +1285,43 @@ function RenderDocumentEntry(question, options) {
         );
     });
 
-    self.hasFailedCases = ko.pureComputed(function () {
+    self.downloadLabel = ko.pureComputed(function () {
+        return question.intent().extras.download_label;
+    });
+
+    self.generateRemainingLabel = ko.pureComputed(function () {
+        return question.intent().extras.generate_remaining_label;
+    });
+
+    self.hasFailureDetails = ko.pureComputed(function () {
         return Boolean(self.failure() && self.failure().failed.length);
     });
 
-    const splitCaseIds = function (answer) {
-        return _.compact(String(answer || '').split(/\s+/));
-    };
-
-    const remainingCaseIds = ko.pureComputed(function () {
-        const caseIds = _.uniq(splitCaseIds(self.answer()));
-        const failedIds = self.failure() ? _.pluck(self.failure().failed, 'case_id') : [];
-        return _.difference(caseIds, failedIds);
+    self.canGeneratePartial = ko.pureComputed(function () {
+        return false;
     });
 
-    self.canGenerateRemaining = ko.pureComputed(function () {
-        return self.hasFailedCases() && remainingCaseIds().length > 0;
-    });
-
-    // The PDF no longer matches the answer
-    self.answer.subscribe(function (value) {
-        if (value !== renderedAnswer && self.pdfUrl()) {
+    self.dropPdf = function () {
+        if (self.pdfUrl()) {
             URL.revokeObjectURL(self.pdfUrl());
             self.pdfUrl(null);
         }
+    };
+
+    self.currentBody = ko.pureComputed(options.getBody);
+    self.currentBody.subscribe(function () {
+        self.dropPdf();
+        self.failure(null);
     });
 
-    const generate = function (caseIds) {
+    self.generate = function (body) {
+        // not necessarily the same as body. Will mismatch for partial requests
+        const bodyAtRequest = self.currentBody();
         self.isLoading(true);
         self.failure(null);
         return fetch(url, {
             method: 'POST',
-            body: JSON.stringify({
-                case_ids: caseIds,
-                restore_as: UsersModels.getCurrentUser().restoreAs || null,
-            }),
+            body: body,
             redirect: 'manual',
             headers: {
                 "Content-Type": "application/json",
@@ -1324,17 +1331,23 @@ function RenderDocumentEntry(question, options) {
             .then(function (response) {
                 if (response.ok) {
                     return response.blob().then(function (blob) {
-                        renderedAnswer = caseIds.join(' ');
-                        self.answer(renderedAnswer);
+                        if (self.currentBody() !== bodyAtRequest) {
+                            return false;
+                        }
                         self.pdfUrl(URL.createObjectURL(blob));
+                        return true;
                     });
                 }
                 if (response.status === 400) {
                     return response.json().then(function (data) {
+                        if (self.currentBody() !== bodyAtRequest) {
+                            return false;
+                        }
                         self.failure({
                             error: data.error || gettext("Generation Failed"),
                             failed: data.failed || [],
                         });
+                        return false;
                     });
                 }
                 throw new Error("Request failed: " + response.status);
@@ -1342,6 +1355,7 @@ function RenderDocumentEntry(question, options) {
             .catch(function (error) {
                 window.console.error(error);
                 self.failure({error: gettext("Generation Failed"), failed: []});
+                return false;
             })
             .finally(function () {
                 self.isLoading(false);
@@ -1349,20 +1363,108 @@ function RenderDocumentEntry(question, options) {
     };
 
     self.onClickGenerate = function () {
-        return generate(splitCaseIds(self.answer()));
+        return self.generate(self.currentBody());
     };
 
-    self.onClickGenerateRemaining = function () {
-        return generate(remainingCaseIds());
-    };
+    self.onClickGeneratePartial = function () {};
 
-    self.onFailuresHidden = function () {
+    self.onFailureDetailsHidden = function () {
         self.failure(null);
     };
 }
 
 RenderDocumentEntry.prototype = Object.create(EntrySingleAnswer.prototype);
 RenderDocumentEntry.prototype.constructor = EntrySingleAnswer;
+
+/**
+ * An intent callout that renders the cases in its ``case_ids`` extra, a JSON
+ * array, each with its own properties as the template context. Sends the
+ * login-as user, if any, so the cases are rendered as that user.
+ *
+ * The answer is set to the IDs of the cases in the PDF, space separated, so the
+ * form can act on the cases that were printed. If some cases fail, the user can
+ * generate the PDF for the remaining cases. The answer is cleared when the extra
+ * changes, so the extra must not depend on the answer.
+ */
+function RenderCaseDocumentsEntry(question, options) {
+    const self = this;
+
+    const getCaseIds = function () {
+        const caseIds = question.intent().extras.case_ids || '[]';
+        try {
+            return JSON.parse(caseIds);
+        } catch {
+            return caseIds;     // rejected by the server, which shows the error on click
+        }
+    };
+
+    const getBody = function (caseIds) {
+        return JSON.stringify({
+            case_ids: caseIds,
+            restore_as: UsersModels.getCurrentUser().restoreAs || null,
+        });
+    };
+
+    RenderDocumentEntry.call(self, question, _.extend({}, options, {
+        urlName: 'render_document',
+        getBody: function () {
+            return getBody(getCaseIds());
+        },
+    }));
+
+    self.currentBody.subscribe(function () {
+        // The new extra and the old answer arrive in the same formplayer response, and the extra
+        // is applied first. Defer, or the old answer would overwrite the cleared one.
+        _.defer(function () {
+            self.answer(constants.NO_ANSWER);
+        });
+    });
+
+    const remainingCaseIds = ko.pureComputed(function () {
+        const failedIds = self.failure() ? _.pluck(self.failure().failed, 'case_id') : [];
+        return _.difference(_.uniq(getCaseIds()), failedIds);
+    });
+
+    self.canGeneratePartial = ko.pureComputed(function () {
+        return self.hasFailureDetails() && remainingCaseIds().length > 0;
+    });
+
+    const generateAndSetAnswer = function (caseIds) {
+        return self.generate(getBody(caseIds)).then(function (generated) {
+            if (generated) {
+                self.answer(caseIds.join(' '));
+            }
+        });
+    };
+
+    self.onClickGenerate = function () {
+        return generateAndSetAnswer(getCaseIds());
+    };
+
+    self.onClickGeneratePartial = function () {
+        return generateAndSetAnswer(remainingCaseIds());
+    };
+}
+
+RenderCaseDocumentsEntry.prototype = Object.create(RenderDocumentEntry.prototype);
+RenderCaseDocumentsEntry.prototype.constructor = RenderDocumentEntry;
+
+/**
+ * An intent callout that renders one document with its ``context`` extra,
+ * a JSON object, as the template context. The object's
+ * ``document_template_slug`` picks the template. The answer is not used.
+ */
+function RenderContextDocumentEntry(question, options) {
+    RenderDocumentEntry.call(this, question, _.extend({}, options, {
+        urlName: 'render_document_from_context',
+        getBody: function () {
+            return question.intent().extras.context;
+        },
+    }));
+}
+
+RenderContextDocumentEntry.prototype = Object.create(RenderDocumentEntry.prototype);
+RenderContextDocumentEntry.prototype.constructor = RenderDocumentEntry;
 
 /**
  * Gets the entry based on the datatype of the Question
@@ -1384,6 +1486,16 @@ function getEntry(question) {
     var broadcastStyles = question.stylesContaining(/broadcast-*/);
 
     switch (question.datatype()) {
+        case constants.INTENT:
+            switch (_.result(question.intent(), 'class')) {
+                case constants.RENDER_DOCUMENT:
+                    entry = new RenderCaseDocumentsEntry(question, options);
+                    break;
+                case constants.RENDER_DOCUMENT_CONTEXT:
+                    entry = new RenderContextDocumentEntry(question, options);
+                    break;
+            }
+            break;
         case constants.STRING:
             // Barcode uses text box for CloudCare so it's possible to still enter a barcode field
         case constants.BARCODE:     // eslint-disable-line no-fallthrough
@@ -1403,8 +1515,6 @@ function getEntry(question) {
                     window.console.warn('No active entry for: ' + question.datatype());
                     entry = new UnsupportedEntry(question, options);
                 }
-            } else if (question.stylesContains(constants.RENDER_DOCUMENT)) {
-                entry = new RenderDocumentEntry(question, options);
             } else if (question.stylesContains(constants.NUMERIC)) {
                 entry = new PhoneEntry(question, options);
             } else {

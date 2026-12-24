@@ -272,6 +272,11 @@ Container.prototype.fromJS = function (json) {
                     // at the very least we can skip entirely when there's no change.
                     delete options.data.choices;
                 }
+                if (options.target.intent) {
+                    // replaced as a whole, so extras that are no longer sent are dropped
+                    options.target.intent(options.data.intent || null);
+                    delete options.data.intent;
+                }
                 return options.target;
             },
             key: function (data) {
@@ -931,10 +936,10 @@ function Question(json, parent) {
     });
 
     self.isButton = self.datatype() === 'select' && self.stylesContains(constants.BUTTON_SELECT);
-    self.isFetchButton = self.datatype() === constants.STRING && self.stylesContains(constants.RENDER_DOCUMENT);
+    self.isIntent = self.datatype() === constants.INTENT;
     self.isLabel = self.datatype() === 'info';
     self.hasLabelContent = ko.computed(function () {
-        return !self.isButton && !self.isFetchButton && (
+        return !self.isButton && !self.isIntent && (
             ko.utils.unwrapObservable(self.caption)
             || ko.utils.unwrapObservable(self.caption_markdown)
             || ko.utils.unwrapObservable(self.help)
@@ -1036,17 +1041,23 @@ Question.prototype.fromJS = function (json) {
                 return options.data ? markdown.render(options.data) : null;
             },
         },
-    hint: {
-                update: function (options) {
-                    if (self.stylesContains(constants.HINT_AS_PLACEHOLDER)) {
-                        return options.data || null;
-                    }
-                    return options.data ? markdown.render(options.data) : null;
-                },
+        hint: {
+            update: function (options) {
+                if (self.stylesContains(constants.HINT_AS_PLACEHOLDER)) {
+                    return options.data || null;
+                }
+                return options.data ? markdown.render(options.data) : null;
             },
-        };
+        },
+        ignore: ['intent'],
+    };
 
     ko.mapping.fromJS(json, mapping, self);
+
+    if (!self.intent) {
+        self.intent = ko.observable(null);
+    }
+    self.intent(json.intent || null);
 };
 
 /**
