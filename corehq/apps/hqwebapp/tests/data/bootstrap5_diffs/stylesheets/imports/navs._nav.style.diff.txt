@@ -1,15 +1,23 @@
 --- 
 +++ 
-@@ -3,7 +3,7 @@
+@@ -2,8 +2,15 @@
+   min-height: 1000px;
  }
  
++// The row is a flexbox, which would stretch the content to the height of the sidebar.
++// layout.js would take that for the height of the content and never lower the min-height above.
++// The body of the app manager needs the stretched height.
++#hq-content:not(.appmanager-main-container) {
++  align-self: flex-start;
++}
++
  .col-hq-sidebar {
 -  background-color: darken(@cc-bg, 2);
 +  background-color: darken($cc-bg, 2);
    padding: 0;
    padding-bottom: 20px;
  }
-@@ -16,7 +16,7 @@
+@@ -16,7 +23,7 @@
    &.nav > li {
      a {
        padding: 3px 20px;
@@ -18,7 +26,7 @@
      }
      > a:hover {
        background-color: #dbdbdb;
-@@ -26,9 +26,12 @@
+@@ -26,9 +33,12 @@
        width: 16px;
      }
    }
@@ -34,7 +42,7 @@
        color: #ffffff;
      }
    }
-@@ -40,7 +43,7 @@
+@@ -40,7 +50,7 @@
      margin: 8px 10px;
      overflow: hidden;
      background-color: white;
@@ -43,7 +51,7 @@
    }
    .nav-input {
      padding: 3px 20px;
-@@ -58,6 +61,7 @@
+@@ -58,6 +68,7 @@
  .nav-main-icon {
    font-size: 1.7em;
    line-height: 0.7em;
@@ -51,7 +59,7 @@
  }
  
  .text-hq-nav-header {
-@@ -72,10 +76,10 @@
+@@ -72,10 +83,10 @@
  }
  
  .nav > li > a {
