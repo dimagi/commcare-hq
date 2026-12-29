@@ -1,0 +1,13 @@
+{% extends "hqwebapp/tables/bootstrap5_htmx.html" %}
+{% load i18n %}
+
+{% block no_results_table %}
+  <p class="text-muted">{% trans "No document templates configured." %}</p>
+{% endblock no_results_table %}
+
+{% block after_table %}
+  {{ block.super }}
+  {% for row in table.paginated_rows %}
+    {% include "document_templates/partials/delete_modal.html" with template=row.record domain=table.domain %}
+  {% endfor %}
+{% endblock after_table %}
