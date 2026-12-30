@@ -41,7 +41,7 @@
               </select>
             </td>
             <td>
-              <input class="form-control" type="text" x-model="version.label">
+              <input class="form-control" type="text" x-model="version.label" @keydown.enter.prevent="addVersion()">
             </td>
             <td>
               <input type="checkbox" value="superuser-only" x-model="version.superuser_only"/>
