@@ -15,6 +15,15 @@ from corehq.util.models import (
 )
 
 
+def get_blocked_emails(emails):
+    whitelisted_emails = set(get_emails_to_never_bounce())
+    return {
+        email
+        for email in emails
+        if email not in whitelisted_emails and get_block_reason(email)
+    }
+
+
 def get_block_reason(email):
     """
     The first reason ``email`` is blocked from being sent to, or None.
