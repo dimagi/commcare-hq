@@ -19,8 +19,8 @@
   <div class="card-header">{% trans "Menu Options" %}</div>
   <div class="card-body">
     <div class="card-text">
-      <form id="menu-form" method="POST" x-data="buildsMenu">{% csrf_token %}
-        <input type="hidden" name="doc" :value="docJSON">
+      <form id="menu-form" method="POST" x-data="buildsMenu" @submit="$refs.doc.value = serializeDoc()">{% csrf_token %}
+        <input type="hidden" name="doc" x-ref="doc">
         <table id="menu-table" class="table table-striped">
           <thead>
           <tr>

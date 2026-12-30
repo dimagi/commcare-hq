@@ -38,7 +38,7 @@ Alpine.data("buildsMenu", () => {
             this.versions = this.versions.filter((v) => v !== version);
         },
 
-        get docJSON() {
+        serializeDoc() {
             const buildSpec = (version) => ({
                 version: version,
                 build_number: null,
