@@ -8,6 +8,7 @@ from corehq.apps.document_templates.views import (
     download_area_image,
     preview_document,
     render_document,
+    render_document_from_context,
     upload_area_image,
     preview_document_variables,
 )
@@ -28,6 +29,11 @@ urlpatterns = [
     path('templates/preview/variables/', preview_document_variables, name='preview_document_variables'),
     path('templates/preview/', preview_document, name='preview_document'),
     path('templates/render/', render_document, name='render_document'),
+    path(
+        'templates/render/context/',
+        render_document_from_context,
+        name='render_document_from_context',
+    ),
     path('templates/images/<str:area>/', upload_area_image, name='upload_document_template_image'),
     path('templates/images/download/<str:key>/', download_area_image, name='download_document_template_image'),
 ]
