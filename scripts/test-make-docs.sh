@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# If the "Test commcare-hq docs" github action is failing, you're in the right
-# place.
+# If the "commcare-hq docs" github action is failing, you're in the right
+# place. The build treats every Sphinx warning as an error.
 #
 # You have two options:
 #
@@ -12,47 +12,33 @@
 # you have introduced. To do so, follow these instructions:
 #
 # 1) Install requirements: `uv sync --group=docs`
-# 2) Ensure a fresh docs build by deleting any previously generated build
-#    `rm -rf docs/_build`
-# 3) Run this script:
-#    `./test-make-docs.sh`
-# 4) Inspect the terminal output or make-docs-errors.log (they are the same) to understand new warnings/errors:
-#    `cat make-docs-errors.log`
-
-WHITELIST_PATTERNS=(
-    '^\s*$'  # ignore lines containing only whitespace
-    'logger is being changed to' # ignore error when FIX_LOGGER_ERROR_OBFUSCATION is true
-    'yacc table file version is out of date' # warning whenever building docs on a freshly created virtual environment
-    "^<unknown>:[0-9]+: SyntaxWarning: invalid escape sequence '\\\\_'$"  # ignore '\_' syntax warning
-    'WARNING: failed to reach any of the inventories'  # intersphinx remote unavailable
-    "intersphinx inventory '.*' not fetchable"  # intersphinx remote unavailable
-    # Only whitelist docs build warnings/errors when absolutely necessary
-)
+# 2) Run this script: `uv run ./scripts/test-make-docs.sh`
+# 3) Inspect the terminal output or make-docs-errors.log to understand new
+#    warnings/errors: `cat make-docs-errors.log`
+#
+# If a warning can't be fixed, silence it with `suppress_warnings` in
+# docs/conf.py, and only when absolutely necessary.
 
 function main {
-    # printf '%s|' - append a pipe character (|) to each commandline arg and write it to STDOUT
-    # "${WHITELIST_PATTERNS[@]}" - expand the contents of Bash Array WHITELIST_PATTERNS as individual args
-    # sed -E 's/\|$//' - remove a single trailing pipe character (|) from any lines on STDIN
-    local whitelist=$(printf '%s|' "${WHITELIST_PATTERNS[@]}" | sed -E 's/\|$//')
-
-    # make docs 2> >(grep ...) - grep STDERR of `make docs` command
-    # grep -Ev "(${whitelist})" - only match lines that do not match regex patterns of whitelisted items
     local log_file='./make-docs-errors.log'
-    make docs 2> >(grep -Ev "(${whitelist})" | tee $log_file)
+    local build_dir='./docs/_build/html'
+
+    # -E: ignore any cached environment, so every page is checked
+    # -W --keep-going: report all warnings, then fail if there were any
+    DOCS_BUILD=1 sphinx-build -E -W --keep-going -w "$log_file" -b html docs "$build_dir"
+    local status=$?
 
     # move docs build and log file to artifacts if running inside github action
     if [ -n "$GITHUB_ACTIONS" ]; then
         mkdir -p ./artifacts
-        mv ./docs/_build/html ./artifacts/
-        mv make-docs-errors.log ./artifacts/
-        log_file='./artifacts/make-docs-errors.log'
+        mv "$build_dir" ./artifacts/
+        mv "$log_file" ./artifacts/
     fi
 
-    # fail if log file is not empty
-    if [ -s $log_file ]; then
+    if [ $status -ne 0 ]; then
         echo "Build failed"
-        return 1
     fi
+    return $status
 }
 
 main "$@"
