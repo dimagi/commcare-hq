@@ -16,6 +16,60 @@ from corehq.util.models import (
 )
 
 
+def get_block_reason(email):
+    """
+    The first reason ``email`` is blocked from being sent to, or None.
+    Ignores the whitelist, so that the email status page can say what the
+    whitelist overrides.
+    """
+    if BLOCKED_EMAIL_DOMAIN_RECIPIENTS.enabled(email):
+        return 'blocked'
+    if BouncedEmail.is_bad_email_format(email):
+        return 'invalid_format'
+    if not _has_bounced(email):
+        return None
+    if _is_legacy_bounced(email):
+        return 'legacy_bounced'
+    if _is_permanently_bounced(email):
+        return 'permanently_bounced'
+    if _is_complaint_bounced(email):
+        return 'complaint_bounced'
+    if BouncedEmail.is_email_over_limits(email):
+        return 'over_limits'
+    return None
+
+
+def _has_bounced(email):
+    return (
+        BouncedEmail.objects.filter(email=email).exists()
+        or TransientBounceEmail.get_active_query().filter(email=email).exists()
+    )
+
+
+def _is_legacy_bounced(email):
+    # see note surrounding LEGACY_BOUNCE_MANAGER_DATE
+    return BouncedEmail.objects.filter(
+        email=email,
+        created__lte=LEGACY_BOUNCE_MANAGER_DATE,
+    ).exists()
+
+
+def _is_permanently_bounced(email):
+    # Suppressed or Undetermined in the SNS metadata means the email
+    # definitely hard bounced
+    return PermanentBounceMeta.objects.filter(
+        bounced_email__email=email,
+        sub_type__in=[BounceSubType.UNDETERMINED, BounceSubType.SUPPRESSED],
+    ).exists()
+
+
+def _is_complaint_bounced(email):
+    # These are definite complaints against us
+    return ComplaintBounceMeta.objects.filter(
+        bounced_email__email=email
+    ).exists()
+
+
 def _get_blocked_emails(emails):
     return [
         email
