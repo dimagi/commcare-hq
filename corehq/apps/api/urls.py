@@ -61,6 +61,7 @@ from corehq.apps.fixtures import resources as fixtures
 from corehq.apps.hqcase.views import case_api, case_api_bulk_fetch
 from corehq.apps.hqwebapp.decorators import waf_allow
 from corehq.apps.locations import resources as locations
+from corehq.apps.users.views.sync_history import user_sync_history
 from corehq.motech.generic_inbound.views import generic_inbound_api
 
 _OLD_API_LIST = (
@@ -173,6 +174,7 @@ urlpatterns = [
     url(r'form/v1/bulk-action/?$', bulk_form_action, name='bulk_form_action'),
     url(r'form/v1/bulk-action/(?P<job_id>[\w-]+)/?$', bulk_form_action_status,
         name='bulk_form_action_status'),
+    url(r'^user-sync-history/v1/?$', user_sync_history, name='user_sync_history'),
     v0_4.XFormInstanceResource.get_urlpattern('v1'),
     v0_4.SingleSignOnResource.get_urlpattern('v1'),
     v0_5.CommCareUserResource.get_urlpattern('v1'),
