@@ -49,9 +49,17 @@ from corehq.apps.document_templates.rendering import (
     get_variable_names,
     render_pdf,
 )
-from corehq.apps.domain.decorators import login_and_domain_required
-from corehq.apps.domain.views.base import BaseDomainView
+from corehq.apps.document_templates.tables import DocumentTemplateTable
+from corehq.apps.domain.decorators import (
+    LoginAndDomainMixin,
+    login_and_domain_required,
+)
+from corehq.apps.domain.views.base import BaseDomainView, DomainViewMixin
 from corehq.apps.hqwebapp.decorators import use_bootstrap5
+from corehq.apps.hqwebapp.tables.pagination import (
+    HtmxInvalidPageRedirectMixin,
+    SelectablePaginatedTableView,
+)
 from corehq.apps.locations.permissions import location_safe
 from corehq.apps.ota.utils import is_permitted_to_restore
 from corehq.apps.users.decorators import require_permission
@@ -81,14 +89,31 @@ class DocumentTemplatesView(BaseDocumentTemplatesView):
     def page_url(self):
         return reverse(self.urlname, args=[self.domain])
 
-    @property
-    def page_context(self):
+
+@method_decorator(use_bootstrap5, name='dispatch')
+@method_decorator(toggles.DOCUMENT_TEMPLATES.required_decorator(), name='dispatch')
+@method_decorator(require_permission(HqPermissions.edit_document_templates), name='dispatch')
+class DocumentTemplateTableView(
+    HtmxInvalidPageRedirectMixin,
+    LoginAndDomainMixin,
+    DomainViewMixin,
+    SelectablePaginatedTableView,
+):
+    """The table of templates, fetched by :class:`DocumentTemplatesView` over HTMX"""
+
+    urlname = 'document_templates_table'
+    table_class = DocumentTemplateTable
+
+    def get_host_url(self):
+        return reverse(DocumentTemplatesView.urlname, args=[self.domain])
+
+    def get_queryset(self):
+        # Names are not unique; the pk keeps the order the same across pages
+        return Template.objects.filter(domain=self.domain, deleted=False).order_by('name', 'pk')
+
+    def get_table_kwargs(self):
         return {
-            'templates': Template.objects.filter(
-                domain=self.domain,
-                deleted=False,
-            )
-            .order_by('name'),
+            'domain': self.domain,
             'can_edit_linked': self.request.couch_user.can_edit_linked_data(self.domain),
         }
 

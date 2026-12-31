@@ -1,0 +1,16 @@
+{% load i18n %}
+{% if not record.is_linked or table.can_edit_linked %}
+  <a
+    class="btn btn-sm btn-outline-primary"
+    href="{% url 'edit_document_template' table.domain record.pk %}"
+    >{% trans "Edit" %}</a
+  >
+{% endif %}
+<button
+  type="button"
+  class="btn btn-sm btn-outline-danger"
+  data-bs-toggle="modal"
+  data-bs-target="#delete-template-{{ record.pk }}"
+>
+  {% trans "Delete" %}
+</button>

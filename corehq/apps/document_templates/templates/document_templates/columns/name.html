@@ -1,0 +1,8 @@
+{% load i18n %}
+{{ record.name }}
+{% if record.is_linked %}
+  <i
+    class="fa fa-link"
+    title="{% trans 'Linked from an upstream project space' %}"
+  ></i>
+{% endif %}

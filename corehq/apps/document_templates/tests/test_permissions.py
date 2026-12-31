@@ -49,6 +49,7 @@ class TestDocumentTemplatePermissions(TestCase):
     def test_views_need_edit(self):
         for urlname, method, args in [
             ('document_templates', 'get', []),
+            ('document_templates_table', 'get', []),
             ('preview_document_variables', 'post', []),
             ('preview_document', 'post', []),
             ('new_document_template', 'get', []),
@@ -60,6 +61,38 @@ class TestDocumentTemplatePermissions(TestCase):
             for role, expected in [('editor', 200), ('nobody', 403)]:
                 with self.subTest(urlname=urlname, method=method, role=role):
                     assert self._status(role, method, urlname, *args) == expected
+
+    def test_table_is_paginated(self):
+        Template.objects.create(domain=DOMAIN, name='Gone', slug='gone', areas={}, deleted=True)
+        Template.objects.create(domain='other-domain', name='Theirs', slug='theirs', areas={})
+        # With the same name, so that only the pk orders them
+        for i in range(11):
+            Template.objects.create(domain=DOMAIN, name='Same', slug=f'same-{i}', areas={})
+        client = Client()
+        client.login(username='editor@example.com', password=PASSWORD)
+        url = reverse('document_templates_table', args=[DOMAIN])
+
+        def get_slugs(page):
+            response = client.get(url, {'per_page': 10, 'page': page})
+            assert response.status_code == 200
+            return [row.record.slug for row in response.context['table'].paginated_rows], response
+
+        first, _ = get_slugs(1)
+        second, _ = get_slugs(2)
+        assert first == [f'same-{i}' for i in range(10)]
+        assert second == ['same-10', 'welcome']
+
+        # For example after deleting the only template of the last page
+        out_of_range, response = get_slugs(3)
+        assert out_of_range == first
+        assert response['HX-Push-Url'].endswith(reverse('document_templates', args=[DOMAIN]) + '?per_page=10')
+
+    def test_table_without_templates(self):
+        self.template.delete()
+        client = Client()
+        client.login(username='editor@example.com', password=PASSWORD)
+        response = client.get(reverse('document_templates_table', args=[DOMAIN]))
+        assert 'No document templates configured.' in response.content.decode()
 
     def test_delete_needs_edit(self):
         assert self._status('nobody', 'post', 'delete_document_template', self.template.pk) == 403
@@ -79,6 +112,6 @@ class TestDocumentTemplatePermissions(TestCase):
             with self.subTest(role=role):
                 for method in ['get', 'post']:
                     assert getattr(client, method)(edit_url).status_code == expected
-                content = client.get(reverse('document_templates', args=[DOMAIN])).content.decode()
+                content = client.get(reverse('document_templates_table', args=[DOMAIN])).content.decode()
                 assert (f'href="{edit_url}"' in content) == (expected == 200)
                 assert f'delete-template-{linked.pk}' in content

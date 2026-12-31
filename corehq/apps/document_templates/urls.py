@@ -3,6 +3,7 @@ from django.urls import path
 from corehq.apps.document_templates.views import (
     DeleteDocumentTemplateView,
     DocumentTemplatesView,
+    DocumentTemplateTableView,
     EditDocumentTemplateView,
     NewDocumentTemplateView,
     download_area_image,
@@ -14,6 +15,7 @@ from corehq.apps.document_templates.views import (
 
 urlpatterns = [
     path('templates/', DocumentTemplatesView.as_view(), name=DocumentTemplatesView.urlname),
+    path('templates/table/', DocumentTemplateTableView.as_view(), name=DocumentTemplateTableView.urlname),
     path('templates/new', NewDocumentTemplateView.as_view(), name=NewDocumentTemplateView.urlname),
     path(
         'templates/<int:pk>/',
