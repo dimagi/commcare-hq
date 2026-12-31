@@ -1,6 +1,7 @@
 from django.shortcuts import render
 from django.utils.deprecation import MiddlewareMixin
 
+from corehq.apps.hqwebapp.utils.bootstrap import set_bootstrap_version5
 from corehq.apps.sso.exceptions import SingleSignOnError
 
 
@@ -12,9 +13,10 @@ class SingleSignOnErrorMiddleware(MiddlewareMixin):
 
     def process_exception(self, request, exception):
         if isinstance(exception, SingleSignOnError):
+            set_bootstrap_version5()
             return render(
                 request,
-                'sso/bootstrap3/sso_error.html',
+                'sso/sso_error.html',
                 {'error': exception},
                 status=503,
             )

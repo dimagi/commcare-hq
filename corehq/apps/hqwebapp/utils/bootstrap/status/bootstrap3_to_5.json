@@ -267,21 +267,25 @@
     "is_complete": true
   },
   "sso": {
-    "in_progress": true,
     "templates": [
       "accounting_admin/edit_identity_provider.html",
       "accounting_admin/new_identity_provider.html",
+      "acs_errors.html",
+      "config_errors.html",
       "enterprise_admin/edit_identity_provider.html",
       "enterprise_admin/manage_sso.html",
       "partials/admin_danger_zone.html",
       "partials/manage_authenticated_email_domains.html",
       "partials/manage_sso_exempt_users.html",
       "partials/manage_sso_test_users.html",
-      "permissions/untrusted_identity_provider_for_domain.html"
+      "permissions/untrusted_identity_provider_for_domain.html",
+      "sso_error.html",
+      "sso_request_denied.html"
     ],
     "javascript": [
       "js/enterprise_edit_identity_provider.js"
-    ]
+    ],
+    "is_complete": true
   },
   "translations": {
     "in_progress": true
