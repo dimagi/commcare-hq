@@ -73,7 +73,6 @@ from corehq.util import reverse
 from corehq.util.bounced_email_utils import (
     get_block_status,
     get_bounce_details,
-    get_email_statuses,
 )
 from corehq.util.timer import TimingContext
 from corehq.util.xml_utils import safe_fromstring
@@ -947,14 +946,10 @@ def email_status(request):
     }
 
     if email := request.GET.get("q", "").lower():
-        result = get_email_statuses([email])
-        statuses = result.get(email)
-        if statuses:
-            context.update({
-                'email': email,
-                'statuses': statuses,
-                'block_status': get_block_status(email, statuses),
-                'bounce_details': get_bounce_details(email),
-            })
+        context.update({
+            'email': email,
+            'block_status': get_block_status(email),
+            'bounce_details': get_bounce_details(email),
+        })
 
     return render(request, template, context)
