@@ -20,7 +20,7 @@
       </div>
     </div>
   </form>
-  {% if statuses %}
+  {% if email %}
     <hr />
     <h1>{% blocktrans %}Email status for {{ email }}{% endblocktrans %}</h1>
     <p>
@@ -31,22 +31,18 @@
       >
       for more information.
     </p>
-    {% with reasons=block_status.reasons|join:", " %}
+    {% with reason=block_status.reason %}
       {% if block_status.is_blocked %}
         <div class="alert alert-danger">
           <strong>{% trans "Blocked:" %}</strong>
-          {% if reasons %}
-            {% blocktrans trimmed %}yes, because {{ reasons }}{% endblocktrans %}
-          {% else %}
-            {% trans "yes" %}
-          {% endif %}
+          {% blocktrans trimmed %}yes, because {{ reason }}{% endblocktrans %}
         </div>
-      {% elif block_status.whitelisted and reasons %}
+      {% elif block_status.whitelisted and reason %}
         <div class="alert alert-warning">
           <strong>{% trans "Blocked:" %}</strong>
           {% blocktrans trimmed %}
             no, because it is whitelisted as a system email. It would otherwise
-            be blocked because {{ reasons }}.
+            be blocked because {{ reason }}.
           {% endblocktrans %}
         </div>
       {% else %}
@@ -55,18 +51,6 @@
         </div>
       {% endif %}
     {% endwith %}
-    <table class="table table-striped table-bordered">
-      <tr>
-        <th class="col-sm-4">{% trans "Type" %}</th>
-        <th class="col-sm-4">{% trans "Status" %}</th>
-      </tr>
-      {% for type, status in statuses.items %}
-        <tr>
-          <td>{{ type }}</td>
-          <td>{{ status }}</td>
-        </tr>
-      {% endfor %}
-    </table>
     <h2 class="pt-3">{% trans "Bounce events" %}</h2>
     {% with details=bounce_details %}
       {% if details.events %}

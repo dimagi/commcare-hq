@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from corehq.apps.users.models import WebUser
@@ -12,6 +12,7 @@ from corehq.util.models import (
 )
 
 EMAIL = 'bouncer@example.com'
+SYSTEM_EMAIL = 'system_email@example.com'
 
 
 class TestEmailStatusView(TestCase):
@@ -72,3 +73,22 @@ class TestEmailStatusView(TestCase):
         content = ' '.join(response.content.decode().split())
         assert 'yes, because legacy_bounced' in content
         assert 'The block does not come from bounce events.' in content
+
+    @override_settings(SOFT_ASSERT_EMAIL=SYSTEM_EMAIL)
+    def test_whitelisted_shows_overridden_reason(self):
+        bounced = BouncedEmail.objects.create(email=SYSTEM_EMAIL)
+        PermanentBounceMeta.objects.create(
+            bounced_email=bounced,
+            timestamp=datetime.utcnow(),
+            sub_type=BounceSubType.SUPPRESSED,
+        )
+
+        response = self.client.get(
+            reverse('email_status'), {'q': SYSTEM_EMAIL}
+        )
+
+        content = ' '.join(response.content.decode().split())
+        assert (
+            'no, because it is whitelisted as a system email. It would '
+            'otherwise be blocked because permanently_bounced.'
+        ) in content
